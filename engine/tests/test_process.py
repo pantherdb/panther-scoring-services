@@ -306,3 +306,24 @@ def test_a_tied_tool_that_cant_be_set_up_raises_an_oserror(
     with pytest.raises(OSError, match="couldn't be started"):
         run_tool(tool, [], timeout=10, die_with_parent=True)
     assert not (tool.parent / "ran").exists()
+
+
+# Windows
+
+
+def test_the_engine_imports_where_resource_is_missing_as_on_windows() -> None:
+    # `resource` is POSIX-only. The API imports every service, and so this module, and the engine's
+    # command line imports every service's: each must import natively on Windows (review on #90,
+    # and HMM-3). A module set to None in sys.modules fails to import, as `resource` does there.
+    code = (
+        "import sys\n"
+        "sys.modules['resource'] = None\n"
+        "import panther_engine.cli, panther_engine.csnp, panther_engine.hmmscore\n"
+        "import panther_engine.refmap, panther_engine.treegrafter\n"
+    )
+    # S603: the test's own interpreter, with a fixed program.
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 0, result.stderr

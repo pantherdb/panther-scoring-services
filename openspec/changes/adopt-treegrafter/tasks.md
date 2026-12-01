@@ -164,6 +164,7 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
 
 - [x] 6.1 Add `panther-engine treegrafter score [FILE|-] [--timeout S] [--json] [--usage]` in `treegrafter/cli.py`, as hmmscore's is. `--usage` adds the wall time and the tools' peak memory, on standard error. Extend `engine/tests/test_treegrafter_cli.py` with the spec's three scenarios. Verify they pass.
 - [x] 6.2 In `docs/testing/engine.md`, document `treegrafter score`. Verify `npx markdownlint-cli2` passes, and the documented command runs as written.
+- [x] 6.3 Import `resource` inside `core/process.py`'s `peak_memory_mib()`, not at the top (review on #90). `resource` is POSIX-only, and 6.1 moved `peak_memory_mib()` from `hmmscore/cli.py` into `core/`, on the API's import path, so `import panther_api.main` failed natively on Windows. This also fixes HMM-3 (`docs/code-review/2026-11-22-whole-repo-review-0f39e33.md`). Write the test first, in `engine/tests/test_process.py`: with `resource` missing, `panther_engine.cli` and every service import. Verify it fails before the move and passes after.
 
 ## 7. The Goldens and the Full Library
 
@@ -328,7 +329,13 @@ On 2026-11-24, on the M1 Pro:
 - **amd64, emulated:** the treegrafter parity and real-tool tests, 26 passed.
 - **The API, natively, with its refreshed lock:** `ruff`, `basedpyright` clean, and 554 passed, 12 skipped.
 - **From the root:** `npx markdownlint-cli2` clean; `openspec validate adopt-treegrafter --strict` valid; `openspec validate --all` 14 passed, with two warnings on long requirements in other specs.
-- **CI on #90:** on `e05f082`, every job passed but `dependency-review`, which refused Biopython's and NumPy's licences (2.3). On `7855fa3`, with both accepted by name, every job passed, both `engine-image` legs included, and `ci-passed`.
+- **CI on #90:** on `e05f082`, every job passed but `dependency-review`, which refused Biopython's and NumPy's licences (2.3). On `7855fa3`, with both accepted by name, every job passed, both `engine-image` legs included, and `ci-passed`. On `64679eb`, with 7.4 to 7.7, every job passed again.
+
+### The reviews on #90
+
+- **mugitty approved on 2026-11-25.** The approval was dismissed when `64679eb` was pushed, so it's needed again. They found row 15, `apoe-peptide60` and the result's fields right, and were fine with 7.4, 7.6, 7.7 and 0.2 staying open on this PR. **For `add-treegrafter-job`:** they ask for a 10,000-residue limit, as hmmscore and cSNP have, so the website's one limit covers all three; titin-10000's graft took 103 s on the full library (7.6).
+- **tmushayahama requested one change on 2026-11-26:** `import resource` at the top of `core/process.py` broke `import panther_api.main` and the API's `pytest` natively on Windows. CI runs on Linux, so it stayed green. Fixed by 6.3. They'll approve once it's in; they found `api/uv.lock` and the answered questions in `api-stack.md` and `tech-stack.md` right.
+- **Checked after 6.3,** on the M1 Pro: with `resource` missing, `panther_api.main` imports, and `64679eb`'s `core/process.py` fails; the API's tests, 554 passed and 12 skipped; the engine's `ruff`, `ruff format --check` and `basedpyright` clean.
 
 ### Failed approaches
 
@@ -339,6 +346,7 @@ On 2026-11-24, on the M1 Pro:
 
 - **Biopython isn't dual-licensed as a whole:** its `LICENSE.rst` puts the package under the Biopython License Agreement, and only some files are also BSD-3-Clause. GitHub's scanner reports Biopython's and NumPy's licences correctly; `ci.yml` accepts them by name, apart from the packages it misreads.
 
+- **Code moved into `core/` is on the API's import path,** so a POSIX-only import there breaks the API on Windows, which CI on Linux doesn't see. Import such a module inside the function that needs it (6.3).
 - **From the spike:** for a one-sequence search, `hmmsearch --cpu 4` is slower than `--cpu 0`, `binHmm.h3m` is no faster than the text file, and EPA-ng's threads don't help.
 - **EBI's code hides two EPA-ng aborts as a family-only row:** a tree leaf missing from its alignment, and a `~` in a match column of the query alignment.
 - **`process_tree` can take about 20 s** on a big family whose graft node sits high in the tree.

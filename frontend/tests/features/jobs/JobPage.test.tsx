@@ -537,6 +537,12 @@ describe("a job the page can't show", () => {
 describe("going from one job's page to another's", () => {
   const OTHER = '0b6f5ad2-5d1e-4f63-9f4e-3c1de2a8f002'
 
+  // The header's service tab marked as the job's: its name, or none.
+  function currentTab() {
+    const tabs = within(screen.getByRole('navigation', { name: /services/i })).getAllByRole('link')
+    return tabs.find(tab => tab.getAttribute('aria-current') === 'true')?.textContent ?? null
+  }
+
   it('starts from loading, shows nothing of the first job, then shows the next', async () => {
     let release = () => {}
     const held = new Promise<void>(resolve => {
@@ -563,17 +569,40 @@ describe("going from one job's page to another's", () => {
     ).not.toBeInTheDocument()
     expect(main().queryByRole('status')).not.toBeInTheDocument()
     expect(main().queryByRole('table')).not.toBeInTheDocument()
+    expect(currentTab()).toBeNull()
 
     release()
 
     expect(
       await main().findByRole('heading', { level: 2, name: /protein id mapping/i })
     ).toBeInTheDocument()
+    expect(currentTab()).toMatch(/id mapping/i)
 
     await act(() => router.navigate(`/jobs/${ID}`))
 
     expect(
       await main().findByRole('heading', { level: 2, name: /coding snp impact scoring/i })
     ).toBeInTheDocument()
+  })
+  it("marks no service tab on the next job's not-found page", async () => {
+    server.use(
+      http.get('/api/v1/jobs/:id', ({ params }) =>
+        params.id === ID
+          ? HttpResponse.json(csnpJob(ID, 'succeeded'))
+          : HttpResponse.json({ ...jobNotFound, status: 404 }, { status: 404, headers: PROBLEM })
+      )
+    )
+    const { router } = renderRoute(`/jobs/${ID}`, { strict: true })
+    expect(
+      await main().findByRole('heading', { level: 2, name: /coding snp impact scoring/i })
+    ).toBeInTheDocument()
+    expect(currentTab()).toMatch(/csnp scoring/i)
+
+    await act(() => router.navigate(`/jobs/${OTHER}`))
+
+    expect(
+      await main().findByRole('heading', { level: 2, name: /job not found/i })
+    ).toBeInTheDocument()
+    expect(currentTab()).toBeNull()
   })
 })

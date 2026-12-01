@@ -1,10 +1,10 @@
 # 02: cSNP Form
 
-Checks the coding SNP scoring form: filling it, the checks it makes before sending, and the results page, first with mock data, then with real scores from the API. The first three test cases use mock data; the last three use the real API and the cSNP data sample, and TC 2.6 what happens when the form can't load its species list. About 20 minutes.
+Checks the coding SNP scoring form: filling it, the checks it makes before sending, and the results page, first with mock data, then with real scores from the API. The first three test cases use mock data; the last four use the real API and the cSNP data sample: TC 2.6 checks what happens when the form can't load its species list, and TC 2.7 leaving the form while a job starts. About 25 minutes.
 
 ## Before You Start
 
-You need Node `^22.22.2` or `>=24.15.0`, and for TC 2.4 to TC 2.6, Docker (with compose), `curl`, and the cSNP data sample in `.data/` at the repository root (157 MB, fetched once; see "The Data Sample" in `docs/testing/api.md`). Ports 8000 and 5173 must be free.
+You need Node `^22.22.2` or `>=24.15.0`, and for TC 2.4 to TC 2.7, Docker (with compose), `curl`, and the cSNP data sample in `.data/` at the repository root (157 MB, fetched once; see "The Data Sample" in `docs/testing/api.md`). Ports 8000 and 5173 must be free.
 
 For TC 2.1 to TC 2.3, start the website with mock data:
 

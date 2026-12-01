@@ -1,10 +1,10 @@
 # 03: Protein ID Mapping Form
 
-Checks the protein ID mapping form: choosing the organism, filling the IDs, loading a file, the checks it makes before sending, and the results page with mock data; then, against the real API, that the example maps to the legacy service's answers. The first four test cases use mock data; the last uses the real API. About 20 minutes.
+Checks the protein ID mapping form: choosing the organism, filling the IDs, loading a file, the checks it makes before sending, and the results page with mock data; then, against the real API, that the example maps to the legacy service's answers. The first four test cases use mock data; the last two use the real API: TC 3.5 maps the example, and TC 3.6 leaves the form while a job starts. About 25 minutes.
 
 ## Before You Start
 
-You need Node `^22.22.2` or `>=24.15.0`, and for TC 3.5, Docker (with compose) and the refmap data in `.data/` at the repository root (523 MB, fetched once; see `docs/testing/api.md`). Ports 8000 and 5173 must be free. For TC 3.2, make a text file named `ids.txt` with three lines: `P04217`, a tab and `1.5`; `P01023`, a tab and `0.2`; and `P02649` on its own. A spreadsheet saved as tab-separated text, with the IDs in the first column and the numbers in the second, gives the same file.
+You need Node `^22.22.2` or `>=24.15.0`, and for TC 3.5 and TC 3.6, Docker (with compose) and the refmap data in `.data/` at the repository root (523 MB, fetched once; see `docs/testing/api.md`). Ports 8000 and 5173 must be free. For TC 3.2, make a text file named `ids.txt` with three lines: `P04217`, a tab and `1.5`; `P01023`, a tab and `0.2`; and `P02649` on its own. A spreadsheet saved as tab-separated text, with the IDs in the first column and the numbers in the second, gives the same file.
 
 For TC 3.1 to TC 3.4, start the website with mock data:
 

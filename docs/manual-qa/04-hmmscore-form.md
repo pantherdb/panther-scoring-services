@@ -1,10 +1,10 @@
 # 04: HMM Scoring Form
 
-Checks the HMM scoring form: the example, the checks it makes before sending, and the results page with mock data; then, against the real API with the hmmscore data sample, that the example is scored and its real hit shown. The first three test cases use mock data; the last uses the real API. About 15 minutes.
+Checks the HMM scoring form: the example, the checks it makes before sending, and the results page with mock data; then, against the real API with the hmmscore data sample, that the example is scored and its real hit shown. The first three test cases use mock data; the last two use the real API: TC 4.4 scores the example, and TC 4.5 leaves the form while a job starts. About 20 minutes.
 
 ## Before You Start
 
-You need Node `^22.22.2` or `>=24.15.0`, and for TC 4.4, Docker (with compose). Ports 8000 and 5173 must be free.
+You need Node `^22.22.2` or `>=24.15.0`, and for TC 4.4 and TC 4.5, Docker (with compose). Ports 8000 and 5173 must be free.
 
 For TC 4.1 to TC 4.3, start the website with mock data:
 

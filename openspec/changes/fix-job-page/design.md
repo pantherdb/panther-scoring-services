@@ -97,7 +97,7 @@ Why each part:
 
 - **The cleanup matters.** Leaving a page unmounts it without rendering it again with the new location, so without the cleanup the ref would still hold the old key.
 - **StrictMode is fine.** Under StrictMode the effect runs, cleans up and runs again, and ends with the key set.
-- **Following the form's own tab counts as leaving.** It changes `location.key` and starts the form afresh (`frontend/CLAUDE.md`).
+- **Following the page's own link counts as leaving.** It changes `location.key` and starts the page afresh: the form, for a form's tab (`frontend/CLAUDE.md`), and the tools check, for the site's title on the home page, which keys `StartToolsCheck` on `location.key` the same way. Without that key, the check stayed mounted with its old key, so a check started before the title was followed never opened, and showed nothing (review of #93).
 - **The input is still kept.** `keepInput` runs either way, so the job's input is kept for "Edit and resubmit".
 
 **Alternatives:**

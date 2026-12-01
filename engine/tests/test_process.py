@@ -186,7 +186,7 @@ def test_text_capture_translates_carriage_returns(
 PARENT = """
 import os, sys
 from pathlib import Path
-from panther_engine.core import hmmer
+from panther_engine.core import epang, hmmer
 from panther_engine.core.process import run_tool
 from panther_engine.csnp import blast
 work = Path(sys.argv[1])
@@ -197,6 +197,7 @@ CALLS = {
     "hmmscan": "hmmer.hmmscan(work / 'db', work / 'q', table=work / 't', cpu=0, timeout=60)",
     "hmmsearch": "hmmer.hmmsearch(work / 'm', work / 'q', report=work / 'r', cpu=0, timeout=60)",
     "blastp": "blast.search('MKVLW', work / 'data', timeout=60)",
+    "epa-ng": "epang.place(work / 't', work / 's', work / 'q', work / 'o', timeout=60)",
 }
 
 
@@ -251,6 +252,7 @@ def still_running_after(pid: int, seconds: float) -> bool:
         ("hmmscan", "hmmscan"),
         ("hmmsearch", "hmmsearch"),
         ("blastp", "blastp"),
+        ("epa-ng", "epa-ng"),
     ],
 )
 def test_a_search_tool_dies_with_its_parent(
@@ -304,3 +306,24 @@ def test_a_tied_tool_that_cant_be_set_up_raises_an_oserror(
     with pytest.raises(OSError, match="couldn't be started"):
         run_tool(tool, [], timeout=10, die_with_parent=True)
     assert not (tool.parent / "ran").exists()
+
+
+# Windows
+
+
+def test_the_engine_imports_where_resource_is_missing_as_on_windows() -> None:
+    # `resource` is POSIX-only. The API imports every service, and so this module, and the engine's
+    # command line imports every service's: each must import natively on Windows (review on #90,
+    # and HMM-3). A module set to None in sys.modules fails to import, as `resource` does there.
+    code = (
+        "import sys\n"
+        "sys.modules['resource'] = None\n"
+        "import panther_engine.cli, panther_engine.csnp, panther_engine.hmmscore\n"
+        "import panther_engine.refmap, panther_engine.treegrafter\n"
+    )
+    # S603: the test's own interpreter, with a fixed program.
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 0, result.stderr

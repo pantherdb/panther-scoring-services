@@ -6,6 +6,7 @@ import { createJob } from '@/mocks/jobs'
 
 import { server } from '../../mocks/server'
 import { renderRoute } from '../../utils/render'
+import { startedJobs } from '../../utils/startedJobs'
 
 const BUILD_DETAILS = /localhost|:\d{4,5}\b|VITE_|API_PROXY|npm |npx |\/usr\/|\/opt\/|[A-Z]:\\/
 
@@ -112,17 +113,22 @@ describe('checking the scoring tools from the home page', () => {
   })
 })
 
-function sleep(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
-
 // Under StrictMode, as main.tsx renders the app, since the hook that decides whether to open the
-// job keeps where the page is in an effect.
+// job keeps where the page is in an effect. startedJobs waits until the started job has been
+// answered and handled, so "nothing opened" is checked after the page could have opened it.
 describe('leaving the home page while the check starts', () => {
-  it('stays where the user went', async () => {
+  function hold() {
     let release = () => {}
-    const bodies = serveStart(new Promise<void>(resolve => (release = resolve)))
-    const { user, router } = renderRoute('/', { strict: true })
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    return { gate, release: () => release() }
+  }
+
+  it('stays where the user went', async () => {
+    const { gate, release } = hold()
+    const bodies = serveStart(gate)
+    const { user, router, store } = renderRoute('/', { strict: true })
     await user.click(checkButton())
     await waitFor(() => expect(bodies).toHaveLength(1))
 
@@ -133,18 +139,36 @@ describe('leaving the home page while the check starts', () => {
     )
     expect(router.state.location.pathname).toBe('/csnp')
     release()
-    await sleep(300)
 
+    expect(await startedJobs(store)).toHaveLength(1)
     expect(router.state.location.pathname).toBe('/csnp')
   })
 
-  it('opens the job when the user stays', async () => {
-    let release = () => {}
-    serveStart(new Promise<void>(resolve => (release = resolve)))
-    const { user, router } = renderRoute('/', { strict: true })
+  it("stays on a fresh home page after following the site's title", async () => {
+    const { gate, release } = hold()
+    const bodies = serveStart(gate)
+    const { user, router, store } = renderRoute('/', { strict: true })
     await user.click(checkButton())
+    await waitFor(() => expect(bodies).toHaveLength(1))
+
+    await user.click(within(screen.getByRole('heading', { level: 1 })).getByRole('link'))
+    expect(checkButton()).toBeEnabled()
     release()
 
-    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/jobs\/[0-9a-f-]{36}$/))
+    expect(await startedJobs(store)).toHaveLength(1)
+    expect(router.state.location.pathname).toBe('/')
+    expect(checkButton()).toBeEnabled()
+  })
+
+  it('opens the job when the user stays', async () => {
+    const { gate, release } = hold()
+    const bodies = serveStart(gate)
+    const { user, router, store } = renderRoute('/', { strict: true })
+    await user.click(checkButton())
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    release()
+
+    const [id] = await startedJobs(store)
+    expect(router.state.location.pathname).toBe(`/jobs/${id}`)
   })
 })

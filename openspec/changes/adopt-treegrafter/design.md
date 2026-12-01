@@ -154,7 +154,7 @@ There's one deadline, from the start of `score()`, as in hmmscore's.
   Nothing else changes, so `treegrafter.py` keeps its sha256.
 - **The pin is a commit archive:** `treegrafter @ https://github.com/ebi-pf-team/treegrafter/archive/<commit>.tar.gz` in `engine/pyproject.toml`, with its sha256 in `uv.lock`.
   - The images need no `git`, which a git dependency's `uv sync` would. Their slim base has none.
-  - Until EBI merges, `<commit>` is the pull request's head commit, on its fork. After, it's EBI's merge commit.
+  - Until EBI merges, `<commit>` is the pull request's head commit, on its fork. After, it's EBI's merge commit. EBI merged on 2026-12-01, so the pin is `086e7fb` (tasks.md, 0.2).
 - **Biopython 1.88 and NumPy come through the lock.** Biopython 1.88 has CPython 3.13 wheels for amd64 and arm64. The spike installed it with NumPy 2.5.5 in the engine image: about 98 MB.
 - **The API's lock gains them,** since the API takes the engine as a path dependency. The API's process doesn't load them (decision 3).
 - **Engine condition 5 holds:** the archive is the pinned commit's tree. It also answers tech-stack's packaging question: not PyPI, a pinned commit, and in-process functions, with EPA-ng run by the engine.
@@ -219,11 +219,11 @@ The layout is in the `treegrafter-data` spec.
 - **Each case keeps `result.tsv`,** EBI's `--print-go` output. The `hmmsearch` report isn't kept, since it ends with CPU times (port-hmmscore's lesson).
 - **The check** maps each row to a hit: `-` to no value, and the GO column split on `,`.
 - **Architectures:** amd64 is the target, as for hmmscore. EPA-ng's likelihoods may differ in their last digits on arm64, which can move a near-tie. A case whose arm64 result differs gets an arm64 copy, listed in the README.
-- **EBI's published image, once:** the cases run in `interpro/treegrafter`, with HMMER 3.3.1 and EPA-ng 0.3.7, pinned by digest. If its rows equal the goldens, golden-setup says so. If not, a row is proposed.
+- **InterPro's image, once:** the cases run through the pinned `treegrafter.sh search` in `interpro/panther:1.0`, pinned by digest, with HMMER 3.3 and EPA-ng 0.3.8. The plan named `interpro/treegrafter`, which doesn't exist (tasks.md, 7.4). If its rows equal the goldens, golden-setup says so. If not, a row is proposed.
 
 ### 11. The full-library check and the survey doc
 
-- **On a machine with the full library and release 2026-08-28:** `parity reference`, then `parity check`, for the cases, and for the spike's 33 queries as a second set, `full/`.
+- **On a machine with the full library and release 2026-08-28:** `parity reference`, then `parity check`, for the cases, and for a second set of 30 UniProt proteins, `library/`. It replaces the spike's 33 queries, whose list wasn't kept (tasks.md, 7.6).
 - **The spike's findings go into `docs/parity/treegrafter-library-survey.md`:**
   - the library's checks: HMM length equals alignment width in every family, every node is annotated, and ten families can't be placed;
   - the annotation releases;

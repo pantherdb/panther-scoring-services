@@ -189,7 +189,7 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
 
 ## 8. Final Check
 
-- [ ] 8.1 Run the engine's checks in the image, with tools and data required: `ruff check`, `ruff format --check`, `basedpyright` and `pytest`. From the root, run `npx markdownlint-cli2`, `npx openspec validate adopt-treegrafter --strict --no-interactive` and `npx openspec validate --all --no-interactive`. Verify all pass, and record the results in Notes. Verify CI is green on the pull request, with both `engine-image` legs and `dependency-review`.
+- [x] 8.1 Run the engine's checks in the image, with tools and data required: `ruff check`, `ruff format --check`, `basedpyright` and `pytest`. From the root, run `npx markdownlint-cli2`, `npx openspec validate adopt-treegrafter --strict --no-interactive` and `npx openspec validate --all --no-interactive`. Verify all pass, and record the results in Notes. Verify CI is green on the pull request, with both `engine-image` legs and `dependency-review`.
 
 ## Workflow follow-up
 
@@ -208,7 +208,8 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
 
 ### Next action
 
-1. **8.1:** the final check, in the images rebuilt with 0.2's pin, then CI green on #90.
+1. **The reviews on #90:** tmushayahama's and mugitty's approvals, re-requested on 2026-12-01. Then merge.
+2. **Archive in a separate pull request,** as #87 archived port-hmmscore. Before archiving, move the lessons that apply beyond this change into `CLAUDE.md` or `docs/`.
 
 ### The upstream pull request
 
@@ -321,20 +322,29 @@ On the M1 Pro, natively, with the library fetched from a local copy downloaded w
 
 - None. EBI merged 0.1 on 2026-12-01, and the pin is on its merge commit (0.2).
 
-### The final check, so far (8.1)
+### The final check (8.1)
 
-On 2026-11-24, on the M1 Pro:
+On 2026-12-01, at `77e090b`, with 0.2's pin, on the M1 Pro:
+
+- **The engine image (arm64), rebuilt,** `docker compose run --rm -e PANTHER_REQUIRE_DATA=1 engine`: `ruff check`, `ruff format --check` and `basedpyright` clean, and 1,647 tests passed, none skipped, in 3 min 44 s. The image's `treegrafter` came from EBI's `086e7fb` archive, and its `treegrafter.py` has sha256 `9741da41…`.
+- **amd64:** CI's `engine-image` leg runs the same `pytest`, with tools and data required. The emulated run of 2026-11-24 wasn't repeated, since the module is byte-identical.
+- **The API, natively, with the new lock:** 554 passed, 12 skipped.
+- **From the root:** `npx markdownlint-cli2` clean; `openspec validate adopt-treegrafter --strict` valid; `openspec validate --all` 14 passed and 0 failed, with 12 warnings on long requirements, all in main specs this change doesn't touch: `scoring-ui` 5, `api-service` 2, `scoring-jobs` 2, and `csnp-data`, `hmmscore-engine` and `scoring-input` 1 each.
+- **CI on #90 at `77e090b`:** every job passed, both `engine-image` legs, `dependency-review` and `ci-passed` included.
+
+Earlier, on 2026-11-24, on the M1 Pro:
 
 - **The engine image (arm64),** `docker compose run --rm -e PANTHER_REQUIRE_DATA=1 engine`: `ruff check`, `ruff format --check` and `basedpyright` clean, and 1,645 tests passed in 3 min 53 s.
 - **amd64, emulated:** the treegrafter parity and real-tool tests, 26 passed.
 - **The API, natively, with its refreshed lock:** `ruff`, `basedpyright` clean, and 554 passed, 12 skipped.
-- **From the root:** `npx markdownlint-cli2` clean; `openspec validate adopt-treegrafter --strict` valid; `openspec validate --all` 14 passed, with two warnings on long requirements in other specs.
-- **CI on #90:** on `e05f082`, every job passed but `dependency-review`, which refused Biopython's and NumPy's licences (2.3). On `7855fa3`, with both accepted by name, every job passed, both `engine-image` legs included, and `ci-passed`. On `64679eb`, with 7.4 to 7.7, every job passed again.
+- **From the root:** `npx markdownlint-cli2` clean; `openspec validate adopt-treegrafter --strict` valid; `openspec validate --all` 14 passed, with warnings on long requirements in other specs.
+- **CI on #90:** on `e05f082`, every job passed but `dependency-review`, which refused Biopython's and NumPy's licences (2.3). On `7855fa3`, with both accepted by name, every job passed, both `engine-image` legs included, and `ci-passed`. On `64679eb`, with 7.4 to 7.7, and on `4e78a40`, with 6.3, every job passed again.
 
 ### The reviews on #90
 
 - **mugitty approved on 2026-11-25.** The approval was dismissed when `64679eb` was pushed, so it's needed again. They found row 15, `apoe-peptide60` and the result's fields right, and were fine with 7.4, 7.6, 7.7 and 0.2 staying open on this PR. **For `add-treegrafter-job`:** they ask for a 10,000-residue limit, as hmmscore and cSNP have, so the website's one limit covers all three; titin-10000's graft took 103 s on the full library (7.6).
 - **tmushayahama requested one change on 2026-11-26:** `import resource` at the top of `core/process.py` broke `import panther_api.main` and the API's `pytest` natively on Windows. CI runs on Linux, so it stayed green. Fixed by 6.3. They'll approve once it's in; they found `api/uv.lock` and the answered questions in `api-stack.md` and `tech-stack.md` right.
+- **Re-requested from both on 2026-12-01,** after 6.3. 0.2's push, `77e090b`, came before either reviewed again.
 - **Checked after 6.3,** on the M1 Pro: with `resource` missing, `panther_api.main` imports, and `64679eb`'s `core/process.py` fails; the API's tests, 554 passed and 12 skipped; the engine's `ruff`, `ruff format --check` and `basedpyright` clean.
 
 ### Failed approaches

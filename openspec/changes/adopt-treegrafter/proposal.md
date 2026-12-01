@@ -5,7 +5,7 @@
 **Depends on:**
 
 - **`port-hmmscore` and `wire-hmmscore`** (archived): `core/hmmer.py`'s `hmmsearch`, `run_tool`'s `die_with_parent`, and hmmscore's interface, which treegrafter's mirrors, its own timeout error included.
-- **A pull request to `ebi-pf-team/treegrafter` that adds a `pyproject.toml`** (tasks.md, group 0), so the engine can depend on EBI's code pinned by commit. Until EBI merges it, the pin is the pull request's commit (design.md, decision 8).
+- **A pull request to `ebi-pf-team/treegrafter` that adds a `pyproject.toml`** (tasks.md, group 0), so the engine can depend on EBI's code pinned by commit. Until EBI merges it, the pin is the pull request's commit (design.md, decision 8). EBI merged it on 2026-12-01, so the pin is EBI's merge commit.
 
 ## Why
 
@@ -35,7 +35,7 @@ What's missing is the engine around it: the dependency, the data, the adapter an
   - **`data verify` and `data manifest`,** as hmmscore's.
 - **A committed fixture** of three real families, under 1 MB: APOE's, the globins', and one that can't be placed. Goldens from EBI's own CLI at the pinned commit run on it in CI.
 - **The commands:** `treegrafter score`, `treegrafter data fetch|verify|manifest|fixture`, and `treegrafter parity reference|check`.
-- **A full-library check:** the goldens' cases and the spike's 33 queries, against EBI's CLI on the full library. The spike's findings, with its comparison against InterPro and PANTHER, go into a new `docs/parity/treegrafter-library-survey.md`.
+- **A full-library check:** the goldens' cases and a second set of 30 proteins, against EBI's CLI on the full library. The set replaces the spike's 33 queries, whose list wasn't kept. The spike's findings, with its comparison against InterPro and PANTHER, go into a new `docs/parity/treegrafter-library-survey.md`.
 - **Docs:**
   - row 1's approval;
   - the answers to tech-stack's two treegrafter questions, and to api-stack's Python 3.13 question;
@@ -84,5 +84,5 @@ The reference is EBI's `treegrafter` at the pinned commit (CLAUDE.md). The golde
 - **InterPro's family-only answers:** InterPro shows no subfamily for 5 of the spike's 24 proteins, and 4 of our answers for them match PANTHER's own classification. InterPro's reason needs team verification. It doesn't block this change.
 - **The ten families that can't be placed:** whether the next library build fixes them, and who does it, needs team verification.
 - **Monthly releases:** this change pins each release, so a new one ships as a pin-bump pull request, and `current` fails to fetch until then. The alternative is to record an unpinned release's checksum at fetch time. The team decides.
-- **If EBI doesn't merge the `pyproject.toml`:** either the pin stays on the pull request's commit in a fork, or the team decides to copy `treegrafter.py` into the engine. CLAUDE.md asks for a team decision before copying source.
+- **If EBI doesn't merge the `pyproject.toml`:** answered. EBI merged it on 2026-12-01, so the pin is its merge commit, `086e7fb`, and nothing is copied (tasks.md, 0.2).
 - **The hosting server:** its timings and memory come with `add-treegrafter-job` and the deploy, as hmmscore's did (#68). EPA-ng peaked at 2.3 GB on the largest tree in the spike.

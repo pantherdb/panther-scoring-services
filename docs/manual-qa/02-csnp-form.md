@@ -138,6 +138,18 @@ The form must still work when the API can't send the species list. Leave the web
 **Pass / Fail:**
 **Notes:**
 
+## TC 2.7 Leave the Form While the Job Starts
+
+A job that's starting opens its page only if you're still on the form. Slowing the connection gives you time to leave first.
+
+- [ ] Open `http://localhost:5173/csnp`. Open the browser's developer tools, and on the **Network** tab set the throttling to **3G**.
+- [ ] Click **Use an example**, then **Score substitutions**, and straight away click the **ID mapping** tab. The page goes to the ID mapping form, at `/refmap`.
+- [ ] Wait half a minute. The page stays on the ID mapping form: no job page opens.
+- [ ] Set the throttling back to **No throttling**, go back to `/csnp`, click **Use an example**, then **Score substitutions**, and don't click anything else. A job page opens.
+
+**Pass / Fail:**
+**Notes:**
+
 ## When You're Done
 
 Stop the website with Ctrl+C, then stop the API with Ctrl+C and remove it with `docker compose down` from the repository root.

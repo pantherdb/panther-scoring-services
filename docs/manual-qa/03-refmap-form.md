@@ -97,6 +97,18 @@ npm run dev:api
 **Pass / Fail:**
 **Notes:**
 
+## TC 3.6 Leave the Form While the Job Starts
+
+A job that's starting opens its page only if you're still on the form. Slowing the connection gives you time to leave first.
+
+- [ ] Open `http://localhost:5173/refmap`. Open the browser's developer tools, and on the **Network** tab set the throttling to **3G**.
+- [ ] Click **Use an example**, then **Map IDs**, and straight away click the **PANTHER Scoring** title at the top. The page goes to the home page, at `/`.
+- [ ] Wait half a minute. The page stays on the home page: no job page opens.
+- [ ] Set the throttling back to **No throttling**, go back to `/refmap`, click **Use an example**, then **Map IDs**, and don't click anything else. A job page opens.
+
+**Pass / Fail:**
+**Notes:**
+
 ## When You're Done
 
 Stop the website with Ctrl+C, then stop the API with Ctrl+C and remove it with `docker compose down` from the repository root.

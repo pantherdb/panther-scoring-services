@@ -171,7 +171,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "treegrafter", url = "https://github.com/dustine32/ebi-treegrafter/archive/d633328f559fbb74d6e29ced7068eed4e5ef8629.tar.gz" }]
+requires-dist = [{ name = "treegrafter", url = "https://github.com/ebi-pf-team/treegrafter/archive/086e7fb7ac00c3ffb4a4dc2f24eccaf25876b43e.tar.gz" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -242,11 +242,11 @@ wheels = [
 [[package]]
 name = "treegrafter"
 version = "0.1.0"
-source = { url = "https://github.com/dustine32/ebi-treegrafter/archive/d633328f559fbb74d6e29ced7068eed4e5ef8629.tar.gz" }
+source = { url = "https://github.com/ebi-pf-team/treegrafter/archive/086e7fb7ac00c3ffb4a4dc2f24eccaf25876b43e.tar.gz" }
 dependencies = [
     { name = "biopython" },
 ]
-sdist = { hash = "sha256:16e8885fb48b2f50265d22b1d73bea20fc742db26fa51458bda504fa1f97e676" }
+sdist = { hash = "sha256:dae0194e7ac68c8e21e294cb55b0da6836c6821364885f2b1acd39fb25c68215" }
 
 [package.metadata]
 requires-dist = [{ name = "biopython", specifier = ">=1.86" }]

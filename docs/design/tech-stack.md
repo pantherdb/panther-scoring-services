@@ -199,7 +199,7 @@ Conditions:
      - **amd64 only,** since 3.1b2 has no arm64 build with vector code. Goldens made on amd64 are the parity target; an arm64 copy is kept only for a case whose result differs there.
 4. **Keep external tools as binaries,** called with `subprocess`.
 5. **Adopt `treegrafter`, don't port it.**
-   - Pin EBI's repository by commit. Answered by `adopt-treegrafter`: PyPI has no `treegrafter`, so the pin is the commit's archive, installed through a `pyproject.toml` proposed upstream ([ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9)). The engine calls EBI's functions in-process, and runs EPA-ng itself (its design.md, decision 8).
+   - Pin EBI's repository by commit. Answered by `adopt-treegrafter`: PyPI has no `treegrafter`, so the pin is the commit's archive, installed through a `pyproject.toml` EBI merged ([ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9), 2026-12-01). The engine calls EBI's functions in-process, and runs EPA-ng itself (its design.md, decision 8).
    - Wrap it in our adapter. The adapter catches `SystemExit` and checks EPA-ng's result itself.
    - Run its `prepare` step as part of data provisioning for each PAINT release, not per request.
 6. **Fix legacy bugs on purpose, and record each one as a divergence.** For cSNP:
@@ -371,7 +371,7 @@ The legacy behaviour spec's §8 lists these in full.
 ### `treegrafter`
 
 - **Website CGI:** answered. Its source isn't needed: the site moves to the JSON API, and EBI's `--print-go` output has every field the site showed: the graft node, the subfamily, the GO terms and the protein class (`adopt-treegrafter`).
-- **Packaging:** answered. PyPI has no `treegrafter`, so the engine pins a commit's archive, through a `pyproject.toml` proposed upstream ([ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9)). It calls EBI's functions in-process, and runs EPA-ng itself, with a time limit (`adopt-treegrafter`, design.md, decision 8).
+- **Packaging:** answered. PyPI has no `treegrafter`, so the engine pins a commit's archive, through a `pyproject.toml` EBI merged ([ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9), 2026-12-01). It calls EBI's functions in-process, and runs EPA-ng itself, with a time limit (`adopt-treegrafter`, design.md, decision 8).
 
 ## Review
 

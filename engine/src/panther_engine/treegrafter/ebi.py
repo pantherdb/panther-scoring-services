@@ -32,9 +32,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
-# The sha256 of `treegrafter.py` at the pinned commit, EBI's `5ef350f` (adopt-treegrafter, spec:
-# The adopted code). ebi-pf-team/treegrafter#9 adds only a pyproject.toml, so its head commit has
-# the same file.
+# The sha256 of `treegrafter.py` at the pinned commit, EBI's merge of ebi-pf-team/treegrafter#9
+# (adopt-treegrafter, spec: The adopted code). The pull request added only a pyproject.toml, so the
+# file is the same as at `5ef350f`.
 MODULE_SHA256 = "9741da411ef4ae7c2cf5bf80b133391ee45b78149bc8aa0e2c9143ddd55de44c"
 # How much of what EBI's code wrote goes into an error, for the log.
 STDERR_LINES = 3

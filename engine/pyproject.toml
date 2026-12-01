@@ -4,11 +4,11 @@ version = "0.1.0"
 description = "Scoring engine for the PANTHER services: hmmscore, refmap, csnp and treegrafter."
 requires-python = ">=3.13"
 # EBI's treegrafter, for the treegrafter service only, by a commit's archive: PyPI has none, and a
-# git dependency would need git in the images. The commit is ebi-pf-team/treegrafter#9's head, on
-# the engine developer's fork, until EBI merges it (openspec adopt-treegrafter, design.md,
+# git dependency would need git in the images. The commit is EBI's merge of
+# ebi-pf-team/treegrafter#9, which added the pyproject.toml (openspec adopt-treegrafter, design.md,
 # decision 8). uv.lock pins the archive's sha256. Biopython and NumPy come with it.
 dependencies = [
-    "treegrafter @ https://github.com/dustine32/ebi-treegrafter/archive/d633328f559fbb74d6e29ced7068eed4e5ef8629.tar.gz",
+    "treegrafter @ https://github.com/ebi-pf-team/treegrafter/archive/086e7fb7ac00c3ffb4a4dc2f24eccaf25876b43e.tar.gz",
 ]
 
 [project.scripts]

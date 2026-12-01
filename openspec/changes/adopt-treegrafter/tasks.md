@@ -18,7 +18,7 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
   - EBI's own `tests/` pass.
 
   Record the pull request and its head commit in Notes.
-- [ ] 0.2 Before the final check, if EBI has merged 0.1, move the pin (task 2.1) to EBI's merge commit and check that `treegrafter.py` has the same sha256. If EBI hasn't merged, record in Notes that the pin stays on 0.1's head commit, with the engine developer's agreement (proposal, Open Questions). Verify the pin in `engine/pyproject.toml` is the commit Notes names.
+- [x] 0.2 Before the final check, if EBI has merged 0.1, move the pin (task 2.1) to EBI's merge commit and check that `treegrafter.py` has the same sha256. If EBI hasn't merged, record in Notes that the pin stays on 0.1's head commit, with the engine developer's agreement (proposal, Open Questions). Verify the pin in `engine/pyproject.toml` is the commit Notes names.
 
 ## 1. Shared Pieces and Docs
 
@@ -208,8 +208,7 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
 
 ### Next action
 
-1. **0.2, before the final check:** if EBI hasn't merged #9, the engine developer agrees here that the pin stays on `d633328`.
-2. **8.1:** the final check, then CI green on #90.
+1. **8.1:** the final check, in the images rebuilt with 0.2's pin, then CI green on #90.
 
 ### The upstream pull request
 
@@ -217,6 +216,7 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
 - **Its head commit is `d633328f559fbb74d6e29ced7068eed4e5ef8629`,** on EBI's `5ef350f`. Its archive, `https://github.com/dustine32/ebi-treegrafter/archive/d633328f559fbb74d6e29ced7068eed4e5ef8629.tar.gz`, had sha256 `16e8885fb48b2f50265d22b1d73bea20fc742db26fa51458bda504fa1f97e676` when downloaded.
 - **Checked on the archive,** in a clean Python 3.13.5 environment: `treegrafter` imports with Biopython 1.88 and NumPy 2.5.5, `treegrafter --help` works, the installed `treegrafter.py` has sha256 `9741da41…`, and EBI's `tests/` pass (5 tests).
 - **The build backend is setuptools 77 or later,** with `py-modules = ["treegrafter"]`, so `Test/`, `tests/` and `.plans/` aren't packaged. Its version, 0.1.0, is a placeholder for EBI to change.
+- **EBI merged it on 2026-12-01** as `086e7fb7ac00c3ffb4a4dc2f24eccaf25876b43e`, a merge commit of `5ef350f` and `d633328` with `d633328`'s tree (0.2). The pin moved to its archive, `https://github.com/ebi-pf-team/treegrafter/archive/086e7fb7ac00c3ffb4a4dc2f24eccaf25876b43e.tar.gz`, whose sha256 is `dae0194e7ac68c8e21e294cb55b0da6836c6821364885f2b1acd39fb25c68215`, in both `uv.lock` files. It holds the same files as `d633328`'s archive, and `treegrafter.py` is still `9741da41…`. Natively, on the M1 Pro, the engine's tests passed with it (1,574 passed, 73 skipped, `ruff` and `basedpyright` clean), and so did the API's (554 passed, 12 skipped).
 
 ### The spike, 2026-11-24
 
@@ -319,7 +319,7 @@ On the M1 Pro, natively, with the library fetched from a local copy downloaded w
 
 ### Blockers
 
-- **EBI's merge of 0.1.** It doesn't block: the pin on 0.1's head commit works meanwhile (0.2). Open and unreviewed on 2026-11-24.
+- None. EBI merged 0.1 on 2026-12-01, and the pin is on its merge commit (0.2).
 
 ### The final check, so far (8.1)
 

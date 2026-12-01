@@ -338,7 +338,7 @@ The reference is EBI's `treegrafter` at the commit `engine/pyproject.toml` pins,
 
 | Piece | Version |
 | ----- | ------- |
-| EBI's code | `ebi-pf-team/treegrafter` at `5ef350f`, with the `pyproject.toml` of [ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9), pinned in `engine/pyproject.toml` by that pull request's head commit, `d633328`, and in `engine/uv.lock` by its archive's sha256. Its `treegrafter.py` has sha256 `9741da411ef4ae7c2cf5bf80b133391ee45b78149bc8aa0e2c9143ddd55de44c`, which a test checks |
+| EBI's code | `ebi-pf-team/treegrafter` at `5ef350f`, with the `pyproject.toml` of [ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9), pinned in `engine/pyproject.toml` by EBI's merge of it, `086e7fb`, and in `engine/uv.lock` by its archive's sha256. Its `treegrafter.py` has sha256 `9741da411ef4ae7c2cf5bf80b133391ee45b78149bc8aa0e2c9143ddd55de44c`, which a test checks |
 | Python packages | Biopython 1.88 and NumPy 2.5.5, through `engine/uv.lock` |
 | HMMER and EPA-ng | 3.4 and 0.3.8, the engine image's ([tech-stack.md](../design/tech-stack.md)). EBI's own Dockerfile builds 3.3.1 and 0.3.7 |
 | The data | The committed fixture, `engine/tests/fixtures/treegrafter/`, for `fixture/`; the full library and release 2026-08-28, pinned by `engine/src/panther_engine/treegrafter/data.json`, for `full/` ([engine.md](../testing/engine.md#the-treegrafter-data)) |

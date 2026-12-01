@@ -563,11 +563,13 @@ describe('leaving the HMM scoring form while the job starts', () => {
   it('opens the job when the user stays', async () => {
     const { gate, release } = hold()
     serveStart(undefined, gate)
-    const { user, router } = renderRoute('/hmmscore', { strict: true })
+    const { user, router, store } = renderRoute('/hmmscore', { strict: true })
     enter(VALID)
     await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
     release()
 
-    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    const [id] = await startedJobs(store)
+    expect(router.state.location.pathname).toBe(`/jobs/${id}`)
   })
 })

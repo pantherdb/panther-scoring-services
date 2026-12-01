@@ -763,11 +763,13 @@ describe('leaving the cSNP form while the job starts', () => {
   it('opens the job when the user stays', async () => {
     const { gate, release } = hold()
     serveStart(undefined, gate)
-    const { user, router } = renderRoute('/csnp', { strict: true })
+    const { user, router, store } = renderRoute('/csnp', { strict: true })
     await fillValid(user)
     await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
     release()
 
-    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    const [id] = await startedJobs(store)
+    expect(router.state.location.pathname).toBe(`/jobs/${id}`)
   })
 })

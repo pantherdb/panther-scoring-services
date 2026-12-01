@@ -584,6 +584,7 @@ describe("going from one job's page to another's", () => {
       await main().findByRole('heading', { level: 2, name: /coding snp impact scoring/i })
     ).toBeInTheDocument()
   })
+
   it("marks no service tab on the next job's not-found page", async () => {
     server.use(
       http.get('/api/v1/jobs/:id', ({ params }) =>

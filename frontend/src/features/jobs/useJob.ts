@@ -15,7 +15,7 @@ import {
  * created; null for any other job, or none yet. Other services' jobs finish in seconds, or about
  * 30 s for a typical cSNP job, so they're checked every second throughout.
  */
-function slowsAfter(job: Job | undefined): number | null {
+function slowsAfter(job: Job | null | undefined): number | null {
   return job?.service === 'hmmscore' ? job.createdAt : null
 }
 
@@ -40,14 +40,16 @@ function useSlowPolling(id: string, createdAt: number | null) {
 /**
  * The job with this id, checked while it's queued or running: every second, and for an hmmscore
  * job every 5 seconds once 30 seconds have passed since it was created (jobPollInterval).
- * Checking stops once it has finished, or a request for it has failed.
+ * Checking stops once it has finished, a request for it has failed, or it's a job this build can't
+ * show (null).
  */
 export function useJob(id: string) {
   // Read the cached entry without subscribing, so the interval is derived while
   // rendering, with no state to keep in step with the job.
   const cached = jobsApi.endpoints.getJob.useQueryState(id)
   const slow = useSlowPolling(id, slowsAfter(cached.data))
-  const stop = cached.isError || (cached.data !== undefined && isFinished(cached.data.status))
+  const job = cached.data
+  const stop = cached.isError || job === null || (job !== undefined && isFinished(job.status))
 
   return useGetJobQuery(id, { pollingInterval: stop ? 0 : jobPollInterval(slow) })
 }

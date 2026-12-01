@@ -1,20 +1,20 @@
-import type { components } from '@/app/api/schema'
+import type { components, paths } from '@/app/api/schema'
 
 // The one module that knows the API's field names. Everything else in the app
 // reads the shapes below; if the API renames a field, only this file changes.
 
 type Schemas = components['schemas']
 
-/** A job as the API sends it: one member per service, tagged by `service`. */
+/**
+ * A job as the API sends it: one member per service, tagged by `service`. Taken from GET
+ * /jobs/{job_id}'s answer, so a service the API adds joins it when the types are regenerated, and
+ * `fromWireJob` then fails `type-check` until it has a case for it.
+ */
 export type WireJob =
-  Schemas['ToolsJob'] | Schemas['CsnpJob'] | Schemas['RefmapJob'] | Schemas['HmmscoreJob']
+  paths['/api/v1/jobs/{job_id}']['get']['responses'][200]['content']['application/json']
 
-/** The body of POST /jobs. Nothing in it needs renaming. */
-export type JobRequest =
-  | Schemas['ToolsJobRequest']
-  | Schemas['CsnpJobRequest']
-  | Schemas['RefmapJobRequest']
-  | Schemas['HmmscoreJobRequest']
+/** The body of POST /jobs, one member per service. Nothing in it needs renaming. */
+export type JobRequest = paths['/api/v1/jobs']['post']['requestBody']['content']['application/json']
 
 export type JobStatus = Schemas['JobStatus']
 export type JobService = WireJob['service']
@@ -79,7 +79,27 @@ function fromWireBase(wire: WireJob): JobBase {
   }
 }
 
-export function fromWireJob(wire: WireJob): Job {
+/**
+ * The statuses this build knows. A `Record`, so a status added to the schema fails `type-check`
+ * here until it's listed.
+ */
+const KNOWN_STATUSES: Record<JobStatus, true> = {
+  queued: true,
+  running: true,
+  succeeded: true,
+  failed: true,
+}
+
+function isKnownStatus(status: string): boolean {
+  return Object.hasOwn(KNOWN_STATUSES, status)
+}
+
+/**
+ * The job as the app uses it, or null for a job this build can't show: a `service` or `status`
+ * it doesn't know, as an API newer than the site can send.
+ */
+export function fromWireJob(wire: WireJob): Job | null {
+  if (!isKnownStatus(wire.status)) return null
   // One case per service, so each keeps its own result type.
   switch (wire.service) {
     case 'tools':
@@ -90,7 +110,18 @@ export function fromWireJob(wire: WireJob): Job {
       return { ...fromWireBase(wire), service: wire.service, result: wire.result }
     case 'hmmscore':
       return { ...fromWireBase(wire), service: wire.service, result: wire.result }
+    default:
+      return unknownService(wire)
   }
+}
+
+/**
+ * Unreachable by type: a service added to WireJob makes `wire` not `never`, so `type-check` fails
+ * at the call until `fromWireJob` has a case for it. Reachable at runtime, from an API newer than
+ * this build.
+ */
+function unknownService(_wire: never): null {
+  return null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -6,9 +6,19 @@ import { isUnreachable } from '@/app/api/errors'
 import { JobDetails } from './JobDetails'
 import { isNotFound, useJob } from './useJob'
 
-// /jobs/:id. Shows one state: not found, unavailable, loading, or the job.
-export function JobPage() {
+// /jobs/:id. A new id remounts the page, so nothing of the previous job, its result or the page's
+// own state, shows under the next job's address.
+export function JobRoute() {
   const { id = '' } = useParams()
+  return <JobPage key={id} id={id} />
+}
+
+type PageProps = {
+  id: string
+}
+
+// One job's page. Shows one state: not found, unavailable, loading, can't be shown, or the job.
+function JobPage({ id }: PageProps) {
   const { data: job, error, isError, refetch } = useJob(id)
 
   if (isError && isNotFound(error)) return <JobNotFound />
@@ -17,8 +27,24 @@ export function JobPage() {
     return <JobUnavailable unreachable={isUnreachable(error)} onRetry={() => void refetch()} />
   }
   // Not isLoading: it's false while "Try again" refetches after an error.
-  if (!job) return <JobLoading />
+  if (job === undefined) return <JobLoading />
+  if (job === null) return <JobCantBeShown />
   return <JobDetails job={job} />
+}
+
+// A job whose service or status this build doesn't know. Fixed text: the unknown value is the
+// API's, and stays off the screen.
+function JobCantBeShown() {
+  return (
+    <section className="flex flex-col items-start gap-4">
+      <h2 className="text-lg font-semibold">This job can’t be shown</h2>
+      <p className="text-ink-muted">
+        It may come from a newer version of the scoring service than this page. Reload the page to
+        get the latest version of the site.
+      </p>
+      <Button onClick={() => window.location.reload()}>Reload the page</Button>
+    </section>
+  )
 }
 
 function JobNotFound() {

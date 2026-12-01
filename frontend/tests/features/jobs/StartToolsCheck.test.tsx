@@ -111,3 +111,40 @@ describe('checking the scoring tools from the home page', () => {
     expect(checkButton()).toBeEnabled()
   })
 })
+
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+// Under StrictMode, as main.tsx renders the app, since the hook that decides whether to open the
+// job keeps where the page is in an effect.
+describe('leaving the home page while the check starts', () => {
+  it('stays where the user went', async () => {
+    let release = () => {}
+    const bodies = serveStart(new Promise<void>(resolve => (release = resolve)))
+    const { user, router } = renderRoute('/', { strict: true })
+    await user.click(checkButton())
+    await waitFor(() => expect(bodies).toHaveLength(1))
+
+    await user.click(
+      within(screen.getByRole('navigation', { name: /services/i })).getByRole('link', {
+        name: /csnp scoring/i,
+      })
+    )
+    expect(router.state.location.pathname).toBe('/csnp')
+    release()
+    await sleep(300)
+
+    expect(router.state.location.pathname).toBe('/csnp')
+  })
+
+  it('opens the job when the user stays', async () => {
+    let release = () => {}
+    serveStart(new Promise<void>(resolve => (release = resolve)))
+    const { user, router } = renderRoute('/', { strict: true })
+    await user.click(checkButton())
+    release()
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/jobs\/[0-9a-f-]{36}$/))
+  })
+})

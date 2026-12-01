@@ -41,16 +41,19 @@ export function isFinished(status: JobStatus) {
 
 export const jobsApi = api.injectEndpoints({
   endpoints: build => ({
-    startJob: build.mutation<Job, JobRequest>({
+    // The new job's id: all a caller needs, so starting a job never depends on this build
+    // knowing the job's service or status.
+    startJob: build.mutation<string, JobRequest>({
       query: body => ({ url: 'jobs', method: 'POST', body }),
-      transformResponse: (wire: WireJob) => fromWireJob(wire),
+      transformResponse: (wire: WireJob) => wire.id,
       // unwrap() drops the response, so a busy 503's Retry-After is added to the error here.
       transformErrorResponse: (error, meta) => ({
         ...error,
         retryAfter: retryAfterSeconds(meta?.response?.headers.get('Retry-After') ?? null),
       }),
     }),
-    getJob: build.query<Job, string>({
+    // null for a job this build can't show (fromWireJob); undefined, as ever, until it has loaded.
+    getJob: build.query<Job | null, string>({
       query: id => `jobs/${encodeURIComponent(id)}`,
       transformResponse: (wire: WireJob) => fromWireJob(wire),
     }),

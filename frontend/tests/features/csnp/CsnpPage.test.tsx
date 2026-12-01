@@ -707,3 +707,73 @@ describe('after submitting', () => {
     expect(main().queryByText(/filled in from your earlier job/i)).not.toBeInTheDocument()
   })
 })
+
+function sleep(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+// Leaving while a job starts. Under StrictMode, as main.tsx renders the app, since the hook that
+// decides whether to open the job keeps where the page is in an effect.
+describe('leaving the cSNP form while the job starts', () => {
+  function tab(name: RegExp) {
+    return within(screen.getByRole('navigation', { name: /services/i })).getByRole('link', { name })
+  }
+
+  // The jobs whose input this tab keeps, by the order keptInput.ts keeps them in.
+  function keptInputs(): unknown[] {
+    return JSON.parse(sessionStorage.getItem('panther-scoring:input:order') ?? '[]') as unknown[]
+  }
+
+  function hold() {
+    let release = () => {}
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    return { gate, release: () => release() }
+  }
+
+  it('stays where the user went, and still keeps the input', async () => {
+    const { gate, release } = hold()
+    serveStart(undefined, gate)
+    const { user, router } = renderRoute('/csnp', { strict: true })
+    await fillValid(user)
+    await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
+
+    await user.click(tab(/id mapping/i))
+    expect(router.state.location.pathname).toBe('/refmap')
+    release()
+
+    await waitFor(() => expect(keptInputs()).toHaveLength(1))
+    await sleep(100)
+    expect(router.state.location.pathname).toBe('/refmap')
+  })
+
+  it("stays on a fresh form after following the form's own tab", async () => {
+    const { gate, release } = hold()
+    serveStart(undefined, gate)
+    const { user, router } = renderRoute('/csnp', { strict: true })
+    await fillValid(user)
+    await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
+
+    await user.click(tab(/csnp scoring/i))
+    release()
+
+    await waitFor(() => expect(keptInputs()).toHaveLength(1))
+    await sleep(100)
+    expect(router.state.location.pathname).toBe('/csnp')
+    expect(submitButton()).toBeEnabled()
+  })
+
+  it('opens the job when the user stays', async () => {
+    const { gate, release } = hold()
+    serveStart(undefined, gate)
+    const { user, router } = renderRoute('/csnp', { strict: true })
+    await fillValid(user)
+    await user.click(submitButton())
+    release()
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+  })
+})

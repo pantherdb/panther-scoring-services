@@ -30,6 +30,13 @@ const succeeded: WireJob = {
   versions,
 }
 
+// The job as the app uses it, for a wire job this build knows: fromWireJob gives null otherwise.
+function shown(wire: WireJob) {
+  const job = fromWireJob(wire)
+  if (job === null) throw new Error(`fromWireJob gave null for ${wire.service}, ${wire.status}`)
+  return job
+}
+
 describe('fromWireJob', () => {
   it("renames the API's fields and turns its timestamps into epoch milliseconds", () => {
     expect(fromWireJob(succeeded)).toEqual({
@@ -46,7 +53,7 @@ describe('fromWireJob', () => {
   })
 
   it('keeps timestamps that are not reached yet as null', () => {
-    const queued = fromWireJob({
+    const queued = shown({
       ...succeeded,
       status: 'queued',
       started_at: null,
@@ -67,14 +74,31 @@ describe('fromWireJob', () => {
       detail: 'The job failed.',
     }
 
-    const failed = fromWireJob({ ...succeeded, status: 'failed', result: null, error })
+    const failed = shown({ ...succeeded, status: 'failed', result: null, error })
 
     expect(failed.error).toEqual(error)
     expect(failed.result).toBeNull()
   })
 
+  it("gives null for a service this build doesn't know, beside a known one", () => {
+    // A cast: the schema has no such service, as an API newer than this build can send.
+    const future = { ...succeeded, service: 'future' } as unknown as WireJob
+
+    expect(fromWireJob(future)).toBeNull()
+    expect(fromWireJob(succeeded)).not.toBeNull()
+  })
+
+  it("gives null for a status this build doesn't know, beside a known one", () => {
+    // A cast: the schema has no such status, as an API newer than this build can send.
+    const paused = { ...succeeded, service: 'csnp', status: 'paused' } as unknown as WireJob
+    const running = { ...succeeded, service: 'csnp', status: 'running' } as unknown as WireJob
+
+    expect(fromWireJob(paused)).toBeNull()
+    expect(fromWireJob(running)).not.toBeNull()
+  })
+
   it('leaves no snake_case field in the result', () => {
-    const keys = Object.keys(fromWireJob(succeeded))
+    const keys = Object.keys(shown(succeeded))
 
     expect(keys.filter(key => key.includes('_'))).toEqual([])
   })
@@ -92,7 +116,7 @@ describe('fromWireJob, for a csnp job', () => {
   it('keeps its service and result, null age and pdel included, unchanged', () => {
     const wire: WireJob = { ...succeeded, service: 'csnp', result: csnpResult }
 
-    const job = fromWireJob(wire)
+    const job = shown(wire)
 
     expect(job.service).toBe('csnp')
     expect(job.result).toEqual(csnpResult)
@@ -112,7 +136,7 @@ describe('fromWireJob, for a refmap job', () => {
     }
     const wire: WireJob = { ...succeeded, service: 'refmap', result: refmapResult }
 
-    const job = fromWireJob(wire)
+    const job = shown(wire)
 
     expect(job.service).toBe('refmap')
     expect(job.result).toEqual(refmapResult)
@@ -132,7 +156,7 @@ describe('fromWireJob, for an hmmscore job', () => {
   it('keeps its service and hit unchanged', () => {
     const wire: WireJob = { ...succeeded, service: 'hmmscore', result: { hit } }
 
-    const job = fromWireJob(wire)
+    const job = shown(wire)
 
     expect(job.service).toBe('hmmscore')
     expect(job.result).toEqual({ hit })
@@ -140,7 +164,7 @@ describe('fromWireJob, for an hmmscore job', () => {
   })
 
   it('keeps a null hit', () => {
-    const job = fromWireJob({ ...succeeded, service: 'hmmscore', result: { hit: null } })
+    const job = shown({ ...succeeded, service: 'hmmscore', result: { hit: null } })
 
     expect(job.result).toEqual({ hit: null })
   })

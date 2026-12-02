@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 
 import { HMMSCORE_FIELDS } from '@/app/formFields'
 import { inputErrors } from '@/app/api/wire'
 import { type NotStarted, submitFailure } from '@/components/submitProblem'
-import { keepInput, useStartJobMutation } from '@/features/jobs'
+import { keepInput, useOpenStartedJob, useStartJobMutation } from '@/features/jobs'
 
 import type { HmmscoreValues } from './checks'
 
@@ -13,23 +12,24 @@ export type Rejection = { sequence: string[]; other: string[] }
 
 /**
  * Starts an hmmscore job from the box as typed; the API normalises it. A 202 keeps the input,
- * for "Edit and resubmit", and opens the job's page; a 422's messages go to `onRejected`; any
+ * for "Edit and resubmit", and opens the job's page if the user is still on the form; a 422's messages go to `onRejected`; any
  * other failure is the returned `failure`.
  */
 export function useSubmitHmmscore(onRejected: (rejection: Rejection) => void) {
   const [startJob, { isLoading }] = useStartJobMutation()
   const [failure, setFailure] = useState<NotStarted | null>(null)
-  const navigate = useNavigate()
+  const startedHere = useOpenStartedJob()
 
   async function submit(values: HmmscoreValues) {
     setFailure(null)
+    const open = startedHere()
     try {
-      const job = await startJob({
+      const id = await startJob({
         service: 'hmmscore',
         input: { sequence: values.sequence },
       }).unwrap()
-      keepInput(job.id, 'hmmscore', values)
-      await navigate(`/jobs/${job.id}`)
+      keepInput(id, 'hmmscore', values)
+      await open(id)
     } catch (error) {
       const failure = submitFailure('hmmscore', error)
       if (failure.problem === 'rejected') {

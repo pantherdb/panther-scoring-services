@@ -1,12 +1,15 @@
 import { Button } from '@mantine/core'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { SERVICES, type Service } from '@/app/services'
 import { ComingSoonBadge } from '@/components/ComingSoonPage'
 import { StartToolsCheck } from '@/features/jobs'
 
-// The four services, in priority order, then the scoring tools check.
+// The four services, in priority order, then the scoring tools check. The check is keyed on
+// `location.key`, as the forms are, so following the home page's own link starts it afresh, and
+// counts as leaving: a check started before it doesn't open.
 export function HomePage() {
+  const { key } = useLocation()
   return (
     <div className="flex flex-col gap-8">
       <ul className="grid gap-4 sm:grid-cols-2">
@@ -16,7 +19,7 @@ export function HomePage() {
           </li>
         ))}
       </ul>
-      <StartToolsCheck />
+      <StartToolsCheck key={key} />
     </div>
   )
 }

@@ -31,11 +31,11 @@
 
 ### Next action
 
-Review: open the pull request against `main` with this change's artifacts and code, for the frontend and API owners' approval. After merging, task 3.2, once #34's server has a hostname.
+Task 3.2, once #34's server has a hostname: set `PANTHER_API_URL`, and `PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io` on the server, then run the workflow (runbook-pages.md). Then archive.
 
 ### Blockers
 
-- Task 3.2 needs the API's public URL (#34) and a repository admin to turn on Pages.
+- Task 3.2 needs the API's public URL (#34). Pages is already on, with GitHub Actions as its source (2026-12-02).
 
 ### Failed approaches
 

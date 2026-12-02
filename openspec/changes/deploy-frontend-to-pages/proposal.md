@@ -48,8 +48,9 @@ None.
 
 ## Open Questions
 
-Each needs team verification:
+- **The API's public URL,** for `PANTHER_API_URL`. Until it's set, the workflow deploys nothing. It comes with #34's server, the engine developer's step.
 
-- **The API's public URL,** for `PANTHER_API_URL`. Until it's set, the workflow deploys nothing.
-- **The Pages address:** the project page `https://pantherdb.github.io/panther-scoring-services/`, the default, or a custom domain, which would set `PAGES_BASE_PATH=/` and change the origin for `PANTHER_API_CORS_ORIGINS`.
-- **Who enables Pages** (Settings → Pages → Source: GitHub Actions). It needs a repository admin.
+Answered:
+
+- **The Pages address** (#34, 2026-11-03): the project page, `https://pantherdb.github.io/panther-scoring-services/`, so the API's CORS origin is `https://pantherdb.github.io`. A custom domain would set `PAGES_BASE_PATH=/` and change that origin.
+- **Enabling Pages:** done. As of 2026-12-02, Pages' source is GitHub Actions.

@@ -102,7 +102,7 @@ Every page SHALL show the API version, the engine version, each external tool wi
 
 ### Requirement: Job page at its own URL
 
-The UI SHALL show a job at `/jobs/{id}`, loaded from `GET /api/v1/jobs/{id}`, so a reload or a shared link shows the same job. While the job is loading, the page MUST say so instead of showing an empty page.
+The UI SHALL show a job at `/jobs/{id}`, loaded from `GET /api/v1/jobs/{id}`, so a reload or a shared link shows the same job. While the job is loading, the page MUST say so instead of showing an empty page. When the address changes from one job's page to another's, the page MUST start again from loading, and MUST NOT show anything of the previous job, including the header's mark on its service's tab.
 
 #### Scenario: Open a job's page
 
@@ -113,6 +113,16 @@ The UI SHALL show a job at `/jobs/{id}`, loaded from `GET /api/v1/jobs/{id}`, so
 
 - **WHEN** the user reloads `/jobs/{id}` after the job has succeeded, before it expires
 - **THEN** the page shows the same job, with the same result
+
+#### Scenario: From one job's page to another's
+
+- **WHEN** the page shows a succeeded `csnp` job at `/jobs/{a}`, and the address changes to `/jobs/{b}`, a `refmap` job, before the API has answered for `{b}`
+- **THEN** the page says the job is loading and shows nothing of the `csnp` job, the header marks no service's tab as the job's, and then the page shows the `refmap` job with the ID mapping tab marked
+
+#### Scenario: From one job's page to one that isn't found
+
+- **WHEN** the page shows a `csnp` job at `/jobs/{a}`, and the address changes to `/jobs/{b}`, which the API answers with 404
+- **THEN** the page says the job wasn't found, and the header marks no service's tab as the job's
 
 ### Requirement: Job status updates until the job finishes
 
@@ -181,7 +191,7 @@ When a request for the job fails for any reason other than 404, the job page SHA
 
 ### Requirement: Start a tools check from the home page
 
-The home page SHALL offer an action, secondary to the page's main content, that starts a `tools` job and opens that job's page. While the request to start it is in flight, the action MUST be disabled. If starting fails, the home page MUST say so, with no build details, and stay usable.
+The home page SHALL offer an action, secondary to the page's main content, that starts a `tools` job and opens that job's page. While the request to start it is in flight, the action MUST be disabled. If starting fails, the home page MUST say so, with no build details, and stay usable. If the user has left the home page by the time the job is accepted, the UI MUST stay where the user went. Following the home page's own link, the site's title, counts as leaving: it starts the home page afresh.
 
 #### Scenario: Start a tools check
 
@@ -197,6 +207,16 @@ The home page SHALL offer an action, secondary to the page's main content, that 
 
 - **WHEN** the user chooses to check the scoring tools and the API answers with an error
 - **THEN** the home page says the check couldn't be started, shows no build details, stays at `/`, and the action can be chosen again
+
+#### Scenario: Leaving while the check starts
+
+- **WHEN** the user chooses to check the scoring tools, opens `/csnp` before the API answers, and the API then answers 202
+- **THEN** the UI stays at `/csnp`
+
+#### Scenario: Following the site's title while the check starts
+
+- **WHEN** the user chooses to check the scoring tools on the home page, follows the site's title before the API answers, and the API then answers 202
+- **THEN** the UI stays on a fresh home page at `/`, with the action available again
 
 ### Requirement: cSNP form
 
@@ -359,7 +379,7 @@ When a request to start or load a job gets no answer from the API (the network f
 
 ### Requirement: Submitting a cSNP request opens its job
 
-When the API accepts a cSNP request with 202, the UI SHALL open `/jobs/{id}` for the new job. While the request is in flight, the submit action MUST be disabled.
+When the API accepts a cSNP request with 202, the UI SHALL open `/jobs/{id}` for the new job. While the request is in flight, the submit action MUST be disabled. If the user has left the form's page by the time the request is accepted, the UI MUST stay where the user went. Following the form's own tab counts as leaving: it starts the form afresh.
 
 #### Scenario: The API accepts the request
 
@@ -370,6 +390,11 @@ When the API accepts a cSNP request with 202, the UI SHALL open `/jobs/{id}` for
 
 - **WHEN** the user has submitted a valid input and the API hasn't answered yet
 - **THEN** the submit action is disabled
+
+#### Scenario: Leaving the cSNP form while the job starts
+
+- **WHEN** the user submits a valid input, opens `/refmap` before the API answers, and the API then answers 202
+- **THEN** the UI stays at `/refmap`
 
 ### Requirement: cSNP results on the job page
 
@@ -594,7 +619,7 @@ When the API answers a refmap request with a 422 validation problem, the form SH
 
 ### Requirement: Submitting a refmap request opens its job
 
-When the API accepts a refmap request with 202, the UI SHALL open `/jobs/{id}` for the new job. While the request is in flight, the submit action MUST be disabled.
+When the API accepts a refmap request with 202, the UI SHALL open `/jobs/{id}` for the new job. While the request is in flight, the submit action MUST be disabled. If the user has left the form's page by the time the request is accepted, the UI MUST stay where the user went. Following the form's own tab counts as leaving: it starts the form afresh.
 
 #### Scenario: The API accepts the request (refmap)
 
@@ -605,6 +630,11 @@ When the API accepts a refmap request with 202, the UI SHALL open `/jobs/{id}` f
 
 - **WHEN** the user has submitted a valid input and the API hasn't answered yet
 - **THEN** the submit action is disabled
+
+#### Scenario: Leaving the refmap form while the job starts
+
+- **WHEN** the user submits a valid input, opens `/` before the API answers, and the API then answers 202
+- **THEN** the UI stays at `/`
 
 ### Requirement: refmap results on the job page
 
@@ -987,7 +1017,7 @@ When the API answers an HMM scoring request with 503 and problem details, the fo
 
 ### Requirement: Submitting an hmmscore request opens its job
 
-When the API accepts an HMM scoring request with 202, the UI SHALL open `/jobs/{id}` for the new job. While the request is in flight, the submit action MUST be disabled.
+When the API accepts an HMM scoring request with 202, the UI SHALL open `/jobs/{id}` for the new job. While the request is in flight, the submit action MUST be disabled. If the user has left the form's page by the time the request is accepted, the UI MUST stay where the user went. Following the form's own tab counts as leaving: it starts the form afresh.
 
 #### Scenario: The API accepts the request (hmmscore)
 
@@ -998,6 +1028,11 @@ When the API accepts an HMM scoring request with 202, the UI SHALL open `/jobs/{
 
 - **WHEN** the user has submitted a valid sequence and the API hasn't answered yet
 - **THEN** the submit action is disabled
+
+#### Scenario: Leaving the HMM scoring form while the job starts
+
+- **WHEN** the user submits a valid sequence, opens `/refmap` before the API answers, and the API then answers 202
+- **THEN** the UI stays at `/refmap`
 
 ### Requirement: hmmscore results on the job page
 
@@ -1073,3 +1108,22 @@ Every service the API can't score yet SHALL be marked "coming soon", in its tab 
 
 - **WHEN** the user follows the HMM scoring tab
 - **THEN** the HMM scoring form is shown, HMM scoring is marked as current, and the page has no "coming soon" mark and no notice that HMM scoring isn't available
+
+### Requirement: A job the page can't show
+
+When `GET /api/v1/jobs/{id}` answers with a job whose `service` or `status` this build of the UI doesn't know, as an API newer than the site can, the job page SHALL say it can't show the job and suggest reloading the site to get its latest version. It MUST NOT keep checking the job, and MUST NOT show a status, a result, or the unknown value.
+
+#### Scenario: A job of a service the page doesn't know
+
+- **WHEN** the user opens a job's page and the API answers with a job whose `service` is `"future"`
+- **THEN** the page says it can't show the job and suggests reloading the site, shows no status or result, and doesn't show "future"
+
+#### Scenario: A status the page doesn't know
+
+- **WHEN** the user opens a `csnp` job's page and the API answers with its `status` as `"paused"`
+- **THEN** the page says it can't show the job and suggests reloading the site, and shows no status, result or "paused"
+
+#### Scenario: No further checks of a job the page can't show
+
+- **WHEN** the job page has said it can't show a job
+- **THEN** the UI makes no further requests for that job while the page stays open

@@ -61,7 +61,7 @@ A treegrafter input SHALL be rejected when its normalised `sequence` has more re
 
 #### Scenario: Past the default treegrafter residue limit
 
-- **WHEN** the API runs with the default settings and a treegrafter request's `sequence` has 10,001 residues after normalising, or 9,999 letters followed by `.*`
+- **WHEN** the API runs with the default settings and a treegrafter request's `sequence` has 10,001 residues after normalising, or 9,998 letters followed by `.*_`, where the inner `*` counts
 - **THEN** the API responds with status 422, one error whose `loc` is `["body", "treegrafter", "input", "sequence"]` and whose message names 10,000 residues, and no job is created
 
 #### Scenario: A lower treegrafter residue limit the server sets

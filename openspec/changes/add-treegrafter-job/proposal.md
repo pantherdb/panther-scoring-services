@@ -1,11 +1,11 @@
 # Proposal
 
-**Area:** cross-cutting: `api/` and `frontend/`, with their docs, tests and CI, and one small task in `engine/` for the engine developer (tasks.md, group 0): an `__all__` for `treegrafter.parity`, so the API's tests can install the fixture and read the goldens, as `wire-hmmscore` asked for `hmmscore.parity`'s. The engine developer also reviews how the API calls `panther_engine.treegrafter`, approves divergence rows 15 and 17, and owns the data step on the server.
+**Area:** cross-cutting: `api/` and `frontend/`, with their docs, tests and CI, and two small tasks in `engine/` for the engine developer (tasks.md, group 0): an `__all__` for `treegrafter.parity`, so the API's tests can install the fixture and compare with the goldens, as `wire-hmmscore` asked for `hmmscore.parity`'s; and a command that installs the committed fixture into a data folder, for compose, the `@api` e2e spec and manual QA. The engine developer also reviews how the API calls `panther_engine.treegrafter`, approves divergence rows 15 and 17, and owns the data step on the server.
 
 **Depends on:**
 
 - **`adopt-treegrafter` (#90), merged on 2026-12-01 (`2ee649a`):** the engine's `score()`, `check_data()`, `annotations()`, `DATA_VERSION`, `TimeLimitError` and `TreegrafterError`, the fixture, the goldens, and proposed divergence row 15. Its archive is a separate pull request. This change doesn't modify its specs.
-- **`fix-job-page` (#93), in review:** it changes the job page and the leaving rule this change's form follows. This change is planned against it. If #93 merges first, the `scoring-ui` delta here rebases onto it.
+- **`fix-job-page` (#93), merged on 2026-12-02 (`d7921a0`):** `useOpenStartedJob`, the rule that following a page's own link counts as leaving, and the `startedJobs` test helper, which the TreeGrafter form and its tests use.
 
 ## Why
 
@@ -35,7 +35,7 @@ The engine already exists, so this one change does what took hmmscore three: the
   - the annotation release.
 
   A family that can't be placed says so. A sequence with no hit says that no PANTHER family matched it.
-- **No service is marked "coming soon" any more.** The mark and its page stay in the code for a later service.
+- **The coming-soon mark goes.** With TreeGrafter's form, no service is left to mark, and the scope is these four. The page, the badge, the flag and their requirement are removed.
 - **Docs:**
   - `docs/testing/api.md` gets the treegrafter job and its data;
   - manual QA gets `05-treegrafter-form.md`;
@@ -58,7 +58,7 @@ None. Every requirement belongs to an existing capability, as hmmscore's do.
   - the result on the job page, and its links;
   - a job past its time limit;
   - the next step from a treegrafter job's page;
-  - no service marked "coming soon", and the home page linking all four forms.
+  - the home page linking all four forms, and the coming-soon requirement removed.
 
 ## Parity
 
@@ -80,8 +80,8 @@ The job returns the engine's result unchanged, and the engine matches EBI's comm
   - the job page's treegrafter result;
   - `app/services.ts`, `app/api/wire.ts`, `app/formFields.ts`, `features/jobs/keptInput.ts`;
   - the MSW mocks, the generated `schema.d.ts`, and unit and e2e tests.
-- **`engine/`:** `treegrafter/parity.py` gains an `__all__`. Nothing else in the engine changes.
-- **Docs:** `docs/testing/api.md`, `docs/manual-qa/`, `docs/parity/divergences.md`, `api/CLAUDE.md`, `frontend/CLAUDE.md`.
+- **`engine/`:** `treegrafter/parity.py` gains an `__all__`, and the treegrafter CLI a command that installs the fixture. Nothing else in the engine changes.
+- **Docs:** `docs/testing/api.md`, `docs/testing/frontend.md`, `docs/deployment/runbook-server.md`, `docs/manual-qa/`, `docs/parity/divergences.md`, `api/README.md`, `api/CLAUDE.md`, `frontend/CLAUDE.md`.
 - **CI:** the `api-image` job runs real treegrafter jobs against the engine's committed fixture, which needs no download.
 - **The server:** about 4.4 GB of treegrafter data, plus 320 MB for each prepared release, fetched with `panther-engine treegrafter data fetch`. Its timings and memory there set the time limit and the running cap, as #68 did for hmmscore. That's the engine developer's step.
 - **The website:** `panther-site-java` can move its grafting to this job later. That work is parked (#44).
@@ -90,6 +90,6 @@ The job returns the engine's result unchanged, and the engine matches EBI's comm
 
 - **GO term, protein class and subfamily names.** The legacy page showed the names, which it read from the website's database. Neither the engine nor its data has them: the PAINT file holds only IDs. This change shows each ID, linked to a page that names it. Showing the names needs data the engine doesn't fetch yet, such as the GO release's ontology file and PANTHER's protein class list. That's an engine change for the engine developer to decide on, in a follow-up.
 - **Where the links go:** GO IDs to AmiGO, the GO Consortium's browser (`amigo.geneontology.org/amigo/term/<id>`); protein classes to pantherdb.org's category page, as the legacy page linked them (`/panther/category.do?categoryAcc=<id>`). Whether pantherdb.org still serves that page for every current protein class needs team verification.
-- **The time limit's defaults:** 300 s and 720 s are starting points from arm64 timings: 43 to 103 s a protein, and at worst 146 s for `random300`. The server sets them once it's measured there, as it did for hmmscore (#68).
+- **The time limit's defaults:** 300 s and 720 s are starting points from arm64 timings: 43 to 103 s a protein, with `hmmsearch` about 45 s of it. #90's two slower times, 146 s and 98 s, are suspect outliers. The server sets them once it's measured there, as it did for hmmscore (#68).
 - **One cap or two:** hmmscore and treegrafter each run one job at a time by default, so on the default 2 workers, one of each can run at once. Each reads a library of 3.4 GB or more. Whether the server needs a shared cap needs team verification once it's measured.
 - **Row approvals:** row 15 (engine developer), row 16 (product owner) and row 17 (engine developer).

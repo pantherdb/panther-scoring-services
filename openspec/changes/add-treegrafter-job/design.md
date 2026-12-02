@@ -10,7 +10,7 @@
 - **The frontend** has the HMM scoring form (`features/hmmscore/`), whose sequence box, checks and busy message this form shares. It also has the job page's per-service result (`features/jobs/JobResult.tsx`), "Edit and resubmit" (`keptInput.ts`, `formFields.ts`) and the coming-soon page that `/treegrafter` shows today.
 - **The timings** come from #90 (`adopt-treegrafter` tasks.md, Notes):
   - on arm64, 43 to 103 s a protein, with a median of 50 s;
-  - `random300` took 146 s and `apoe-stop` 98 s;
+  - `random300` took 146 s and `apoe-stop` 98 s, but #90's Notes call both outliers, timed before an hour's gap in the log when the Mac may have slept, so this design doesn't rely on them;
   - `hmmsearch` takes about 45 s for any query, reading the 3.4 GB library;
   - EPA-ng took up to 48 s and peaked at 2.3 GB, and EBI's in-process steps took up to about 20 s.
 
@@ -65,7 +65,7 @@ hmmscore took three changes because its contract and form came before its port, 
 
 | Setting | Default | Why |
 | ------- | ------: | --- |
-| `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` | 300 | The floor is what any graft costs: about 45 s of `hmmsearch` reading the library, plus EPA-ng and EBI's steps. With hmmscore's 120 s, `random300` (146 s) would fail. 300 s gives about twice the slowest short graft measured |
+| `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` | 300 | The floor is what any graft costs, whatever its length: about 45 s of `hmmsearch` reading the library, then up to 48 s of EPA-ng and about 20 s of EBI's steps on the worst family, about 115 s in all. hmmscore's 120 s would leave no margin; 300 s gives about two and a half times. It's a starting point: the server's measurement replaces it |
 | `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` | 720 | hmmscore's. Titin's first 10,000 residues took 103 s, so length matters less than for hmmscore; the ceiling is there for a slow or busy server |
 
 APOE's 317 residues get 313 s. Both values reach the worker as fields of `JobOptions` (`wire-hmmscore`, decision 2). The API refuses to start when the minimum is over the limit, as it does for hmmscore.
@@ -100,22 +100,27 @@ On the default 2 workers, one of each can run at once, each reading a library of
 - **"Edit and resubmit":** `KEPT_FIELDS` and `formFields.ts` gain `treegrafter: ['sequence']`.
 - **The result:** a `TreegrafterHit` component on the job page:
   - a definition list of the PANTHER ID, graft node, graft point, protein class, GO terms, score and E-value, and the annotation release;
-  - the family-alone and no-hit messages in place of the list.
+  - for a family that can't be placed, the PANTHER ID, score and E-value stay, and one message replaces the node, graft point, protein class and GO terms;
+  - for a placed hit with no protein class, graft point or GO terms, that row says so, with no link;
+  - for no hit, one message in place of the list.
 - **The links** go in one module, `app/links.ts`: pantherdb.org's family page, which moves there from `HmmscoreHit.tsx`, pantherdb.org's category page, and AmiGO's term page. Each opens in a new tab with `rel="noopener noreferrer"`, and its accessible name says so.
-- **The service:** `services.ts` flips TreeGrafter's `comingSoon`, and the router's `/treegrafter` route shows the form. `ComingSoonPage` stays, unused, for a later service, as `frontend/CLAUDE.md` describes.
+- **The service:** the router's `/treegrafter` route shows the form. With no service left to mark, the coming-soon mark goes: `ComingSoonPage`, `ComingSoonBadge`, `services.ts`'s `comingSoon` field and their tests, and the `scoring-ui` requirement with them. The project's scope is these four services (`CLAUDE.md`), so no page would reach them. A later service, with a team decision on scope, can bring a mark back.
 - **The mocks:** MSW's job handler gains `treegrafter`, with a made-up hit on `PTHR00000`, as hmmscore's mock does, under the mock data banner.
 
 ### 9. Tests and the fixture
 
 - **API unit tests:** for the model, the router's residue check, the settings, the time limit, the cap and the 503, with a stand-in `run_job` (`api/CLAUDE.md`, Tests).
-- **Real jobs** (`tests/test_treegrafter_scoring.py`, marked `tools` and `data`) graft the golden cases `apoe`, `pthr11034` and `random300` through the API, against the engine's committed fixture, installed in a temporary data folder. They compare each hit with the engine's golden through `panther_engine.treegrafter.parity`, as hmmscore's tests read theirs through `hmmscore.parity`.
-  - `treegrafter.parity` has no `__all__`, so the API may not import from it yet. **Group 0 asks the engine developer for one**, exporting `Case`, `read_cases`, `sequence_of`, `expected_hit` and `data_folder`, as `wire-hmmscore` asked for `hmmscore.parity`'s.
-- **CI:** `api-image` runs them on amd64 and arm64. The fixture is committed, so there's no data step. The fixture's goldens are the same on both architectures (#90).
+- **Real jobs** (`tests/test_treegrafter_scoring.py`) graft the golden cases `apoe`, `pthr11034` and `random300` through the API, against the engine's committed fixture, which a pytest fixture installs in a temporary data folder. They're marked `tools("hmmsearch", "epa-ng")` only, as the engine's own fixture-based tests are: the `data` marker checks `PANTHER_DATA_DIR`, which a folder installed during the test can't satisfy.
+  - **The comparison:** each job's hit is turned back into the engine's `TreegrafterHit`, with `go_terms` as a tuple, and compared with the golden through the engine's `differences()`, which leaves out the graft point, since EBI's row has none. `apoe`'s graft point, `PTN002498710`, is checked on its own. A plain `==` against `expected_hit` would fail on both.
+  - **Group 0 asks the engine developer for two things.** First, an `__all__` for `treegrafter.parity`, exporting `Case`, `read_cases`, `sequence_of`, `expected_hit`, `differences` and `data_folder`, as `wire-hmmscore` asked for `hmmscore.parity`'s. Second, a command that installs the committed fixture into a data folder that lasts (decision 10).
+- **CI:** `api-image` runs them on amd64 and arm64, with `engine/` mounted as the hmmscore tests have it, so the fixture is there. There's no data step. The fixture's goldens are the same on both architectures (#90).
 - **Frontend:** unit tests for the form, its checks, the result and the links, with MSW. The e2e `treegrafter.spec.ts` runs against the mock; an `@api` case runs against a real API, as hmmscore's does.
 
 ### 10. The server's data
 
-The engine developer fetches the library and the current pinned release on the server with `panther-engine treegrafter data fetch`, measures a graft's time and memory there, and sets the time limits and the cap from them, as #68 did for hmmscore. `docs/testing/api.md` gets the compose steps for a developer. Compose's `api` service already mounts `.data/`, where `data fetch` writes `treegrafter/19/`.
+- **On the server:** the engine developer fetches the library and the current pinned release with `panther-engine treegrafter data fetch`, measures a graft's time and memory there, and sets the time limits and the cap from them, as #68 did for hmmscore.
+- **On a developer's machine:** the full library is 8.2 GB unpacked, too much for a form check. So group 0 adds an engine command that installs the committed fixture into `--data-dir`, wrapping `data.install_fixture`, with a name the engine developer chooses. From `engine/`, it writes `treegrafter/19/` into `.data/`, which compose's `api` service already mounts. The `@api` e2e spec, manual QA's real-API case and `docs/testing/api.md` use it. The fixture's three families give the goldens' answers: APOE grafts to `PTHR18976:SF2` at `AN163`. Any protein outside them gets no hit.
+- **Not the API image:** it copies only `engine/src/`, so the fixture isn't in it, and the command runs from a checkout.
 
 ## Risks / Trade-offs
 
@@ -123,7 +128,7 @@ The engine developer fetches the library and the current pinned release on the s
 - **[hmmscore and treegrafter at once exhaust the server's memory]** → `job_workers` bounds the total. The server can set either cap, or the worker count, and a shared cap is an open question.
 - **[A user pastes a sequence with `~` from HMM scoring]** → The `422`'s message names `~` and `-` first, and the form checks it before sending. Row 15 records why.
 - **[pantherdb.org's category page doesn't cover every current protein class]** → The link is the only place the ID is resolved. If it fails, the ID is still shown, and a later change can link elsewhere (proposal, Open Questions).
-- **[The coming-soon page becomes dead code]** → It's small, and `frontend/CLAUDE.md` documents it as the way a later service starts. A test keeps it rendering.
+- **[A developer's `.data/` holds the fixture, not the full library]** → The fixture answers only for its three families. `docs/testing/api.md` says so, and names the full fetch for anything else.
 
 ## Migration Plan
 

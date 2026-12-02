@@ -32,8 +32,18 @@ Before sending, the TreeGrafter form SHALL check the sequence against `scoring-i
 
 #### Scenario: Past the most residues in the TreeGrafter form
 
-- **WHEN** the user submits a sequence of 10,001 letters
+- **WHEN** the user submits a sequence of 10,001 letters, or of 9,998 letters followed by `.*_`, 10,001 residues
 - **THEN** the sequence field says it's longer than 10,000 residues, and no request is sent
+
+#### Scenario: The most residues and a final stop, in the TreeGrafter form
+
+- **WHEN** the user submits a sequence of 10,000 letters followed by `*`
+- **THEN** no error is shown, and the request is sent
+
+#### Scenario: Too long before normalising, in the TreeGrafter form
+
+- **WHEN** the user submits `M` followed by 1,000,000 spaces
+- **THEN** the sequence field says it's longer than 1,000,000 characters, and no request is sent
 
 #### Scenario: A tilde or a dash in the TreeGrafter form
 
@@ -53,6 +63,11 @@ When the API answers a TreeGrafter request with 422, the form SHALL show each er
 
 - **WHEN** the user submits a sequence of 5,001 residues and the API answers 422 with an error on `["body", "treegrafter", "input", "sequence"]` that names the server's limit of 5,000 residues
 - **THEN** the sequence field shows that message, and the sequence is unchanged
+
+#### Scenario: A treegrafter error on no field
+
+- **WHEN** the API answers 422 with an error whose `loc` is `["body", "treegrafter", "input", "species"]`
+- **THEN** the form shows that error's message with the form
 
 ### Requirement: TreeGrafter submit failures
 
@@ -106,6 +121,11 @@ When a `treegrafter` job has succeeded with a placed hit, the job page SHALL sho
 - **WHEN** the user opens the page of a succeeded `treegrafter` job whose placed hit has no GO terms
 - **THEN** the page says the graft point has no GO terms
 
+#### Scenario: A hit with no protein class or graft point
+
+- **WHEN** the user opens the page of a succeeded `treegrafter` job whose placed hit has a `null` `protein_class`, or a `null` `graft_point`
+- **THEN** the page says the graft point has no protein class, or that the graft point's ID isn't known, with no link and no empty or `null` value
+
 #### Scenario: A family that can't be placed, on the job page
 
 - **WHEN** the user opens the page of a succeeded `treegrafter` job whose hit is `PTHR11034` with a `null` `node_id`
@@ -143,12 +163,12 @@ When a `treegrafter` job has failed past its time limit, with an `error` of stat
 
 ### Requirement: The home page shows every service
 
-The home page SHALL show the four services, in the tabs' order, each with what it does and the same "coming soon" mark. A service with a form MUST link to it.
+The home page SHALL show the four services, in the tabs' order, each with what it does and a link to its form.
 
 #### Scenario: The four services
 
 - **WHEN** the user opens `/`
-- **THEN** the page shows cSNP scoring, ID mapping, HMM scoring and TreeGrafter, with links to the cSNP, refmap, HMM scoring and TreeGrafter forms, and none marked coming soon
+- **THEN** the page shows cSNP scoring, ID mapping, HMM scoring and TreeGrafter, with links to the cSNP, refmap, HMM scoring and TreeGrafter forms, and no "coming soon" mark
 
 ### Requirement: The next step from a job's page
 
@@ -174,26 +194,10 @@ A job's page SHALL offer the next step, whatever the job's status: for a `csnp` 
 - **WHEN** the user opens the page of a tools job
 - **THEN** the page links home
 
+## REMOVED Requirements
+
 ### Requirement: Services marked coming soon
 
-Every service the API can't score yet SHALL be marked "coming soon", in its tab and on the home page, and its tab MUST open a page that says what the service will do, that it's coming soon, and links home. Today the API scores all four services, so none is marked.
+**Reason**: The API scores all four services once TreeGrafter has its form, and the project's scope is these four (`CLAUDE.md`), so no service is left to mark. The mark, its badge and the coming-soon page would be code no page reaches.
 
-#### Scenario: The marks
-
-- **WHEN** the user opens any page
-- **THEN** no tab says its service is coming soon
-
-#### Scenario: A service without a form
-
-- **WHEN** a service is marked coming soon, and the user follows its tab
-- **THEN** a page says the service is coming soon, says what it will do, and links home
-
-#### Scenario: TreeGrafter's form
-
-- **WHEN** the user follows the TreeGrafter tab
-- **THEN** the TreeGrafter form is shown, TreeGrafter is marked as current, and the page has no "coming soon" mark and no notice that TreeGrafter isn't available
-
-#### Scenario: HMM scoring's form
-
-- **WHEN** the user follows the HMM scoring tab
-- **THEN** the HMM scoring form is shown, HMM scoring is marked as current, and the page has no "coming soon" mark and no notice that HMM scoring isn't available
+**Migration**: None for users: every tab and home-page card leads to its form. A service added later, with a team decision on scope, brings back a mark of its own if it needs one.

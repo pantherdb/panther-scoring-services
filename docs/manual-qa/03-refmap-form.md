@@ -1,10 +1,10 @@
 # 03: Protein ID Mapping Form
 
-Checks the protein ID mapping form: choosing the organism, filling the IDs, loading a file, the checks it makes before sending, and the results page with mock data; then, against the real API, that the example maps to the legacy service's answers. The first four test cases use mock data; the last uses the real API. About 20 minutes.
+Checks the protein ID mapping form: choosing the organism, filling the IDs, loading a file, the checks it makes before sending, and the results page with mock data; then, against the real API, that the example maps to the legacy service's answers. The first four test cases use mock data; the last two use the real API: TC 3.5 maps the example, and TC 3.6 leaves the form while a job starts. About 25 minutes.
 
 ## Before You Start
 
-You need Node `^22.22.2` or `>=24.15.0`, and for TC 3.5, Docker (with compose) and the refmap data in `.data/` at the repository root (523 MB, fetched once; see `docs/testing/api.md`). Ports 8000 and 5173 must be free. For TC 3.2, make a text file named `ids.txt` with three lines: `P04217`, a tab and `1.5`; `P01023`, a tab and `0.2`; and `P02649` on its own. A spreadsheet saved as tab-separated text, with the IDs in the first column and the numbers in the second, gives the same file.
+You need Node `^22.22.2` or `>=24.15.0`, and for TC 3.5 and TC 3.6, Docker (with compose) and the refmap data in `.data/` at the repository root (523 MB, fetched once; see `docs/testing/api.md`). Ports 8000 and 5173 must be free. For TC 3.2, make a text file named `ids.txt` with three lines: `P04217`, a tab and `1.5`; `P01023`, a tab and `0.2`; and `P02649` on its own. A spreadsheet saved as tab-separated text, with the IDs in the first column and the numbers in the second, gives the same file.
 
 For TC 3.1 to TC 3.4, start the website with mock data:
 
@@ -93,6 +93,18 @@ npm run dev:api
 - [ ] The page says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**, and the table shows the same six mappings as in TC 3.4, `U1HQ27` with **No PANTHER ID**.
 - [ ] **Versions used** lists the API and the engine, as the footer does.
 - [ ] No message shows an error code, port number, file path or command.
+
+**Pass / Fail:**
+**Notes:**
+
+## TC 3.6 Leave the Form While the Job Starts
+
+A job that's starting opens its page only if you're still on the form. Slowing the connection gives you time to leave first.
+
+- [ ] Open `http://localhost:5173/refmap`. Open the browser's developer tools, and on the **Network** tab set the throttling to **3G**.
+- [ ] Click **Use an example**, then **Map IDs**, and straight away click the **PANTHER Scoring** title at the top. The page goes to the home page, at `/`.
+- [ ] Wait half a minute. The page stays on the home page: no job page opens.
+- [ ] Set the throttling back to **No throttling**, go back to `/refmap`, click **Use an example**, then **Map IDs**, and don't click anything else. A job page opens.
 
 **Pass / Fail:**
 **Notes:**

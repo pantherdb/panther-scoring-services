@@ -6,7 +6,7 @@ import { NotFoundPage } from '@/components/NotFoundPage'
 import { CsnpPage } from '@/features/csnp'
 import { HmmscorePage } from '@/features/hmmscore'
 import { HomePage } from '@/features/home'
-import { JobPage } from '@/features/jobs'
+import { JobRoute } from '@/features/jobs'
 import { RefmapPage } from '@/features/refmap'
 import { AppLayout } from '@/layout/AppLayout'
 import { RootError } from '@/layout/RootError'
@@ -32,7 +32,7 @@ export const routes: RouteObject[] = [
         element: <ComingSoonPage id="treegrafter" />,
         errorElement: <ErrorPage />,
       },
-      { path: 'jobs/:id', element: <JobPage />, errorElement: <ErrorPage /> },
+      { path: 'jobs/:id', element: <JobRoute />, errorElement: <ErrorPage /> },
       { path: '*', element: <NotFoundPage />, errorElement: <ErrorPage /> },
     ],
   },

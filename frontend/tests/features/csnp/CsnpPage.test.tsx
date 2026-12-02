@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -7,6 +7,7 @@ import { createJob } from '@/mocks/jobs'
 
 import { server } from '../../mocks/server'
 import { renderRoute } from '../../utils/render'
+import { startedJobs } from '../../utils/startedJobs'
 
 const BUILD_DETAILS = /localhost|:\d{4,5}\b|VITE_|API_PROXY|npm |npx |\/usr\/|\/opt\/|[A-Z]:\\/
 const PROBLEM = { 'Content-Type': 'application/problem+json' }
@@ -705,5 +706,70 @@ describe('after submitting', () => {
     expect(sequenceBox()).toHaveValue('')
     expect(substitutionsBox()).toHaveValue('')
     expect(main().queryByText(/filled in from your earlier job/i)).not.toBeInTheDocument()
+  })
+})
+
+// Leaving while a job starts. Under StrictMode, as main.tsx renders the app, since the hook that
+// decides whether to open the job keeps where the page is in an effect.
+describe('leaving the cSNP form while the job starts', () => {
+  function tab(name: RegExp) {
+    return within(screen.getByRole('navigation', { name: /services/i })).getByRole('link', { name })
+  }
+
+  function hold() {
+    let release = () => {}
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    return { gate, release: () => release() }
+  }
+
+  it('stays where the user went, and still keeps the input', async () => {
+    const { gate, release } = hold()
+    serveStart(undefined, gate)
+    const { user, router, store } = renderRoute('/csnp', { strict: true })
+    await fillValid(user)
+    await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
+
+    await user.click(tab(/id mapping/i))
+    expect(router.state.location.pathname).toBe('/refmap')
+    release()
+
+    const [id] = await startedJobs(store)
+    expect(router.state.location.pathname).toBe('/refmap')
+
+    // The input is kept all the same, so the job's page offers to edit it.
+    await act(() => router.navigate(`/jobs/${id}`))
+    expect(await main().findByRole('link', { name: /edit and resubmit/i })).toBeInTheDocument()
+  })
+
+  it("stays on a fresh form after following the form's own tab", async () => {
+    const { gate, release } = hold()
+    serveStart(undefined, gate)
+    const { user, router, store } = renderRoute('/csnp', { strict: true })
+    await fillValid(user)
+    await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
+
+    await user.click(tab(/csnp scoring/i))
+    release()
+
+    expect(await startedJobs(store)).toHaveLength(1)
+    expect(router.state.location.pathname).toBe('/csnp')
+    expect(submitButton()).toBeEnabled()
+  })
+
+  it('opens the job when the user stays', async () => {
+    const { gate, release } = hold()
+    serveStart(undefined, gate)
+    const { user, router, store } = renderRoute('/csnp', { strict: true })
+    await fillValid(user)
+    await user.click(submitButton())
+    await waitFor(() => expect(submitButton()).toBeDisabled())
+    release()
+
+    const [id] = await startedJobs(store)
+    expect(router.state.location.pathname).toBe(`/jobs/${id}`)
   })
 })

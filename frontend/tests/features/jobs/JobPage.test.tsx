@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -493,5 +493,117 @@ describe('checking a long job', () => {
 
     expect(first).toBeGreaterThanOrEqual(25)
     expect(then).toBeGreaterThanOrEqual(27)
+  })
+})
+
+describe("a job the page can't show", () => {
+  // Casts: the schema has no such service or status, as an API newer than this build can send.
+  const future = { ...toolsJob(ID, 'queued'), service: 'future' } as unknown as WireJob
+  const paused = { ...csnpJob(ID, 'running'), status: 'paused' } as unknown as WireJob
+
+  it.each([
+    ['a service', 'future', future],
+    ['a status', 'paused', paused],
+  ])(
+    "says it can't show a job with %s it doesn't know, shows no status, and stops checking",
+    async (_what, unknown, body) => {
+      const calls = serveJob(body)
+      renderRoute(`/jobs/${ID}`)
+
+      expect(
+        await main().findByRole('heading', { level: 2, name: /can.t be shown/i })
+      ).toBeInTheDocument()
+      expect(main().getByText(/newer version of the scoring service/i)).toBeInTheDocument()
+      expect(main().getByRole('button', { name: /reload the page/i })).toBeInTheDocument()
+      expect(main().queryByRole('status')).not.toBeInTheDocument()
+      expect(main().queryByRole('table')).not.toBeInTheDocument()
+      expect(main().queryByText(new RegExp(unknown, 'i'))).not.toBeInTheDocument()
+      await sleep(2500)
+
+      expect(calls.count).toBe(1)
+    },
+    10_000
+  )
+
+  it('shows a job with a known service and status as usual', async () => {
+    serveJob(csnpJob(ID, 'running'))
+    renderRoute(`/jobs/${ID}`)
+
+    expect(await shownStatus()).toMatch(/running/i)
+    expect(main().queryByRole('heading', { name: /can.t be shown/i })).not.toBeInTheDocument()
+  })
+})
+
+describe("going from one job's page to another's", () => {
+  const OTHER = '0b6f5ad2-5d1e-4f63-9f4e-3c1de2a8f002'
+
+  // The header's service tab marked as the job's: its name, or none.
+  function currentTab() {
+    const tabs = within(screen.getByRole('navigation', { name: /services/i })).getAllByRole('link')
+    return tabs.find(tab => tab.getAttribute('aria-current') === 'true')?.textContent ?? null
+  }
+
+  it('starts from loading, shows nothing of the first job, then shows the next', async () => {
+    let release = () => {}
+    const held = new Promise<void>(resolve => {
+      release = resolve
+    })
+    server.use(
+      http.get('/api/v1/jobs/:id', async ({ params }) => {
+        if (params.id === ID) return HttpResponse.json(csnpJob(ID, 'succeeded'))
+        await held
+        return HttpResponse.json(refmapJob(OTHER, 'succeeded', ['P04217']))
+      })
+    )
+    // StrictMode, as main.tsx renders the app: the remount must hold under its double effects.
+    const { router } = renderRoute(`/jobs/${ID}`, { strict: true })
+    expect(
+      await main().findByRole('heading', { level: 2, name: /coding snp impact scoring/i })
+    ).toBeInTheDocument()
+
+    await act(() => router.navigate(`/jobs/${OTHER}`))
+
+    expect(main().getByText(/loading the job/i)).toBeInTheDocument()
+    expect(
+      main().queryByRole('heading', { level: 2, name: /coding snp impact scoring/i })
+    ).not.toBeInTheDocument()
+    expect(main().queryByRole('status')).not.toBeInTheDocument()
+    expect(main().queryByRole('table')).not.toBeInTheDocument()
+    expect(currentTab()).toBeNull()
+
+    release()
+
+    expect(
+      await main().findByRole('heading', { level: 2, name: /protein id mapping/i })
+    ).toBeInTheDocument()
+    expect(currentTab()).toMatch(/id mapping/i)
+
+    await act(() => router.navigate(`/jobs/${ID}`))
+
+    expect(
+      await main().findByRole('heading', { level: 2, name: /coding snp impact scoring/i })
+    ).toBeInTheDocument()
+  })
+
+  it("marks no service tab on the next job's not-found page", async () => {
+    server.use(
+      http.get('/api/v1/jobs/:id', ({ params }) =>
+        params.id === ID
+          ? HttpResponse.json(csnpJob(ID, 'succeeded'))
+          : HttpResponse.json({ ...jobNotFound, status: 404 }, { status: 404, headers: PROBLEM })
+      )
+    )
+    const { router } = renderRoute(`/jobs/${ID}`, { strict: true })
+    expect(
+      await main().findByRole('heading', { level: 2, name: /coding snp impact scoring/i })
+    ).toBeInTheDocument()
+    expect(currentTab()).toMatch(/csnp scoring/i)
+
+    await act(() => router.navigate(`/jobs/${OTHER}`))
+
+    expect(
+      await main().findByRole('heading', { level: 2, name: /job not found/i })
+    ).toBeInTheDocument()
+    expect(currentTab()).toBeNull()
   })
 })

@@ -1,13 +1,5 @@
-import type { components } from '@/app/api/schema'
+import type { JobService as Service, JobStatus, WireJob } from '@/app/api/wire'
 import { csnpJob, hmmscoreJob, refmapJob, toolsJob } from '@/mocks/data/jobs'
-
-type WireJob =
-  | components['schemas']['ToolsJob']
-  | components['schemas']['CsnpJob']
-  | components['schemas']['RefmapJob']
-  | components['schemas']['HmmscoreJob']
-type Service = WireJob['service']
-type JobStatus = components['schemas']['JobStatus']
 
 /**
  * What a job was submitted with, and when: a refmap job maps `ids` against `organism`, and an

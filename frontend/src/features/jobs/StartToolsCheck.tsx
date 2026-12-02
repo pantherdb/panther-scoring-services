@@ -1,20 +1,21 @@
 import { Alert, Button } from '@mantine/core'
-import { useNavigate } from 'react-router'
 
 import { isUnreachable } from '@/app/api/errors'
 
 import { useStartJobMutation } from './jobsApi'
+import { useOpenStartedJob } from './useOpenStartedJob'
 
 // A placeholder until the service forms exist: starts the built-in tools job,
-// which reports each scoring tool's version, and opens its page.
+// which reports each scoring tool's version, and opens its page if the user is still here.
 export function StartToolsCheck() {
   const [startJob, { isLoading, isError, error }] = useStartJobMutation()
-  const navigate = useNavigate()
+  const startedHere = useOpenStartedJob()
 
   async function start() {
+    const open = startedHere()
     try {
-      const job = await startJob({ service: 'tools', input: {} }).unwrap()
-      await navigate(`/jobs/${job.id}`)
+      const id = await startJob({ service: 'tools', input: {} }).unwrap()
+      await open(id)
     } catch {
       // Shown from the mutation's isError, with fixed text: the error could carry build details.
     }

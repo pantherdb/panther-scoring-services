@@ -29,7 +29,7 @@
 - **GO term, protein class and subfamily names** (proposal, Open Questions). This change shows IDs with links.
 - **The legacy page's tree viewer** with the grafted sequence highlighted. It depended on the website's session and its tree applet.
 - **Placement confidence** (EPA-ng's weight). EBI's output doesn't have it (`adopt-treegrafter`, design.md, Open Questions).
-- **Moving the website's grafting to this job.** That's parked (#44).
+- **Moving the website's grafting to this job** (#44). A change of its own; on #94, mugitty noted it needn't stay parked once this job is deployed.
 
 ## Decisions
 
@@ -78,11 +78,20 @@ The runner catches `panther_engine.treegrafter.TimeLimitError` as it catches hmm
 
 *Alternative:* one detail for both. Held back: "The search took longer" is wrong for a graft, whose slow step can be EPA-ng.
 
-### 6. The running cap
+### 6. The running caps
 
-`JobRunner`'s `max_running` gains `treegrafter`, from `PANTHER_API_TREEGRAFTER_MAX_RUNNING`, 1 by default. The caps are per service, so a running `hmmscore` job never holds back a `treegrafter` job.
+Two caps, both in `JobRunner`:
 
-On the default 2 workers, one of each can run at once, each reading a library of 3.4 GB or more, with EPA-ng's 2.3 GB on top. Whether the server needs a shared cap is the proposal's open question. `job_workers` already bounds the total, so no new mechanism is added now.
+- **Treegrafter's own,** `PANTHER_API_TREEGRAFTER_MAX_RUNNING`, 1 by default: `max_running` gains `treegrafter`, as hmmscore's cap works.
+- **One shared by `hmmscore` and `treegrafter`,** `PANTHER_API_LIBRARY_MAX_RUNNING`, 1 by default. mugitty proposed it on #94. Each service reads a PANTHER HMM library of 3.4 GB or more, and a graft adds EPA-ng's 2.3 GB. On the server, one 10,000-residue hmmscore job alone fit only with swap's help ([the 2026-11-20 record](../../../docs/deployment/2026-11-20-server.md)), so by default only one of them runs at a time.
+  - **The order:** a job of either takes its service's place, then the shared place, then a worker slot (`async with cap, shared, self._slots`), always in that order, so no two jobs each hold what the other waits for. While it waits for either cap it holds no worker, so cSNP, refmap and tools jobs run on the free one.
+  - **The argument:** `JobRunner` takes it as `shared_running: tuple[frozenset[Service], int] | None`, and refuses an unknown service or a cap below 1, as it does for `max_running`.
+  - **The waiting count:** `_waiting` limits the group's could-run count, the sum of each service's `min(unfinished, own cap)`, to the shared cap, before the workers' limit. So a job waiting for the shared cap counts as waiting toward `PANTHER_API_MAX_QUEUED_JOBS`, as one waiting for its own cap does.
+- **A shared cap of 2** gives back separate caps: on the default 2 workers, one of each can run at once. The server raises it if its measurement allows.
+
+*Alternative:* the per-service caps alone, with `job_workers` bounding the total. Rejected on #94: on the default 2 workers, an hmmscore job and a graft could run together on a server that one large hmmscore job already pushes into swap, and both might then pass their time limits.
+
+*Alternative:* the shared cap alone, with no cap of treegrafter's own. Held back: with the shared cap raised to 2, nothing would stop two grafts at once, each with EPA-ng's 2.3 GB.
 
 ### 7. Startup check, versions and the annotation release
 
@@ -109,7 +118,7 @@ On the default 2 workers, one of each can run at once, each reading a library of
 
 ### 9. Tests and the fixture
 
-- **API unit tests:** for the model, the router's residue check, the settings, the time limit, the cap and the 503, with a stand-in `run_job` (`api/CLAUDE.md`, Tests).
+- **API unit tests:** for the model, the router's residue check, the settings, the time limit, the caps and the 503, with a stand-in `run_job` (`api/CLAUDE.md`, Tests).
 - **Real jobs** (`tests/test_treegrafter_scoring.py`) graft the golden cases `apoe`, `pthr11034` and `random300` through the API, against the engine's committed fixture, which a pytest fixture installs in a temporary data folder. They're marked `tools("hmmsearch", "epa-ng")` only, as the engine's own fixture-based tests are: the `data` marker checks `PANTHER_DATA_DIR`, which a folder installed during the test can't satisfy.
   - **The comparison:** each job's hit is turned back into the engine's `TreegrafterHit`, with `go_terms` as a tuple, and compared with the golden through the engine's `differences()`, which leaves out the graft point, since EBI's row has none. `apoe`'s graft point, `PTN002498710`, is checked on its own. A plain `==` against `expected_hit` would fail on both.
   - **Group 0 asks the engine developer for two things.** First, an `__all__` for `treegrafter.parity`, exporting `Case`, `read_cases`, `sequence_of`, `expected_hit`, `differences` and `data_folder`, as `wire-hmmscore` asked for `hmmscore.parity`'s. Second, a command that installs the committed fixture into a data folder that lasts (decision 10).
@@ -119,13 +128,13 @@ On the default 2 workers, one of each can run at once, each reading a library of
 ### 10. The server's data
 
 - **On the server:** the engine developer fetches the library and the current pinned release with `panther-engine treegrafter data fetch`, measures a graft's time and memory there, and sets the time limits and the cap from them, as #68 did for hmmscore.
-- **On a developer's machine:** the full library is 8.2 GB unpacked, too much for a form check. So group 0 adds an engine command that installs the committed fixture into `--data-dir`, wrapping `data.install_fixture`, with a name the engine developer chooses. From `engine/`, it writes `treegrafter/19/` into `.data/`, which compose's `api` service already mounts. The `@api` e2e spec, manual QA's real-API case and `docs/testing/api.md` use it. The fixture's three families give the goldens' answers: APOE grafts to `PTHR18976:SF2` at `AN163`. Any protein outside them gets no hit.
+- **On a developer's machine:** the full library is 8.2 GB unpacked, too much for a form check. So group 0 adds an engine command that installs the committed fixture into `--data-dir`, wrapping `data.install_fixture`, with a name the engine developer chooses. Run from `engine/` with `--data-dir ../.data`, as `compose.yaml`'s hmmscore note says, it writes `treegrafter/19/` into the repository root's `.data/`, which compose's `api` service already mounts. The `@api` e2e spec, manual QA's real-API case and `docs/testing/api.md` use it. The fixture's three families give the goldens' answers: APOE grafts to `PTHR18976:SF2` at `AN163`. Any protein outside them gets no hit.
 - **Not the API image:** it copies only `engine/src/`, so the fixture isn't in it, and the command runs from a checkout.
 
 ## Risks / Trade-offs
 
 - **[The server's timings differ from arm64's]** → The defaults are settings, and the server sets them once it's measured, as for hmmscore.
-- **[hmmscore and treegrafter at once exhaust the server's memory]** → `job_workers` bounds the total. The server can set either cap, or the worker count, and a shared cap is an open question.
+- **[hmmscore and treegrafter at once exhaust the server's memory]** → The shared cap runs one of them at a time by default (decision 6). The server raises it only once its measurement allows.
 - **[A user pastes a sequence with `~` from HMM scoring]** → The `422`'s message names `~` and `-` first, and the form checks it before sending. Row 15 records why.
 - **[pantherdb.org's category page doesn't cover every current protein class]** → The link is the only place the ID is resolved. If it fails, the ID is still shown, and a later change can link elsewhere (proposal, Open Questions).
 - **[A developer's `.data/` holds the fixture, not the full library]** → The fixture answers only for its three families. `docs/testing/api.md` says so, and names the full fetch for anything else.

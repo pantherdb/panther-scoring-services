@@ -27,7 +27,7 @@ A `treegrafter` job SHALL have the shape every job has, with `service` `treegraf
 
 ### Requirement: A cap on treegrafter jobs running at once
 
-The API SHALL run at most a configured number of `treegrafter` jobs at once, 1 by default, with the rules of hmmscore's cap: a job past it waits `queued` without holding a worker, and counts as waiting toward the cap on waiting jobs. Jobs of other services MUST NOT wait for it, `hmmscore` jobs included.
+The API SHALL run at most a configured number of `treegrafter` jobs at once, 1 by default, with the rules of hmmscore's cap: a job past it waits `queued` without holding a worker, and counts as waiting toward the cap on waiting jobs. Jobs of other services MUST NOT wait for it; an `hmmscore` job waits only for the cap the two share.
 
 #### Scenario: Two treegrafter jobs with a cap of one
 
@@ -36,7 +36,7 @@ The API SHALL run at most a configured number of `treegrafter` jobs at once, 1 b
 
 #### Scenario: hmmscore beside a waiting treegrafter job
 
-- **WHEN** the API runs with 3 workers and a cap of 1 running job for each of `treegrafter` and `hmmscore`, one `treegrafter` job is running and a second is waiting for the cap, and a client submits an `hmmscore` job
+- **WHEN** the API runs with 3 workers, a cap of 1 running job for each of `treegrafter` and `hmmscore` and a shared cap of 2, one `treegrafter` job is running and a second is waiting for the cap, and a client submits an `hmmscore` job
 - **THEN** the `hmmscore` job runs on a free worker while the second `treegrafter` job still waits
 
 #### Scenario: treegrafter jobs waiting for the cap fill the queue
@@ -48,6 +48,35 @@ The API SHALL run at most a configured number of `treegrafter` jobs at once, 1 b
 
 - **WHEN** a running `treegrafter` job fails, and another is waiting for the cap
 - **THEN** the waiting job starts
+
+### Requirement: A cap shared by hmmscore and treegrafter jobs
+
+The API SHALL run at most a configured number of `hmmscore` and `treegrafter` jobs at once, together, 1 by default, besides each service's own cap. A job of either MUST run only when its own cap and the shared cap both have room; otherwise it waits `queued` without holding a worker, and counts as waiting toward the cap on waiting jobs. Jobs of other services MUST NOT wait for it.
+
+#### Scenario: A graft behind an hmmscore job
+
+- **WHEN** the API runs with 2 workers and a shared cap of 1, an `hmmscore` job is running, and a client submits a `treegrafter` job
+- **THEN** the `treegrafter` job is `queued` while the `hmmscore` job runs, and runs once it finishes
+
+#### Scenario: Another service beside the shared cap
+
+- **WHEN** the API runs with 2 workers and a shared cap of 1, an `hmmscore` job is running and a `treegrafter` job is waiting for the shared cap, and a client submits a `tools` job
+- **THEN** the `tools` job runs on the free worker and reaches `succeeded` while the `treegrafter` job still waits
+
+#### Scenario: A shared cap of two
+
+- **WHEN** the API runs with 3 workers, a shared cap of 2 and a cap of 1 for each service, an `hmmscore` job is running, and a client submits a `treegrafter` job
+- **THEN** the `treegrafter` job runs at once
+
+#### Scenario: Jobs waiting for the shared cap fill the queue
+
+- **WHEN** the API runs with 2 workers, a shared cap of 1 and a cap of 2 waiting jobs, an `hmmscore` job is running and 2 `treegrafter` jobs are waiting, and a client submits another `hmmscore` job
+- **THEN** it is refused with status 503, and no job is created
+
+#### Scenario: A failed job frees the shared place
+
+- **WHEN** a running `hmmscore` job fails, and a `treegrafter` job is waiting for the shared cap
+- **THEN** the `treegrafter` job starts
 
 ### Requirement: treegrafter job grafts with the engine
 
@@ -136,6 +165,40 @@ When it starts, the API SHALL check the treegrafter data folder with the engine'
 
 ## MODIFIED Requirements
 
+### Requirement: A cap on hmmscore jobs running at once
+
+The API SHALL run at most a configured number of `hmmscore` jobs at once, 1 by default. An `hmmscore` job past that number MUST wait with status `queued`, without holding a worker, and run when a running `hmmscore` job finishes. Jobs of other services MUST NOT wait for it; a `treegrafter` job waits only for the cap the two share. A job waiting for the cap MUST count as waiting toward the cap on waiting jobs, and a job that would run at once on a free worker MUST NOT be refused for that cap.
+
+#### Scenario: Two hmmscore jobs with a cap of one
+
+- **WHEN** the API runs with 2 workers and a cap of 1 running `hmmscore` job, and two `hmmscore` jobs start
+- **THEN** the second is `queued` while the first runs, and runs once the first finishes
+
+#### Scenario: Another service beside a waiting hmmscore job
+
+- **WHEN** the API runs with 2 workers and a cap of 1 running `hmmscore` job, one `hmmscore` job is running and a second is waiting for the cap, and a client submits a `tools` job
+- **THEN** the `tools` job runs on the free worker and reaches `succeeded` while the second `hmmscore` job still waits
+
+#### Scenario: hmmscore jobs waiting for the cap fill the queue
+
+- **WHEN** the API runs with 2 workers, a cap of 1 running `hmmscore` job and a cap of 3 waiting jobs, one `hmmscore` job is running and 3 are waiting for the cap, and a client submits another `hmmscore` job
+- **THEN** it is refused with status 503, and no job is created
+
+#### Scenario: Another service beside a full queue of hmmscore jobs
+
+- **WHEN** the API runs with 2 workers, a cap of 1 running `hmmscore` job and a cap of 3 waiting jobs, one `hmmscore` job is running and 3 are waiting for the cap, and a client submits a `tools` job, then a second one while the first is unfinished
+- **THEN** the first `tools` job runs on the free worker and reaches `succeeded`, and the second is refused with status 503, since it would wait
+
+#### Scenario: No waiting with a cap of one
+
+- **WHEN** the API runs with 2 workers, a cap of 1 running `hmmscore` job and a cap of 0 waiting jobs, one `hmmscore` job is running, and a client submits a second `hmmscore` job
+- **THEN** it is refused with status 503, and a `tools` job submitted next still runs
+
+#### Scenario: A failed hmmscore job frees its place
+
+- **WHEN** a running `hmmscore` job fails, and another is waiting for the cap
+- **THEN** the waiting job starts
+
 ### Requirement: Job shape
 
 A job SHALL have an `id`, its `service`, a `status` of `queued`, `running`, `succeeded` or `failed`, `created_at`, `started_at` and `finished_at` (UTC timestamps, `null` until reached), a `result`, an `error` and `versions`. The `result` MUST be `null` unless the job succeeded, and the `error` MUST be `null` unless it failed. `versions` MUST be the API, engine and tool versions that the versions report gives, and, of its `data`, only the entry for the job's own service, so a result can be traced to the release that made it. A `tools` job reads no data, so its `data` MUST be empty.
@@ -162,12 +225,12 @@ A job SHALL have an `id`, its `service`, a `status` of `queued`, `running`, `suc
 
 ### Requirement: Configuration from the environment
 
-The API SHALL read the number of worker processes, the job expiry time, the results budget, the cap on waiting jobs, the request body limit, hmmscore's residue limit, job time limit, cap on running jobs and `hmmscan` thread count, and treegrafter's residue limit, job time limits and cap on running jobs from environment variables when it starts, and use defaults when they are unset. An invalid value MUST stop the API from starting instead of being ignored.
+The API SHALL read the number of worker processes, the job expiry time, the results budget, the cap on waiting jobs, the request body limit, hmmscore's residue limit, job time limit, cap on running jobs and `hmmscan` thread count, treegrafter's residue limit, job time limits and cap on running jobs, and the cap shared by hmmscore and treegrafter jobs from environment variables when it starts, and use defaults when they are unset. An invalid value MUST stop the API from starting instead of being ignored.
 
 #### Scenario: Defaults
 
 - **WHEN** the API starts with no job settings in the environment
-- **THEN** it runs jobs with 2 worker processes, keeps finished jobs for 24 hours within a results budget of 256 MiB, lets 50 jobs wait for a worker, accepts request bodies of up to 16 MiB, takes hmmscore and treegrafter sequences of up to 10,000 residues, gives an hmmscore job 720 seconds and a treegrafter job 720 seconds at 10,000 residues, runs 1 hmmscore job and 1 treegrafter job at a time, and runs `hmmscan` with `--cpu 0`
+- **THEN** it runs jobs with 2 worker processes, keeps finished jobs for 24 hours within a results budget of 256 MiB, lets 50 jobs wait for a worker, accepts request bodies of up to 16 MiB, takes hmmscore and treegrafter sequences of up to 10,000 residues, gives an hmmscore job 720 seconds and a treegrafter job 720 seconds at 10,000 residues, runs 1 hmmscore or treegrafter job at a time, and runs `hmmscan` with `--cpu 0`
 
 #### Scenario: Invalid setting
 
@@ -181,7 +244,7 @@ The API SHALL read the number of worker processes, the job expiry time, the resu
 
 #### Scenario: Invalid treegrafter setting
 
-- **WHEN** the API starts with the treegrafter residue limit set to 0 or to 10,001, either treegrafter time limit set to 0, or the cap on running treegrafter jobs set to 0
+- **WHEN** the API starts with the treegrafter residue limit set to 0 or to 10,001, either treegrafter time limit set to 0, the cap on running treegrafter jobs set to 0, or the shared cap set to 0
 - **THEN** the API fails to start
 
 ### Requirement: The size of a job's input

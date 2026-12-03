@@ -4,7 +4,7 @@
 
 **Depends on:**
 
-- **`adopt-treegrafter` (#90), merged on 2026-12-01 (`2ee649a`):** the engine's `score()`, `check_data()`, `annotations()`, `DATA_VERSION`, `TimeLimitError` and `TreegrafterError`, the fixture, the goldens, and proposed divergence row 15. Its archive is a separate pull request. This change doesn't modify its specs.
+- **`adopt-treegrafter` (#90), merged on 2026-12-01 (`2ee649a`):** the engine's `score()`, `check_data()`, `annotations()`, `DATA_VERSION`, `TimeLimitError` and `TreegrafterError`, the fixture, the goldens, and divergence row 15, which the engine developer approved when archiving it (#97, 2026-12-02). This change doesn't modify its specs.
 - **`fix-job-page` (#93), merged on 2026-12-02 (`d7921a0`):** `useOpenStartedJob`, the rule that following a page's own link counts as leaving, and the `startedJobs` test helper, which the TreeGrafter form and its tests use.
 
 ## Why
@@ -24,7 +24,7 @@ The engine already exists, so this one change does what took hmmscore three: the
   - At most 10,000 residues by default, set by `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` and never more, as hmmscore's limit is (proposed row 16). Anushya asked for this on #90, so the website's one limit covers all three sequence services.
 - **The limits:**
   - **A time limit that grows with the sequence's length,** by hmmscore's formula. Treegrafter has its own two settings, 300 s for the shortest sequence and 720 s at 10,000 residues (proposed row 17). A job past its limit fails with a `503` that says the server may be busy.
-  - **A cap on running `treegrafter` jobs,** `PANTHER_API_TREEGRAFTER_MAX_RUNNING`, 1 by default. EPA-ng peaked at 2.3 GB in the spike.
+  - **Caps on running jobs:** `PANTHER_API_TREEGRAFTER_MAX_RUNNING`, 1 by default, as hmmscore has its own; and a cap shared by `hmmscore` and `treegrafter` jobs, `PANTHER_API_LIBRARY_MAX_RUNNING`, 1 by default. Each reads a PANTHER HMM library of 3.4 GB or more, and EPA-ng peaked at 2.3 GB in the spike, so by default one of them runs at a time, and a worker stays free for the other services (mugitty on #94, 2026-12-02).
 - **Startup and versions:** the API checks the treegrafter data at startup, as it does for the other three services, and logs an error if it's missing. The versions report lists `{"service": "treegrafter", "panther": "19"}`.
 - **The form at `/treegrafter`,** in place of the "coming soon" page. It has the same sequence box and checks as HMM scoring, the treegrafter rules, the same busy message, "Edit and resubmit", and human APOE as the example.
 - **The result on the job page:**
@@ -51,7 +51,7 @@ None. Every requirement belongs to an existing capability, as hmmscore's do.
 ### Modified Capabilities
 
 - `scoring-input`: the treegrafter sequence rules and residue limit.
-- `scoring-jobs`: the `treegrafter` job request, shape, running cap, scoring, time limit, its 503, and the startup data check. The log line for a job past its time limit now covers both services.
+- `scoring-jobs`: the `treegrafter` job request, shape, running cap, the cap shared with hmmscore, scoring, time limit, its 503, and the startup data check. hmmscore's running cap leaves room for the shared one. The log line for a job past its time limit now covers both services.
 - `api-service`: the versions report lists treegrafter's data.
 - `scoring-ui`:
   - the TreeGrafter form, its checks, errors, busy message and submit;
@@ -64,8 +64,8 @@ None. Every requirement belongs to an existing capability, as hmmscore's do.
 
 The job returns the engine's result unchanged, and the engine matches EBI's command line (#90), so a graft's answer doesn't change. This change refuses or stops some inputs that EBI's code would graft:
 
-- **Row 15 (proposed by `adopt-treegrafter`):** `~` and `-` are refused. The API's `422` comes with this change, so the row needs its approver, the engine developer, before this change ships.
-- **Row 16 (proposed here):** at most 10,000 residues. EBI's command line has no limit. This follows hmmscore's row 11, which the product owner approved on 2026-11-12, and it needs the same approver.
+- **Row 15 (approved):** `~` and `-` are refused. Proposed by `adopt-treegrafter`, and approved by the engine developer when it was archived (#97, 2026-12-02). The API's `422` comes with this change.
+- **Row 16 (proposed here):** at most 10,000 residues. EBI's command line has no limit. This follows hmmscore's row 11, which the product owner approved on 2026-11-12. On #94, mugitty agreed to 10,000 for all three sequence services, as the same decision as row 11 (2026-12-02).
 - **Row 17 (proposed here):** a time limit on each graft, by length, from 300 s to 720 s. EBI's command line has none. This follows hmmscore's row 14, which the engine developer approved on 2026-11-18.
 
 ## Impact
@@ -83,13 +83,13 @@ The job returns the engine's result unchanged, and the engine matches EBI's comm
 - **`engine/`:** `treegrafter/parity.py` gains an `__all__`, and the treegrafter CLI a command that installs the fixture. Nothing else in the engine changes.
 - **Docs:** `docs/testing/api.md`, `docs/testing/frontend.md`, `docs/deployment/runbook-server.md`, `docs/manual-qa/`, `docs/parity/divergences.md`, `api/README.md`, `api/CLAUDE.md`, `frontend/CLAUDE.md`.
 - **CI:** the `api-image` job runs real treegrafter jobs against the engine's committed fixture, which needs no download.
-- **The server:** about 4.4 GB of treegrafter data, plus 320 MB for each prepared release, fetched with `panther-engine treegrafter data fetch`. Its timings and memory there set the time limit and the running cap, as #68 did for hmmscore. That's the engine developer's step.
-- **The website:** `panther-site-java` can move its grafting to this job later. That work is parked (#44).
+- **The server:** about 4.4 GB of treegrafter data, plus 320 MB for each prepared release, fetched with `panther-engine treegrafter data fetch`. Its timings and memory there set the time limits and the caps, as #68 did for hmmscore. That's the engine developer's step.
+- **The website:** `panther-site-java` can move its grafting to this job in #44, a change of its own. On #94, mugitty noted that it needn't stay parked once this job is deployed: the result has everything the website's grafting reads, and the website names the IDs from its own database.
 
 ## Open Questions
 
 - **GO term, protein class and subfamily names.** The legacy page showed the names, which it read from the website's database. Neither the engine nor its data has them: the PAINT file holds only IDs. This change shows each ID, linked to a page that names it. Showing the names needs data the engine doesn't fetch yet, such as the GO release's ontology file and PANTHER's protein class list. That's an engine change for the engine developer to decide on, in a follow-up.
 - **Where the links go:** GO IDs to AmiGO, the GO Consortium's browser (`amigo.geneontology.org/amigo/term/<id>`); protein classes to pantherdb.org's category page, as the legacy page linked them (`/panther/category.do?categoryAcc=<id>`). Whether pantherdb.org still serves that page for every current protein class needs team verification.
 - **The time limit's defaults:** 300 s and 720 s are starting points from arm64 timings: 43 to 103 s a protein, with `hmmsearch` about 45 s of it. #90's two slower times, 146 s and 98 s, are suspect outliers. The server sets them once it's measured there, as it did for hmmscore (#68).
-- **One cap or two:** hmmscore and treegrafter each run one job at a time by default, so on the default 2 workers, one of each can run at once. Each reads a library of 3.4 GB or more. Whether the server needs a shared cap needs team verification once it's measured.
-- **Row approvals:** row 15 (engine developer), row 16 (product owner) and row 17 (engine developer).
+- **The shared cap's name:** `PANTHER_API_LIBRARY_MAX_RUNNING` is a working name, for the PANTHER HMM library both services read. Whether the server can raise it to 2 is for its measurement.
+- **Row approvals:** row 16 (product owner) and row 17 (engine developer). Row 15 is approved (#97).

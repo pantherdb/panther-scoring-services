@@ -31,18 +31,22 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
 - [ ] 1.3 `settings.py`:
   - `treegrafter_max_residues` (10,000, at most 10,000);
   - `treegrafter_time_limit_seconds` (720) and `treegrafter_min_time_limit_seconds` (300), refused at startup when the minimum is over the limit, naming both;
-  - `treegrafter_max_running` (1, at least 1).
+  - `treegrafter_max_running` (1, at least 1);
+  - `library_max_running` (1, at least 1), the cap shared by hmmscore and treegrafter.
 
-  `main.py` passes them into `JobOptions` and `max_running`. Verify in `tests/test_settings.py`: the defaults, each invalid value, and the minimum over the limit (spec: Configuration from the environment; treegrafter time limit by length)
+  `main.py` passes them into `JobOptions`, `max_running` and `shared_running`. Verify in `tests/test_settings.py`: the defaults, each invalid value, and the minimum over the limit (spec: Configuration from the environment; treegrafter time limit by length)
 - [ ] 1.4 `routers/jobs.py`: the residue check becomes one function that takes the service, its input's residues and its limit, used for `hmmscore` and `treegrafter`. Verify in `tests/test_jobs.py`: treegrafter's 10,000 passes; 10,001, and 9,998 letters followed by `.*_`, are `422`s naming 10,000 with the `loc` `["body", "treegrafter", "input", "sequence"]`; with the setting at 5,000, the message names 5,000; and hmmscore's residue tests pass unchanged (spec: treegrafter residue limit)
 - [ ] 1.5 `jobs/runner.py`: `panther_engine.treegrafter.TimeLimitError` fails the job with `503` and `TIME_LIMIT_DETAILS["treegrafter"]`, "The graft took longer than this service allows. The server may be busy: try again later, or with a shorter sequence."; hmmscore's detail is unchanged. The finish line is the same `WARNING`, with residues, limit and run time. `TreegrafterError` and `MissingDataError` fail it with the generic `500`, holding neither message. Verify in `tests/test_jobs.py` and `tests/test_job_logs.py`, through stand-ins in `job_helpers.py`, each beside a success (spec: A treegrafter job past its time limit; A job past its time limit is logged as such; treegrafter job grafts with the engine: A grafting tool fails, The treegrafter data isn't there)
-- [ ] 1.6 The running cap: `max_running` gains `treegrafter`. Verify on a `JobRunner` of its own, with a stand-in `run_job`:
+- [ ] 1.6 The running caps: `max_running` gains `treegrafter`, and `JobRunner` gains `shared_running`, with `_waiting` counting it (decision 6). Verify on a `JobRunner` of its own, with a stand-in `run_job`:
   - two treegrafter jobs with a cap of one;
-  - an `hmmscore` job beside a waiting treegrafter job, on 3 workers;
-  - treegrafter jobs filling the waiting cap;
-  - a failed treegrafter job freeing its place.
+  - with a shared cap of 1: a graft waiting behind an hmmscore job, an hmmscore job behind a graft, and a `tools` job running beside them;
+  - with a shared cap of 2 on 3 workers: a graft beside a running hmmscore job, and an `hmmscore` job beside a waiting treegrafter job;
+  - jobs waiting for the shared cap filling the waiting cap;
+  - a failed job freeing its own place and the shared one;
+  - `JobRunner` refusing a shared cap that names an unknown service, or is below 1;
+  - hmmscore's cap tests passing unchanged.
 
-  (spec: A cap on treegrafter jobs running at once)
+  (spec: A cap on treegrafter jobs running at once; A cap shared by hmmscore and treegrafter jobs; A cap on hmmscore jobs running at once)
 - [ ] 1.7 Startup and versions: `main.DATA_CHECKS` gains treegrafter, and `read_versions()` lists `DataVersion(service="treegrafter", panther=DATA_VERSION)` fourth (decision 7). Verify:
   - in `tests/test_limits.py`, other services' data without treegrafter's logs only the treegrafter error, and health is 200; with the treegrafter check patched to pass, there's no treegrafter error;
   - in `tests/test_versions.py`, the report lists all four, in order;
@@ -76,26 +80,26 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
 
   (spec: TreeGrafter results on the job page; TreeGrafter links open in a new tab; A TreeGrafter job past its time limit on the job page)
 - [ ] 3.5 Mocks: MSW's job handler and `jobs.ts` gain a `treegrafter` job with a made-up hit on `PTHR00000`, and `versions.ts` lists treegrafter's PANTHER 19. Verify that the mock-data e2e spec still shows the banner on a treegrafter job's page
-- [ ] 3.6 e2e: a new `e2e/treegrafter.spec.ts`. The untagged spec runs the form against the mock: the example, a `~` refused before sending, and the job page. The `@api` spec grafts the example against a real API whose `.data/` holds the fixture, installed with 0.2's command, and checks `PTHR18976:SF2` and `AN163`, waiting up to 120 s. `e2e/shell.spec.ts` checks that no tab is marked. Verify with `npm run test:e2e`, in mock mode, and in api mode against an API run with `docker run` on another port, such as 8001
+- [ ] 3.6 e2e: a new `e2e/treegrafter.spec.ts`. The untagged spec runs the form against the mock: the example, a `~` refused before sending, and the job page. The `@api` spec grafts the example against a real API whose `.data/` holds the fixture, installed with 0.2's command, and checks `PTHR18976:SF2` and `AN163`, waiting up to 120 s. `e2e/shell.spec.ts` checks that no tab has a "coming soon" mark. Verify with `npm run test:e2e`, in mock mode, and in api mode against an API run with `docker run` on another port, such as 8001
 - [ ] 3.7 Frontend checks: `format:check`, `lint`, `type-check`, `npm test -- --run` and `npm run test:e2e`, desktop and mobile
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/testing/api.md`: a treegrafter section with a real job on the fixture, installed into `.data/` with 0.2's command; that the fixture answers only for its three families, and the full fetch for anything else; and the four settings in the settings table. `api/README.md`: treegrafter runs. Verify the commands against `engine/src/panther_engine/treegrafter/cli.py`
+- [ ] 4.1 `docs/testing/api.md`: a treegrafter section with a real job on the fixture, installed into `.data/` with 0.2's command; that the fixture answers only for its three families, and the full fetch for anything else; and the five settings in the settings table. `api/README.md`: treegrafter runs. Verify the commands against `engine/src/panther_engine/treegrafter/cli.py`
 - [ ] 4.2 `docs/testing/frontend.md`: the treegrafter mocks and specs. A new `docs/manual-qa/05-treegrafter-form.md`, in the folder's format: the form and its example, a `~` refused, the mock job page, and, against the real API with the fixture installed by 0.2's command, the example's `PTHR18976:SF2` at `AN163` with its GO terms linked. Verify with `npx markdownlint-cli2`
-- [ ] 4.3 `docs/deployment/runbook-server.md`: the treegrafter data under `treegrafter/19/`, fetched with `panther-engine treegrafter data fetch`, and the four settings, with the engine developer setting the server's values once measured. No memory figure for the server
+- [ ] 4.3 `docs/deployment/runbook-server.md`: the treegrafter data under `treegrafter/19/`, fetched with `panther-engine treegrafter data fetch`, and the five settings, with the engine developer setting the server's values once measured. No memory figure for the server
 - [ ] 4.4 `docs/parity/divergences.md`:
-  - row 15: the API's `422` now exists, and the approver is the engine developer's to add;
+  - row 15, approved in #97: its text names the API's `422`;
   - row 16, `treegrafter`, the residue limit: at most 10,000, where EBI's command line has none. Proposed by this change, for the product owner, as row 11;
   - row 17, `treegrafter`, the time limit by length, 300 to 720 s. Proposed by this change, for the engine developer, as row 14.
 
   Verify with `npx markdownlint-cli2`. The change doesn't merge until rows 15, 16 and 17 have their approvers
-- [ ] 4.5 `api/CLAUDE.md`: "Adding a Service" says treegrafter went through the pattern in one change, since its engine came first, and that the time limit and the cap are per service. `frontend/CLAUDE.md`: the shared sequence checks and `app/links.ts`; the line on `services.ts` drops the coming-soon pages and the `comingSoon` flag. Final check, from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-treegrafter-job --strict`
+- [ ] 4.5 `api/CLAUDE.md`: "Adding a Service" says treegrafter went through the pattern in one change, since its engine came first, that the time limit and the own cap are per service, and that hmmscore and treegrafter also share a cap. `frontend/CLAUDE.md`: the shared sequence checks and `app/links.ts`; the line on `services.ts` drops the coming-soon pages and the `comingSoon` flag. Final check, from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-treegrafter-job --strict`
 
 ## Workflow follow-up
 
 - **Review:** the API developer and the frontend developer review the artifacts. The engine developer reviews group 0, decisions 9 and 10 and the data step, and approves rows 15 and 17; the product owner approves row 16.
-- **The server:** the engine developer fetches the treegrafter data, measures a graft's time and memory there, and sets the four settings, as #68 did for hmmscore.
+- **The server:** the engine developer fetches the treegrafter data, measures a graft's time and memory there, and sets the five settings, as #68 did for hmmscore.
 - **After the implementation merges,** archive with `/opsx:archive`. Before that, move into `CLAUDE.md` or `docs/` any lesson that applies beyond this change.
 - **The names follow-up:** GO term, protein class and subfamily names need an engine change (proposal, Open Questions).
 
@@ -103,12 +107,12 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
 
 ### Next action
 
-The review's 12 points on #94 are answered (2026-12-02); the engine developer checks them. Then group 0, then groups 1 to 4.
+The engine developer approved #94 on 2026-12-03. The shared cap, mugitty's suggestion, is added (decision 6), with the review's two wording fixes; the reviewers check them. Then group 0, then groups 1 to 4.
 
 ### Blockers
 
 - Group 0 (the engine developer's) blocks 2.2, 3.6, 4.1 and 4.2.
-- Rows 15, 16 and 17 need their approvers before the change merges.
+- Rows 16 and 17 need their approvers before the change merges. Row 15 is approved (#97).
 
 ### Failed approaches
 

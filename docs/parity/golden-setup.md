@@ -355,6 +355,8 @@ docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" \
 ```
 
 - **For each case, one at a time,** in a temporary folder: the case's sequence as `>query`, then `hmmsearch -Z 65000000 -E 0.001 --domE 0.00000001 --incdomE 0.00000001 --notextw` against `famhmm/binHmm`, `treegrafter.sh search`'s, then EBI's console script, `treegrafter run -e 0.00000001 --print-go`, with the active release. Its output replaces `parity/fixture/<case>/result.tsv` once it has run; a case that fails leaves its golden as it was.
+- **`--domE` doesn't drop a whole sequence.** `hmmsearch` reports a domain by its conditional E-value, so `--domE 0.00000001` keeps a sequence whose full-sequence E-value is over 1e-8. EBI's `filter_evalue_cutoff`, with `-e 0.00000001`, is what drops it, as `apoe-peptide60` shows ([inputs.md](inputs.md#treegrafter)).
+- **A few families are enough for the goldens.** With `-Z 65000000`, the search space is fixed, so `hmmsearch` on the fixture's three families gives the full library's E-values. On the full library, every case's result was byte-identical to its fixture golden.
 - **`--goldens fixture`, the default,** installs the committed fixture, prepared by EBI's `prepare`, in a temporary data folder. `--goldens full` reads the data folder, `--data-dir` or `PANTHER_DATA_DIR`.
 - **`--case NAME`** runs one case; repeat it for more.
 - **It took 21 s** for the twelve cases on an Apple Silicon Mac, under Docker's emulated amd64, on 2026-11-24. `hmmsearch`'s report isn't kept, since it ends with CPU times; EBI's output is the same bytes run to run.

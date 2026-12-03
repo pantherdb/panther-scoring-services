@@ -208,8 +208,12 @@ Groups 1, 3.1 and 3.2 don't need EBI's code, so they can start while group 0 wai
 
 ### Next action
 
-1. **The reviews on #90:** tmushayahama's and mugitty's approvals, re-requested on 2026-12-01. Then merge.
-2. **Archive in a separate pull request,** as #87 archived port-hmmscore. Before archiving, move the lessons that apply beyond this change into `CLAUDE.md` or `docs/`.
+1. **Done:** #90 merged on 2026-12-01. The change was archived on 2026-12-02, in a separate pull request, as #87 archived port-hmmscore, and the engine developer approved row 15 with it. Before archiving, these lessons moved into `docs/`:
+   - into `docs/testing/engine.md`: POSIX-only imports on the API's import path; moving a file into the image's mount from `/tmp`; and EPA-ng's and `hmmsearch`'s output;
+   - into `docs/parity/golden-setup.md`: `--domE` against the full-sequence E-value, and why a fixture of three families is enough with `-Z`.
+
+   The other lessons were already in the docs (`ci.yml`, `treegrafter-library-survey.md`, row 15) or the code's comments.
+2. **Next:** `add-treegrafter-job`, under "Workflow follow-up". The data goes on the hosting server first, to time it there.
 
 ### The upstream pull request
 

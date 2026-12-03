@@ -4,7 +4,7 @@
 
 ## Why
 
-The API is about to go public ([hosting.md](../../../docs/design/hosting.md), #34). The whole-repository review at `64174c9` ([the review](../../../docs/code-review/2026-10-30-whole-repo-review-64174c9.md)) found two Medium faults that a public deployment would hit:
+The API is about to go public ([hosting.md](../../../../docs/design/hosting.md), #34). The whole-repository review at `64174c9` ([the review](../../../../docs/code-review/2026-10-30-whole-repo-review-64174c9.md)) found two Medium faults that a public deployment would hit:
 
 - **API-1:** the input limits are Pydantic checks, which run after Starlette has read the whole body and decoded its JSON. One 200 MB request took the process from 78 MB to about 1 GB before its 422. A few at once can exhaust the container's memory, and every job in the in-memory store goes with it.
 - **API-2:** nothing limits how many jobs can wait. 1,000 submissions were all accepted with 202, behind one worker. One client can delay everyone's jobs by tens of minutes, and each waiting job holds its input in memory.
@@ -21,7 +21,7 @@ PR #53 also added `panther_engine.csnp.check_data()`, which raises when the cSNP
 
 Not in this change:
 
-- **A per-client rate limit.** That belongs at the proxy in front of the API ([hosting.md](../../../docs/design/hosting.md), A Public API), and is #34's call.
+- **A per-client rate limit.** That belongs at the proxy in front of the API ([hosting.md](../../../../docs/design/hosting.md), A Public API), and is #34's call.
 - **The deployment runbook.** The review asks for the body limit to be recorded there; the runbook belongs to #34, and doesn't exist yet. The limit is in `docs/testing/api.md`'s settings table, for it to link.
 - **The Low API findings** (API-3 to API-6) and the nits. None is part of the two fixes.
 

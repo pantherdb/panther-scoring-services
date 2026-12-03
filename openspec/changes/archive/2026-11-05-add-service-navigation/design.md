@@ -4,7 +4,7 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md) (Accepted) and `frontend/CLAUDE.md`: Mantine for controls, Tailwind for layout, features that don't reach into each other's internals, and colours by their job.
+- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md) (Accepted) and `frontend/CLAUDE.md`: Mantine for controls, Tailwind for layout, features that don't reach into each other's internals, and colours by their job.
 - **The services and their order:** the priority table in the root `CLAUDE.md`.
 
 What the code does today:

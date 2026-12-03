@@ -4,15 +4,15 @@
 
 See proposal.md for why. This change follows these decisions and doesn't revisit them:
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md), Engine conditions:**
+- **[tech-stack.md](../../../../docs/design/tech-stack.md), Engine conditions:**
   - 1: a library with a CLI;
   - 2: `core/` first, then one submodule per service;
   - 3: parity tests before porting, with a reference image as the test oracle.
 
   The change updates two things in that doc: condition 3, for refmap's image, and the Shared Concerns data row, to match the `engine-core` spec.
-- **[api-stack.md](../../../docs/design/api-stack.md):** the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
+- **[api-stack.md](../../../../docs/design/api-stack.md):** the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
 - **`engine-core`'s Data folder requirement:** each service's data is under `<service>/<version>/`. So refmap's data is under `refmap/19/`, as #52 (question 4) answered, not under tech-stack.md's shared `/data/panther/19/`.
-- **The interface:** [`add-refmap-job` design](../archive/2026-10-30-add-refmap-job/design.md), decision 3. This change adds `organism` to the result (#52, question 7). The API's input rules are decision 4 there, and `ValueError` mirrors them.
+- **The interface:** [`add-refmap-job` design](../../archive/2026-10-30-add-refmap-job/design.md), decision 3. This change adds `organism` to the result (#52, question 7). The API's input rules are decision 4 there, and `ValueError` mirrors them.
 - **#52's answers** (2026-11-05, and the update on 2026-11-06):
   - the organism key is the short code;
   - the data is the 2024-06-20 release, pinned by sha256;
@@ -21,7 +21,7 @@ See proposal.md for why. This change follows these decisions and doesn't revisit
   - the limits stay as they are;
   - every quirk matches the legacy;
   - divergence rows 9 and 10 are approved.
-- **Quirk IDs:** [refmap-legacy-behaviour.md](../../../docs/parity/refmap-legacy-behaviour.md).
+- **Quirk IDs:** [refmap-legacy-behaviour.md](../../../../docs/parity/refmap-legacy-behaviour.md).
 
 What the engine already has, from the cSNP work:
 

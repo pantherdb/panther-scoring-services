@@ -4,7 +4,7 @@
 
 ## Why
 
-Scoring takes seconds to minutes, so every service runs as a job: `POST /api/v1/jobs` starts one and `GET /api/v1/jobs/{id}` polls it ([tech-stack.md](../../../docs/design/tech-stack.md), API recommendation 1). The first ported service needs those endpoints, the worker processes behind them and the job contract the frontend polls. Building them now, with no scoring logic, settles the lifecycle, the worker pool and the contract on their own. A built-in `tools` job, which reports the external tools' versions from a worker process, lets the engine developer try the whole path by hand before any service exists.
+Scoring takes seconds to minutes, so every service runs as a job: `POST /api/v1/jobs` starts one and `GET /api/v1/jobs/{id}` polls it ([tech-stack.md](../../../../docs/design/tech-stack.md), API recommendation 1). The first ported service needs those endpoints, the worker processes behind them and the job contract the frontend polls. Building them now, with no scoring logic, settles the lifecycle, the worker pool and the contract on their own. A built-in `tools` job, which reports the external tools' versions from a worker process, lets the engine developer try the whole path by hand before any service exists.
 
 ## What Changes
 
@@ -14,7 +14,7 @@ Scoring takes seconds to minutes, so every service runs as a job: `POST /api/v1/
 - **One job type for now, `tools`:** `{"service": "tools", "input": {}}` runs the engine's tool report in a worker process. Its result lists each tool's name and version, never its path. Each scoring service adds its own member to the union when it's ported.
 - **Workers:** a process pool, started with `spawn`, created and shut down with the app. A job that raises is `failed` with a generic error that reveals nothing internal. A worker that dies fails its job, and the pool is replaced so later jobs still run.
 - **Storage:** in memory, in the API process. A finished job expires after a set time, 24 hours by default, and every job is lost when the API restarts.
-- **The first settings,** read from environment variables prefixed `PANTHER_API_`: the number of worker processes and the expiry time. This adds the one new dependency, `pydantic-settings`, pinned exactly at 2.16.2, as [api-stack.md](../../../docs/design/api-stack.md) planned ("Added with the first setting").
+- **The first settings,** read from environment variables prefixed `PANTHER_API_`: the number of worker processes and the expiry time. This adds the one new dependency, `pydantic-settings`, pinned exactly at 2.16.2, as [api-stack.md](../../../../docs/design/api-stack.md) planned ("Added with the first setting").
 - **Docs:**
   - `docs/testing/api.md`: the settings, how the job tests work, and a "Try the jobs by hand" section for the engine developer: start the API in the image, submit a `tools` job and poll it, with `/api/v1/docs` or `curl`.
   - `docs/testing/README.md`: the API row of the Kinds of Test table mentions the job lifecycle as planned ("later the job lifecycle"); it becomes current.

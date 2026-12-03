@@ -4,7 +4,7 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md) (Accepted), and `frontend/CLAUDE.md`. These conventions apply most:
+- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md) (Accepted), and `frontend/CLAUDE.md`. These conventions apply most:
   - "Types come from the OpenAPI schema … Never hand-write a type the schema already has";
   - "One module converts between the API's shapes and the app's" (`wire.ts`);
   - "Poll job status with RTK Query's `pollingInterval`, and stop when the job finishes or fails";

@@ -4,14 +4,14 @@
 
 **The design decisions this change relies on:**
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md):**
+- **[tech-stack.md](../../../../docs/design/tech-stack.md):**
   - the `treegrafter` section: adopt EBI's code, don't port the Perl;
   - Engine condition 5: pin EBI's repository by commit, wrap it in an adapter that catches `SystemExit` and checks EPA-ng's result itself, and run `prepare` once per PAINT release;
   - the engine's layout: `treegrafter/` as an adapter over EBI's code, with `hmmsearch` through `core`, whose runner writes the full text report;
   - the pinned tools: HMMER 3.4 and EPA-ng 0.3.8, already in the engine image.
-- **[api-stack.md](../../../docs/design/api-stack.md):** the open question whether EBI's code runs on Python 3.13, which this change answers.
-- **[engine/README.md](../../../engine/README.md):** a new runtime dependency comes with a proposal. This is that proposal.
-- **[divergences.md](../../../docs/parity/divergences.md), row 1:** leaving the Perl. The science owner approved it on 2026-11-18.
+- **[api-stack.md](../../../../docs/design/api-stack.md):** the open question whether EBI's code runs on Python 3.13, which this change answers.
+- **[engine/README.md](../../../../engine/README.md):** a new runtime dependency comes with a proposal. This is that proposal.
+- **[divergences.md](../../../../docs/parity/divergences.md), row 1:** leaving the Perl. The science owner approved it on 2026-11-18.
 - **`port-hmmscore`'s design:** the interface (decision 1), the one deadline for a whole search (decision 4) and `core`'s HMMER runners (decision 5). **`wire-hmmscore`'s design:** a timeout error of the service's own, and search tools that die with their worker.
 
 **What exists:**

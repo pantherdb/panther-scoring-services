@@ -5,11 +5,11 @@
 This change relies on these decisions and doesn't repeat them:
 
 - **Jobs, the unions tagged by `service`, `work.py`, and adding a service:** `openspec/specs/scoring-jobs/`, and `api/CLAUDE.md`, "Adding a Service".
-- **A contract with a `501` first, then the port, then the wiring:** the archived [add-refmap-job](../archive/2026-10-30-add-refmap-job/design.md) (decision 6, `UNAVAILABLE`), and how [wire-refmap](../archive/2026-11-10-wire-refmap/design.md) removed it.
-- **cSNP's sequence rules,** after the website's form: the archived [add-csnp-job design](../archive/2026-10-29-add-csnp-job/design.md), and `scoring-input`.
-- **Problem details, `422`s that never echo a value, the committed schema:** `openspec/specs/api-service/` and [docs/design/api-stack.md](../../../docs/design/api-stack.md).
-- **The engine is a library; the website moves to the JSON API; scoring goes through jobs:** [docs/design/tech-stack.md](../../../docs/design/tech-stack.md).
-- **The library, `pantherScore.pl`'s readings, the best-hit rule, the alignment, and `hmmscan`'s time and memory:** the [hmmscore library survey](../../../docs/parity/hmmscore-library-survey.md). M1 ports `scoreAlignXml.cgi`'s path.
+- **A contract with a `501` first, then the port, then the wiring:** the archived [add-refmap-job](../../archive/2026-10-30-add-refmap-job/design.md) (decision 6, `UNAVAILABLE`), and how [wire-refmap](../../archive/2026-11-10-wire-refmap/design.md) removed it.
+- **cSNP's sequence rules,** after the website's form: the archived [add-csnp-job design](../../archive/2026-10-29-add-csnp-job/design.md), and `scoring-input`.
+- **Problem details, `422`s that never echo a value, the committed schema:** `openspec/specs/api-service/` and [docs/design/api-stack.md](../../../../docs/design/api-stack.md).
+- **The engine is a library; the website moves to the JSON API; scoring goes through jobs:** [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md).
+- **The library, `pantherScore.pl`'s readings, the best-hit rule, the alignment, and `hmmscan`'s time and memory:** the [hmmscore library survey](../../../../docs/parity/hmmscore-library-survey.md). M1 ports `scoreAlignXml.cgi`'s path.
 
 Legacy paths are under `../panther-workspace/legacy/`, with `pantherScoring/` at `89ea0ae`. The behaviour is in [specs/scoring-input/spec.md](specs/scoring-input/spec.md) and [specs/scoring-jobs/spec.md](specs/scoring-jobs/spec.md).
 

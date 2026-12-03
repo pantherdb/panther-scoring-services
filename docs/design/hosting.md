@@ -85,11 +85,15 @@ Deployments are recorded in `docs/deployment/`: [runbook-pages.md](../deployment
 
 Each needs team verification.
 
-- **The API's public hostname,** and who manages its DNS.
-- **The Pages address:** `https://pantherdb.github.io/panther-scoring-services/`, or a custom domain. Either is a setting now (`PAGES_BASE_PATH`).
+- **Who manages the API hostname's DNS.**
 - **How the API fits beside what already runs on the server.**
 - **Limits for a public API,** as above.
 - **When CI should start publishing the image,** and whether the root `Dockerfile` should take the server's CA meanwhile. Both images, if the site is served from the server.
+
+Answered:
+
+- **The API's public hostname:** `scoring.pantherdb.org`, on the server from #34, which the PANTHER website already uses (mugitty on #95, 2026-12-03).
+- **The Pages address:** the project page, `https://pantherdb.github.io/panther-scoring-services/`, so the API's CORS origin is `https://pantherdb.github.io`. The frontend developer stated it on #34 (2026-11-03), and mugitty confirmed it on #95. A custom domain would be a setting (`PAGES_BASE_PATH`).
 
 ## Review
 

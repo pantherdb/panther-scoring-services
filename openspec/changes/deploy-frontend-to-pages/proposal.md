@@ -6,7 +6,7 @@
 
 [hosting.md](../../../docs/design/hosting.md) proposes the frontend on GitHub Pages and the API on our server, at another origin (#33, #34). Issue #39 lists what the code needs for that. Today the frontend can only call `/api/v1` on its own origin, assumes it's served at `/`, has no fallback for a reload of a deep link on a static host, and has no deploy workflow; the API sends no CORS headers, so a browser would withhold every answer from a page on another origin.
 
-The API's public hostname, and the Pages address, aren't decided yet (hosting.md, Open Questions). So every value the server decides is a setting with a placeholder: going live means setting values, never changing code.
+When this change was proposed, the API's public hostname and the Pages address weren't decided (hosting.md, Open Questions). So every value the server decides is a setting with a placeholder: going live means setting values, never changing code. Both have since been answered (Open Questions).
 
 ## What Changes
 
@@ -48,9 +48,8 @@ None.
 
 ## Open Questions
 
-- **The API's public URL,** for `PANTHER_API_URL`. Until it's set, the workflow deploys nothing. It comes with #34's server, the engine developer's step.
+All answered, and recorded in [hosting.md](../../../docs/design/hosting.md), Open Questions:
 
-Answered:
-
-- **The Pages address** (#34, 2026-11-03): the project page, `https://pantherdb.github.io/panther-scoring-services/`, so the API's CORS origin is `https://pantherdb.github.io`. A custom domain would set `PAGES_BASE_PATH=/` and change that origin.
+- **The API's public URL:** `https://scoring.pantherdb.org`, on #34's server, which the PANTHER website already uses (mugitty on #95, 2026-12-03). `PANTHER_API_URL` takes it without `/api/v1`.
+- **The Pages address:** the project page, `https://pantherdb.github.io/panther-scoring-services/`, so the API's CORS origin is `https://pantherdb.github.io`. The frontend developer stated it on #34 (2026-11-03), and mugitty confirmed it on #95. A custom domain would set `PAGES_BASE_PATH=/` and change that origin.
 - **Enabling Pages:** done. As of 2026-12-02, Pages' source is GitHub Actions.

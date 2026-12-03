@@ -17,7 +17,7 @@
 ## 3. The Workflow
 
 - [x] 3.1 Add `.github/workflows/pages.yml`: the `configured`, `build` and `deploy` jobs, the variables, the mock check, and the Pages actions pinned by commit SHA (decision 9). Verify the SHAs with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and run `actionlint` on it if it's available
-- [ ] 3.2 After merging: a repository admin turns on Pages, the variables are set, and the workflow deploys a site that calls the API (runbook-pages.md). Needs #34's server
+- [ ] 3.2 Go live (runbook-pages.md): set the repository variable `PANTHER_API_URL=https://scoring.pantherdb.org`; on the server, set `PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io` and restart the API; run the workflow; then check the site's footer versions and a cSNP example. Pages is already on
 
 ## 4. Docs
 
@@ -31,11 +31,11 @@
 
 ### Next action
 
-Task 3.2, once #34's server has a hostname: set `PANTHER_API_URL`, and `PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io` on the server, then run the workflow (runbook-pages.md). Then archive.
+Task 3.2: set the repository variable `PANTHER_API_URL=https://scoring.pantherdb.org`; on the server, the engine developer sets `PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io`; then run the workflow (runbook-pages.md). Then archive.
 
 ### Blockers
 
-- Task 3.2 needs the API's public URL (#34). Pages is already on, with GitHub Actions as its source (2026-12-02).
+- The API's URL is known, `https://scoring.pantherdb.org` (#95, 2026-12-03), and Pages is on. Task 3.2 waits only for the server's CORS setting, then the workflow run.
 
 ### Failed approaches
 

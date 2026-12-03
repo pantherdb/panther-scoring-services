@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The engine is a library the API imports,** with no HTTP between them: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), "Engine (`engine/`)" and "API (`api/`)".
-- **Jobs run in a `spawn` process pool,** and a failing job reveals nothing internal: the archived [add-scoring-jobs design](../archive/2026-10-29-add-scoring-jobs/design.md) and `openspec/specs/scoring-jobs/`.
-- **The `csnp` job's request and result, and the engine's interface,** agreed on #19: the archived [add-csnp-job design](../archive/2026-10-29-add-csnp-job/design.md) and [port-csnp's design](../port-csnp/design.md). `score(CsnpInput) -> CsnpResult`, frozen dataclasses, one protein per call, the input already normalised by the API.
-- **Input errors:** [add-job-input-errors' design](../add-job-input-errors/design.md). This change implements its groups 2 and 3, as that change planned.
-- **Errors as problem details:** [docs/design/api-stack.md](../../../docs/design/api-stack.md).
+- **The engine is a library the API imports,** with no HTTP between them: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), "Engine (`engine/`)" and "API (`api/`)".
+- **Jobs run in a `spawn` process pool,** and a failing job reveals nothing internal: the archived [add-scoring-jobs design](../../archive/2026-10-29-add-scoring-jobs/design.md) and `openspec/specs/scoring-jobs/`.
+- **The `csnp` job's request and result, and the engine's interface,** agreed on #19: the archived [add-csnp-job design](../../archive/2026-10-29-add-csnp-job/design.md) and [port-csnp's design](../2026-10-30-port-csnp/design.md). `score(CsnpInput) -> CsnpResult`, frozen dataclasses, one protein per call, the input already normalised by the API.
+- **Input errors:** [add-job-input-errors' design](../2026-10-30-add-job-input-errors/design.md). This change implements its groups 2 and 3, as that change planned.
+- **Errors as problem details:** [docs/design/api-stack.md](../../../../docs/design/api-stack.md).
 
 What exists now:
 

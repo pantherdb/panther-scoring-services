@@ -2,12 +2,12 @@
 
 ## Context
 
-See proposal.md, Why. The findings, with how each was reproduced, are API-1 and API-2 in [the review at `64174c9`](../../../docs/code-review/2026-10-30-whole-repo-review-64174c9.md).
+See proposal.md, Why. The findings, with how each was reproduced, are API-1 and API-2 in [the review at `64174c9`](../../../../docs/code-review/2026-10-30-whole-repo-review-64174c9.md).
 
 This change relies on these decisions, and doesn't change them:
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md),** API recommendation 1: jobs run in a pool of `spawn` worker processes, and are kept in memory.
-- **[hosting.md](../../../docs/design/hosting.md),** A Public API: running jobs are bounded by the workers, waiting ones aren't, and the options are a cap in the API, a rate limit at the front end, or both. This change adds the cap; the rate limit stays with #34.
+- **[tech-stack.md](../../../../docs/design/tech-stack.md),** API recommendation 1: jobs run in a pool of `spawn` worker processes, and are kept in memory.
+- **[hosting.md](../../../../docs/design/hosting.md),** A Public API: running jobs are bounded by the workers, waiting ones aren't, and the options are a cap in the API, a rate limit at the front end, or both. This change adds the cap; the rate limit stays with #34.
 
 What the code does today:
 

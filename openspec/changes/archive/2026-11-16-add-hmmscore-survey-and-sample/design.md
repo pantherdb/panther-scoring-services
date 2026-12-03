@@ -4,7 +4,7 @@
 
 See proposal.md for why. This change follows these decisions and doesn't revisit them:
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md), Shared Concerns:**
+- **[tech-stack.md](../../../../docs/design/tech-stack.md), Shared Concerns:**
   - **Data:** versioned data folders, and a sample picked from a one-time survey;
   - **Environments:** the sample on developer machines and in CI, the full data on staging;
   - **Developer platforms:** everything runs in the image through `docker compose`, on amd64 and arm64.
@@ -13,14 +13,14 @@ See proposal.md for why. This change follows these decisions and doesn't revisit
   - 2: `core/` first, then one submodule per service;
   - 3: parity tests before porting.
 - **tech-stack.md, Pinning Tool Versions:** HMMER 3.4 in the image.
-- **[api-stack.md](../../../docs/design/api-stack.md):** the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
+- **[api-stack.md](../../../../docs/design/api-stack.md):** the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
 - **`engine-core`'s requirements:**
   - each service's data under `<service>/<version>/`, which puts this data under `hmmscore/19/` rather than tech-stack.md's shared `/data/panther/19/`;
   - checksum manifests;
   - the `data` test marker.
 - **The precedents this change copies:**
-  - [`add-csnp-survey-and-sample`](../archive/2026-10-29-add-csnp-survey-and-sample/design.md): the streamed survey, the sample as a pre-release asset, the reproducible tarball and the safe fetch;
-  - [`port-refmap`](../port-refmap/design.md): a pinned public tarball, and fetching that never uses a member's name as a path.
+  - [`add-csnp-survey-and-sample`](../../archive/2026-10-29-add-csnp-survey-and-sample/design.md): the streamed survey, the sample as a pre-release asset, the reproducible tarball and the safe fetch;
+  - [`port-refmap`](../2026-11-10-port-refmap/design.md): a pinned public tarball, and fetching that never uses a member's name as a path.
 
 ### The engine today
 
@@ -69,7 +69,7 @@ The README says the `cluster.pir` and `tree.tree` in each family were for coding
   | `globals/binHmm.h3i` | 6,929,429 |
   | `globals/binHmm.h3p` | 15,826,161,352 |
 
-  The rest was unread then. The survey has read it all (task 5.1): `binHmm.h3m`, 13,554,818,829 bytes, then `books/`. There's no flat `binHmm`. Its results are in [hmmscore-library-survey.md](../../../docs/parity/hmmscore-library-survey.md).
+  The rest was unread then. The survey has read it all (task 5.1): `binHmm.h3m`, 13,554,818,829 bytes, then `books/`. There's no flat `binHmm`. Its results are in [hmmscore-library-survey.md](../../../../docs/parity/hmmscore-library-survey.md).
 - **The README:**
   - it counts 15,683 family and 128,012 subfamily HMMs;
   - it gives the layout and `names.tab`'s format;
@@ -93,7 +93,7 @@ Checked in its source on 2026-11-09, the tarball the `Dockerfile` pins (`ca70d94
   - Both write the same fields in the same order, as 16-byte vectors.
 - **It reads format 3/f,** the shipped files' format, and 3.1b2's.
 - **`hmmscan` doesn't need the flat file.** `src/p7_hmmfile.c` opens `<name>.h3m` when `<name>` itself is absent, and requires `.h3f`, `.h3p` and `.h3i` beside it.
-- **Measured in apply (2026-11-10), it doesn't compute quite the same numbers on each architecture.** From the same pressed files, `hmmscan` on arm64 gives a few last-digit differences from amd64, and a domain near a cutoff can move its envelope. Production's numbers are amd64's ([the survey doc](../../../docs/parity/hmmscore-library-survey.md)).
+- **Measured in apply (2026-11-10), it doesn't compute quite the same numbers on each architecture.** From the same pressed files, `hmmscan` on arm64 gives a few last-digit differences from amd64, and a domain near a cutoff can move its envelope. Production's numbers are amd64's ([the survey doc](../../../../docs/parity/hmmscore-library-survey.md)).
 - **It reads a text model's probabilities in single precision,** `expf(-1.0 * atof(tok1))`. So it can't press the shipped text models into the shipped `.h3m`'s floats.
 
 ## Goals / Non-Goals

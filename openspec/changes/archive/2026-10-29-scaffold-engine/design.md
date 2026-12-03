@@ -4,9 +4,9 @@
 
 `engine/` holds only `.gitkeep`. This change relies on these decisions and doesn't repeat them:
 
-- **The tooling:** uv 0.13, Python 3.13, Ruff with the `S` rules, basedpyright strict and pytest, at the versions `api/` pins. Also why `engine/` is its own uv project, not part of a workspace with `api/`. Both are in [docs/design/api-stack.md](../../../docs/design/api-stack.md). The engine reuses them (decided 2026-10-29).
-- **The engine as a library with a CLI,** `core/` plus one subpackage per service, and external tools run as binaries through `subprocess`: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), Engine section.
-- **The container image as the pin for the tools:** base images by digest, each tool by exact version and checksum, built for `linux/amd64` and `linux/arm64`, with BLAST+ 2.17.0. Also developers running everything in the image, on Windows inside WSL2. All in tech-stack.md, [Pinning Tool Versions](../../../docs/design/tech-stack.md#pinning-tool-versions) and Shared Concerns.
+- **The tooling:** uv 0.13, Python 3.13, Ruff with the `S` rules, basedpyright strict and pytest, at the versions `api/` pins. Also why `engine/` is its own uv project, not part of a workspace with `api/`. Both are in [docs/design/api-stack.md](../../../../docs/design/api-stack.md). The engine reuses them (decided 2026-10-29).
+- **The engine as a library with a CLI,** `core/` plus one subpackage per service, and external tools run as binaries through `subprocess`: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), Engine section.
+- **The container image as the pin for the tools:** base images by digest, each tool by exact version and checksum, built for `linux/amd64` and `linux/arm64`, with BLAST+ 2.17.0. Also developers running everything in the image, on Windows inside WSL2. All in tech-stack.md, [Pinning Tool Versions](../../../../docs/design/tech-stack.md#pinning-tool-versions) and Shared Concerns.
 
 The behaviour is in [specs/engine-core/spec.md](specs/engine-core/spec.md).
 

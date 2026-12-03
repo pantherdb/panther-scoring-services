@@ -262,7 +262,7 @@ Each case is one protein, grafted by EBI's command line at the pinned commit, an
 
 ### What Isn't in the treegrafter Set
 
-- **Sequences the engine refuses** (divergence 12, and proposed divergence 15), such as one with `~`, `-`, a digit or no letter: the API never sends them. `score()` raises `ValueError` for each, before any tool runs.
+- **Sequences the engine refuses** (divergences 12 and 15), such as one with `~`, `-`, a digit or no letter: the API never sends them. `score()` raises `ValueError` for each, before any tool runs.
 - **A failing tool:** EPA-ng's abort, `hmmsearch` exiting with an error, or EBI's parser exiting. The engine fails the graft, where EBI's code printed the family alone or exited, so the scoring tests check these with fake tools instead.
 
 ### The treegrafter Full-Library Run

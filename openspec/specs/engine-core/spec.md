@@ -190,7 +190,7 @@ The engine SHALL start every external tool with BLAST+'s usage reporting turned 
 
 ### Requirement: A search tool doesn't outlive the process that started it
 
-On Linux, a search tool the engine runs (`hmmscan`, `hmmsearch` or `blastp`) SHALL be killed when the process that started it dies, however it dies, so that no search runs on without its time limit beside the work that replaces it. The engine's other tools, such as its version checks, run as before.
+On Linux, a search tool the engine runs (`hmmscan`, `hmmsearch`, `blastp` or `epa-ng`) SHALL be killed when the process that started it dies, however it dies, so that no search runs on without its time limit beside the work that replaces it. The engine's other tools, such as its version checks, run as before.
 
 #### Scenario: The parent is killed
 

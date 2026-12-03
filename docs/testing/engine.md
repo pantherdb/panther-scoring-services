@@ -21,6 +21,7 @@ docker compose run --rm engine panther-engine tools                 # the CLI: e
 - **The first run builds the image.** That takes about two minutes. Later runs reuse it.
 - **Rebuild after a change to the image.** That means the `Dockerfile`, `engine/tools-env/` or `engine/uv.lock`. Add `--build`: `docker compose run --rm --build engine`. A changed `uv.lock` without a rebuild still works, but each run then reinstalls the packages in the container.
 - **Your working copy is mounted** at `/work/engine`, so the checks run against your edits without a rebuild.
+- **A command that writes into the mount can't move a file there from `/tmp`.** They're different file systems, so `os.replace` fails with "Invalid cross-device link". Write beside the target, then replace it, as `treegrafter parity reference` does (`adopt-treegrafter`).
 - **Your `.data/` folder is mounted read-only** at `/data`, with `PANTHER_DATA_DIR=/data`. Fetch the cSNP data sample and the refmap data into it first ([Test Data](#test-data)), or the tests that need them skip.
 - **Nothing is written into `engine/`.** The image keeps its own environment in `/opt/venv`, and no bytecode or caches land in the mount. A local `engine/.venv` keeps working.
 - **`uv.lock` is never rewritten.** If it's out of date with `pyproject.toml`, the run stops. Update it natively with `uv lock` in `engine/`.
@@ -51,6 +52,8 @@ uv downloads Python 3.13 itself if it isn't on the machine. In VS Code, use the 
 
 **Breaking code on purpose to see a test fail?** Run that check with `PYTHONDONTWRITEBYTECODE=1`, or delete the module's `.pyc` after restoring it. Python reuses its cached bytecode while the source's size and its modification time, in whole seconds, are unchanged, so an edit undone within a second at the same size still runs the broken code (`add-csnp-species-names`, task 1.3).
 
+**The engine must import natively on Windows.** The API imports every service, and so `core/`, and the API runs natively on Windows, where POSIX-only modules such as `resource` don't exist. Import such a module inside the function that needs it, as `peak_memory_mib()` in `core/process.py` does. CI runs on Linux, so it can't see the error. `test_the_engine_imports_where_resource_is_missing_as_on_windows`, in `tests/test_process.py`, checks `resource` alone (`adopt-treegrafter`, task 6.3).
+
 ## Tests That Need the Tools
 
 A test that runs a real tool is marked with the tools it needs:
@@ -70,7 +73,9 @@ Every external tool is started through `run_tool()` in `src/panther_engine/core/
 
 **BLAST+'s usage reports are off.** BLAST+ 2.17.0 otherwise sends NCBI a usage report on every run, `-version` included, and where that traffic is dropped it waits about 10 seconds first. `run_tool()` sets `BLAST_USAGE_REPORT=false` for every tool, over whatever the caller's environment has, and the `Dockerfile`'s `tools` stage sets it too, so a `blastp` run by hand in any image doesn't report either.
 
-**A search tool dies with its parent.** `hmmscan`, `hmmsearch` and `blastp` run with `run_tool()`'s `die_with_parent`. On Linux, the kernel then kills the tool with `SIGKILL` when the process that started it dies, so a job's worker killed by the out-of-memory killer, or by a broken pool, doesn't leave its search running without its time limit. Other tools, such as the version checks, don't use it: it runs Python in the child before the tool starts, which isn't safe in a process with threads, such as the API's. Its tests in `tests/test_process.py` run on Linux only, natively in CI's `engine` job and in the image. Without an init process, as in the image, a killed tool stays a zombie until something reaps it, so the tests count a zombie as gone.
+**A search tool dies with its parent.** `hmmscan`, `hmmsearch`, `blastp` and `epa-ng` run with `run_tool()`'s `die_with_parent`. On Linux, the kernel then kills the tool with `SIGKILL` when the process that started it dies, so a job's worker killed by the out-of-memory killer, or by a broken pool, doesn't leave its search running without its time limit. Other tools, such as the version checks, don't use it: it runs Python in the child before the tool starts, which isn't safe in a process with threads, such as the API's. Its tests in `tests/test_process.py` run on Linux only, natively in CI's `engine` job and in the image. Without an init process, as in the image, a killed tool stays a zombie until something reaps it, so the tests count a zombie as gone.
+
+**Whether a tool worked is its exit status.** EPA-ng 0.3.8 writes its `ERR` lines to standard output, and only the exception that ends it to standard error, such as "what(): Bad tree/ref msa combination (see errors above)", with status 134. On a `~` in a match column, it prints "Output file: …/epa_result.jplace" before it aborts, so the file's name in its output doesn't mean it placed. And don't send `hmmsearch --tblout` to `/dev/stdout` with the report: the two mix, so write the table to a file (`adopt-treegrafter`).
 
 In tests, the `make_tool` fixture (`tests/conftest.py`) writes a fake tool: a small shell script in a temporary folder. `tests/test_process.py` and `tests/test_tools.py` show how to use it.
 

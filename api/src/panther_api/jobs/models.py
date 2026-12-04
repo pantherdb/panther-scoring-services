@@ -15,6 +15,7 @@ from panther_api.jobs.csnp import CsnpResult
 from panther_api.jobs.hmmscore import HmmscoreResult
 from panther_api.jobs.refmap import RefmapResult
 from panther_api.jobs.tools import ToolsResult
+from panther_api.jobs.treegrafter import TreegrafterResult
 from panther_api.problems import Problem
 from panther_api.versions import Versions
 
@@ -79,7 +80,19 @@ class HmmscoreJob(JobFields[Literal["hmmscore"], HmmscoreResult]):
     """
 
 
+class TreegrafterJob(JobFields[Literal["treegrafter"], TreegrafterResult]):
+    """A `treegrafter` job, with the same fields as every job. `result` is the best family's
+    graft, or a null `hit`, and the date of the PAINT annotation release the graft read.
+
+    Its graft has a time limit that grows with the sequence's length. Past it, the job fails with
+    a 503 `error`: the server may be busy, so try again later, or with a shorter sequence. It fails
+    with the generic 500 when the treegrafter data is missing or a grafting tool fails.
+    """
+
+
 # Tagged by `service`, like the request, so the frontend narrows the result the same way.
-Job = Annotated[ToolsJob | CsnpJob | RefmapJob | HmmscoreJob, Field(discriminator="service")]
+Job = Annotated[
+    ToolsJob | CsnpJob | RefmapJob | HmmscoreJob | TreegrafterJob, Field(discriminator="service")
+]
 
 JOB_ADAPTER: TypeAdapter[Job] = TypeAdapter(Job)

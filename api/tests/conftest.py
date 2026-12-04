@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from job_helpers import report_fake_tools
+from job_helpers import GATE_VARIABLE, report_fake_tools, wait_for_gate
 from markers import fail_if_missing, skip_if_missing
 from panther_engine.core.tools import ToolReport
 
@@ -79,6 +79,17 @@ def restore_logging() -> Iterator[None]:
         logger.filters[:] = filters
         logger.setLevel(level)
         logger.propagate = propagate
+
+
+@pytest.fixture
+def gate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Jobs stay running until the test creates this file. Created at the end, whatever happens,
+    so the app's shutdown doesn't wait for a held job."""
+    path = tmp_path / "gate"
+    monkeypatch.setenv(GATE_VARIABLE, str(path))
+    monkeypatch.setattr("panther_api.jobs.runner.run_job", wait_for_gate)
+    yield path
+    path.touch()
 
 
 @pytest.fixture

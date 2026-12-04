@@ -24,6 +24,11 @@ from panther_api.jobs.hmmscore import (
 )
 from panther_api.jobs.refmap import RefmapInput, run_refmap
 from panther_api.jobs.tools import ToolsInput, ToolsResult, run_tools
+from panther_api.jobs.treegrafter import (
+    TreegrafterInput,
+    TreegrafterResult,
+    run_treegrafter,
+)
 
 
 class ToolsJobRequest(BaseModel):
@@ -54,14 +59,25 @@ class HmmscoreJobRequest(BaseModel):
     input: HmmscoreInput
 
 
+class TreegrafterJobRequest(BaseModel):
+    """Start a `treegrafter` job: graft one protein onto its PANTHER family's tree."""
+
+    service: Literal["treegrafter"]
+    input: TreegrafterInput
+
+
 # Tagged by `service`, so the schema is a `oneOf` with a discriminator, and each service adds a
 # member.
 JobRequest = Annotated[
-    ToolsJobRequest | CsnpJobRequest | RefmapJobRequest | HmmscoreJobRequest,
+    ToolsJobRequest
+    | CsnpJobRequest
+    | RefmapJobRequest
+    | HmmscoreJobRequest
+    | TreegrafterJobRequest,
     Field(discriminator="service"),
 ]
 
-Service = Literal["tools", "csnp", "refmap", "hmmscore"]
+Service = Literal["tools", "csnp", "refmap", "hmmscore", "treegrafter"]
 """Every `service` a `JobRequest` names. A service added to `JobRequest` is added here too;
 test_jobs.py compares the two."""
 
@@ -84,6 +100,12 @@ class JobOptions:
     (`PANTHER_API_HMMSCORE_TIME_LIMIT_SECONDS`)."""
     hmmscore_min_time_limit_seconds: int
     """The time limit of the shortest sequence (`PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS`)."""
+    treegrafter_time_limit_seconds: int
+    """A graft's time limit at 10,000 residues, the most a job gets
+    (`PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS`)."""
+    treegrafter_min_time_limit_seconds: int
+    """A graft's time limit for the shortest sequence
+    (`PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS`)."""
 
 
 @dataclass(frozen=True)
@@ -99,23 +121,45 @@ class SerializedResult:
     json: bytes
 
 
-JobResult = ToolsResult | CsnpResult | HmmscoreResult | SerializedResult
+JobResult = ToolsResult | CsnpResult | HmmscoreResult | TreegrafterResult | SerializedResult
 """What a job's work returns. A small result is a model; a large one, refmap's, is serialised."""
 
 
-def hmmscore_time_limit(residues: int, options: JobOptions) -> int:
-    """An hmmscore job's time limit, in seconds: the minimum, plus the difference between the time
-    limit and the minimum, times the residues over 10,000, rounded to the nearest second, a half
-    up.
+MOST_RESIDUES = HMMSCORE_MAX_RESIDUES
+"""The residues a time limit is scaled over: 10,000, the most either sequence service ever takes."""
 
-    It divides by 10,000, the most residues the API ever takes, not by the configured residue
-    limit, so a server that lowers that doesn't lengthen anyone's limit (openspec wire-hmmscore,
-    design.md, decision 3; divergence row 14). With the defaults, APOE's 317 residues get 139 s.
+
+def time_limit(residues: int, floor: int, ceiling: int) -> int:
+    """A job's time limit, in seconds: `floor`, the minimum, plus the difference between `ceiling`,
+    the time limit at 10,000 residues, and the minimum, times the residues over 10,000, rounded to
+    the nearest second, a half up.
+
+    It divides by 10,000, the most residues the API ever takes, not by a configured residue limit,
+    so a server that lowers that doesn't lengthen anyone's limit (openspec wire-hmmscore,
+    design.md, decision 3; divergence rows 14 and 17). hmmscore and treegrafter share it, each
+    with its own settings (openspec add-treegrafter-job, design.md, decision 4).
     """
-    floor = options.hmmscore_min_time_limit_seconds
-    spread = options.hmmscore_time_limit_seconds - floor
+    spread = ceiling - floor
     # In whole numbers, so the rounding is exact.
-    return floor + (2 * spread * residues + HMMSCORE_MAX_RESIDUES) // (2 * HMMSCORE_MAX_RESIDUES)
+    return floor + (2 * spread * residues + MOST_RESIDUES) // (2 * MOST_RESIDUES)
+
+
+def hmmscore_time_limit(residues: int, options: JobOptions) -> int:
+    """An hmmscore job's time limit, in seconds, from its settings. With the defaults, APOE's 317
+    residues get 139 s."""
+    return time_limit(
+        residues, options.hmmscore_min_time_limit_seconds, options.hmmscore_time_limit_seconds
+    )
+
+
+def treegrafter_time_limit(residues: int, options: JobOptions) -> int:
+    """A treegrafter job's time limit, in seconds, from its settings. With the defaults, APOE's 317
+    residues get 313 s."""
+    return time_limit(
+        residues,
+        options.treegrafter_min_time_limit_seconds,
+        options.treegrafter_time_limit_seconds,
+    )
 
 
 def run_job(request: JobRequest, options: JobOptions) -> JobResult:
@@ -133,4 +177,9 @@ def run_job(request: JobRequest, options: JobOptions) -> JobResult:
                 request.input,
                 cpu=options.hmmscore_cpu,
                 timeout=hmmscore_time_limit(request.input.residues, options),
+            )
+        case TreegrafterJobRequest():
+            return run_treegrafter(
+                request.input,
+                timeout=treegrafter_time_limit(request.input.residues, options),
             )

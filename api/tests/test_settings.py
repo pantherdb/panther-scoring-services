@@ -20,6 +20,13 @@ def test_defaults() -> None:
     assert settings.hmmscore_min_time_limit_seconds == 120
     assert settings.hmmscore_max_running == 1
     assert settings.hmmscore_cpu == 0
+    # treegrafter's, and the cap it shares with hmmscore (openspec add-treegrafter-job, design.md,
+    # decisions 4 and 6).
+    assert settings.treegrafter_max_residues == 10_000
+    assert settings.treegrafter_time_limit_seconds == 720
+    assert settings.treegrafter_min_time_limit_seconds == 300
+    assert settings.treegrafter_max_running == 1
+    assert settings.hmm_library_max_running == 1
 
 
 @pytest.mark.parametrize(
@@ -79,9 +86,18 @@ def test_environment_overrides_the_defaults(monkeypatch: pytest.MonkeyPatch) -> 
         ("PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS", "1", "hmmscore_min_time_limit_seconds"),
         ("PANTHER_API_HMMSCORE_MAX_RUNNING", "2", "hmmscore_max_running"),
         ("PANTHER_API_HMMSCORE_CPU", "4", "hmmscore_cpu"),
+        ("PANTHER_API_TREEGRAFTER_MAX_RESIDUES", "5000", "treegrafter_max_residues"),
+        ("PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS", "3600", "treegrafter_time_limit_seconds"),
+        (
+            "PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS",
+            "60",
+            "treegrafter_min_time_limit_seconds",
+        ),
+        ("PANTHER_API_TREEGRAFTER_MAX_RUNNING", "2", "treegrafter_max_running"),
+        ("PANTHER_API_HMM_LIBRARY_MAX_RUNNING", "2", "hmm_library_max_running"),
     ],
 )
-def test_each_hmmscore_setting_is_read_from_its_variable(
+def test_each_hmmscore_and_treegrafter_setting_is_read_from_its_variable(
     monkeypatch: pytest.MonkeyPatch, name: str, value: str, field: str
 ) -> None:
     monkeypatch.setenv(name, value)
@@ -115,6 +131,16 @@ def test_each_hmmscore_setting_is_read_from_its_variable(
         ("PANTHER_API_HMMSCORE_MAX_RUNNING", "one"),
         ("PANTHER_API_HMMSCORE_CPU", "-1"),
         ("PANTHER_API_HMMSCORE_CPU", "all"),
+        # treegrafter's residue limit is at most 10,000 too (divergence row 16).
+        ("PANTHER_API_TREEGRAFTER_MAX_RESIDUES", "0"),
+        ("PANTHER_API_TREEGRAFTER_MAX_RESIDUES", "10001"),
+        ("PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS", "0"),
+        ("PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS", "12 minutes"),
+        ("PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS", "0"),
+        ("PANTHER_API_TREEGRAFTER_MAX_RUNNING", "0"),
+        ("PANTHER_API_TREEGRAFTER_MAX_RUNNING", "one"),
+        ("PANTHER_API_HMM_LIBRARY_MAX_RUNNING", "0"),
+        ("PANTHER_API_HMM_LIBRARY_MAX_RUNNING", "one"),
         ("PANTHER_API_LOG_LEVEL", "LOUD"),
         ("PANTHER_API_LOG_LEVEL", "CRITICAL"),
         ("PANTHER_API_LOG_LEVEL", ""),
@@ -151,6 +177,21 @@ def test_a_minimum_over_the_time_limit_is_refused_naming_both(
     message = str(raised.value)
     assert "PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS (800)" in message
     assert "PANTHER_API_HMMSCORE_TIME_LIMIT_SECONDS (720)" in message
+
+
+def test_a_treegrafter_minimum_over_its_time_limit_is_refused_naming_both(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # scoring-jobs: A treegrafter minimum above the time limit.
+    monkeypatch.setenv("PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS", "800")
+
+    with pytest.raises(ValidationError) as raised:
+        Settings()
+
+    message = str(raised.value)
+    assert "PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS (800)" in message
+    assert "PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS (720)" in message
+    assert "HMMSCORE" not in message
 
 
 def test_a_time_limit_under_the_default_minimum_is_refused(

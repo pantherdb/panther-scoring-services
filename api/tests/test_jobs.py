@@ -4,6 +4,7 @@ import logging
 import pickle
 import time
 from collections.abc import Awaitable, Callable, Iterator
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, cast, get_args
@@ -27,7 +28,6 @@ from job_helpers import (
     FAKE_PDEL,
     FAKE_RESULT,
     FAKE_SCORE,
-    GATE_VARIABLE,
     INPUT_ERROR_MESSAGE,
     INTERNAL_PATH,
     NO_HIT_SEQUENCE,
@@ -48,12 +48,12 @@ from job_helpers import (
     raise_input_error,
     report_fake_tools,
     score_with_a_fake_engine,
-    wait_for_gate,
 )
 from panther_engine.core.errors import InputError
 from panther_engine.core.tools import ToolReport
 from polling import poll
 from pydantic import ValidationError
+from runner_helpers import run_with_a_runner, stays_queued, until
 
 from panther_api.jobs.csnp import CsnpInput, CsnpResult, SubstitutionScore, run_csnp
 from panther_api.jobs.hmmscore import HmmHit, HmmscoreInput, HmmscoreResult, run_hmmscore
@@ -61,19 +61,17 @@ from panther_api.jobs.models import JobStatus
 from panther_api.jobs.refmap import MOST_IDS
 from panther_api.jobs.runner import (
     INPUT_ERROR_OUTCOME,
-    TIME_LIMIT_DETAIL,
+    TIME_LIMIT_DETAILS,
     UNEXPECTED_JOB_DETAIL,
     WORKER_STOPPED_DETAIL,
     JobRunner,
     QueueFullError,
 )
-from panther_api.jobs.store import JobRecord
 from panther_api.jobs.tools import ToolsInput, run_tools
 from panther_api.jobs.work import (
     SERVICES,
     CsnpJobRequest,
     HmmscoreJobRequest,
-    JobOptions,
     JobRequest,
     Service,
     ToolsJobRequest,
@@ -245,17 +243,6 @@ def test_an_unknown_id_is_a_404_problem(client: TestClient, job_id: str) -> None
 
 
 # Workers: more jobs than workers, and the API while a job runs.
-
-
-@pytest.fixture
-def gate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """Jobs stay running until the test creates this file. Created at the end, whatever happens,
-    so the app's shutdown doesn't wait for a held job."""
-    path = tmp_path / "gate"
-    monkeypatch.setenv(GATE_VARIABLE, str(path))
-    monkeypatch.setattr("panther_api.jobs.runner.run_job", wait_for_gate)
-    yield path
-    path.touch()
 
 
 def test_a_job_waits_queued_while_the_only_worker_is_busy(
@@ -900,7 +887,7 @@ def test_an_hmmscore_job_past_its_time_limit_fails_with_a_503(client: TestClient
         "type": "about:blank",
         "title": "Service Unavailable",
         "status": 503,
-        "detail": TIME_LIMIT_DETAIL,
+        "detail": TIME_LIMIT_DETAILS["hmmscore"],
     }
     # The API's text, not the engine's, which tells a busy server's user to shorten the sequence.
     assert "Try a shorter sequence" not in json.dumps(failed)
@@ -1000,8 +987,8 @@ def test_a_minimum_equal_to_the_time_limit_gives_every_job_that_limit(
 
 def test_the_time_limit_rounds_to_the_nearest_second() -> None:
     # One second between the two: half of it at 5,000 residues.
-    options = JobOptions(
-        hmmscore_cpu=0, hmmscore_time_limit_seconds=121, hmmscore_min_time_limit_seconds=120
+    options = replace(
+        DEFAULT_OPTIONS, hmmscore_time_limit_seconds=121, hmmscore_min_time_limit_seconds=120
     )
 
     assert [hmmscore_time_limit(residues, options) for residues in (4_999, 5_000, 7_499)] == [
@@ -1071,8 +1058,11 @@ def test_run_hmmscore_passes_the_engines_errors_on(monkeypatch: pytest.MonkeyPat
 def test_run_job_scores_an_hmmscore_job_with_its_options(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("panther_engine.hmmscore.score", fake_hmmscore)
     request = hmmscore_request("W" * APOE_RESIDUES)
-    options = JobOptions(
-        hmmscore_cpu=2, hmmscore_time_limit_seconds=600, hmmscore_min_time_limit_seconds=600
+    options = replace(
+        DEFAULT_OPTIONS,
+        hmmscore_cpu=2,
+        hmmscore_time_limit_seconds=600,
+        hmmscore_min_time_limit_seconds=600,
     )
 
     alignments: list[str] = []
@@ -1167,28 +1157,11 @@ def test_the_residue_limit_counts_after_normalising(hmmscore_client: TestClient)
 # The cap on hmmscore jobs running at once, on a JobRunner of its own (openspec add-hmmscore-job,
 # design.md, decision 6). hold_hmmscore_jobs() stands in for the work.
 
-HOLD_TIMEOUT = 60.0
-
 
 def hmmscore_request(sequence: str = HMMSCORE_SEQUENCE) -> HmmscoreJobRequest:
     return HmmscoreJobRequest(
         service="hmmscore", input=HmmscoreInput.model_validate({"sequence": sequence})
     )
-
-
-async def until(job: JobRecord, *statuses: JobStatus) -> None:
-    """Wait on the loop until the job's status is one of `statuses`."""
-    deadline = time.monotonic() + HOLD_TIMEOUT
-    while job.status not in statuses:
-        assert time.monotonic() < deadline, f"job still {job.status}"
-        await asyncio.sleep(0.02)
-
-
-async def stays_queued(job: JobRecord) -> None:
-    """The job is still queued however long the loop turns."""
-    for _ in range(10):
-        assert job.status == JobStatus.QUEUED
-        await asyncio.sleep(0.05)
 
 
 def run_with_a_capped_runner(
@@ -1198,23 +1171,7 @@ def run_with_a_capped_runner(
     API's defaults give, and `max_queued` waiting, on a loop of its own. The gate opens at the
     end, whatever happens."""
 
-    async def main() -> None:
-        jobs = JobRunner(
-            workers=2,
-            max_queued=max_queued,
-            expiry=timedelta(hours=1),
-            results_budget=1024 * 1024,
-            versions=read_versions(),
-            options=DEFAULT_OPTIONS,
-            max_running={"hmmscore": 1},
-        )
-        try:
-            await test(jobs)
-        finally:
-            gate.touch()
-            await jobs.close()
-
-    asyncio.run(main())
+    run_with_a_runner(gate, test, max_queued=max_queued, max_running={"hmmscore": 1})
 
 
 @pytest.fixture

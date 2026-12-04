@@ -14,19 +14,28 @@ from uuid import uuid4
 
 import panther_engine.csnp
 import panther_engine.hmmscore
+import panther_engine.treegrafter
+from panther_engine.core.data import MissingDataError
 from panther_engine.core.errors import InputError
 
 from panther_api.jobs.hmmscore import HmmscoreResult
 from panther_api.jobs.tools import ToolsResult
+from panther_api.jobs.treegrafter import TreegrafterResult
 from panther_api.jobs.work import (
     CsnpJobRequest,
     HmmscoreJobRequest,
     JobOptions,
     JobRequest,
     JobResult,
+    TreegrafterJobRequest,
     run_job,
 )
-from panther_api.settings import HMMSCORE_MIN_TIME_LIMIT_SECONDS, HMMSCORE_TIME_LIMIT_SECONDS
+from panther_api.settings import (
+    HMMSCORE_MIN_TIME_LIMIT_SECONDS,
+    HMMSCORE_TIME_LIMIT_SECONDS,
+    TREEGRAFTER_MIN_TIME_LIMIT_SECONDS,
+    TREEGRAFTER_TIME_LIMIT_SECONDS,
+)
 from panther_api.versions import ToolVersion
 
 # The fake tool versions, as conftest's FAKE_REPORTS gives them.
@@ -44,6 +53,8 @@ DEFAULT_OPTIONS = JobOptions(
     hmmscore_cpu=0,
     hmmscore_time_limit_seconds=HMMSCORE_TIME_LIMIT_SECONDS,
     hmmscore_min_time_limit_seconds=HMMSCORE_MIN_TIME_LIMIT_SECONDS,
+    treegrafter_time_limit_seconds=TREEGRAFTER_TIME_LIMIT_SECONDS,
+    treegrafter_min_time_limit_seconds=TREEGRAFTER_MIN_TIME_LIMIT_SECONDS,
 )
 
 INTERNAL_PATH = "/data/panther/19/books/PTHR10000/hmmer.hmm"
@@ -166,11 +177,63 @@ def fake_hmmscore(
     )
 
 
+# The graft from fake_treegrafter(). Its score names the time limit the graft was given, so a test
+# can see what reached the engine in the worker. Made-up values: no real family.
+FAKE_GRAFT_ID = "PTHR00000:SF1"
+FAKE_FAMILY_ALONE = "PTHR00000"
+FAKE_ANNOTATIONS = "2026-08-28"
+# The sequences fake_treegrafter() finds no hit for, and a family it can't place.
+NO_GRAFT_SEQUENCE = "NOGRAFTWHATSOEVER"
+FAMILY_ALONE_SEQUENCE = "FAMILYALONE"
+
+
+def fake_graft_score(timeout: float | None) -> str:
+    """fake_treegrafter()'s score for this time limit."""
+    return f"timeout {timeout}"
+
+
+def fake_treegrafter(
+    request: panther_engine.treegrafter.TreegrafterInput,
+    *,
+    data_dir: Path | str | None = None,
+    timeout: float | None = None,
+) -> panther_engine.treegrafter.TreegrafterResult:
+    """The engine's treegrafter `score()` without the tools or data: the same graft for every
+    sequence but NO_GRAFT_SEQUENCE, which has none, and FAMILY_ALONE_SEQUENCE, a family it can't
+    place."""
+    del data_dir
+    if request.sequence == NO_GRAFT_SEQUENCE:
+        return panther_engine.treegrafter.TreegrafterResult(None, FAKE_ANNOTATIONS)
+    alone = request.sequence == FAMILY_ALONE_SEQUENCE
+    return panther_engine.treegrafter.TreegrafterResult(
+        panther_engine.treegrafter.TreegrafterHit(
+            panther_id=FAKE_FAMILY_ALONE if alone else FAKE_GRAFT_ID,
+            node_id=None if alone else "AN1",
+            graft_point=None if alone else "PTN000000001",
+            go_terms=() if alone else ("GO:0000001", "GO:0000002"),
+            protein_class=None if alone else "PC00000",
+            score=fake_graft_score(timeout),
+            evalue="5.7e-47",
+            domain_score="170.1",
+            domain_evalue="2.0e-46",
+            hmm_from=1,
+            hmm_to=300,
+            ali_from=2,
+            ali_to=301,
+            env_from=1,
+            env_to=305,
+        ),
+        FAKE_ANNOTATIONS,
+    )
+
+
 def score_with_a_fake_engine(request: JobRequest, options: JobOptions) -> JobResult:
-    """The real `run_job`, in a worker, with the engine's cSNP and hmmscore `score()` replaced by
-    fake_score() and fake_hmmscore(), and the options passed on."""
+    """The real `run_job`, in a worker, with the engine's cSNP, hmmscore and treegrafter `score()`
+    replaced by fake_score(), fake_hmmscore() and fake_treegrafter(), and the options passed
+    on."""
     panther_engine.csnp.score = fake_score
     panther_engine.hmmscore.score = fake_hmmscore
+    panther_engine.treegrafter.score = fake_treegrafter
     return run_job(request, options)
 
 
@@ -213,6 +276,42 @@ def fail_hmmscore_jobs(request: JobRequest, _options: JobOptions) -> JobResult:
     if sequence == UNEXPECTED_VALUE:
         raise ValueError(VALUE_ERROR_MESSAGE)
     return NO_HIT
+
+
+GRAFT_TOOL_FAILURE_MESSAGE = f"epa-ng exited with status 1: can't open {INTERNAL_PATH}"
+MISSING_DATA_MESSAGE = f"the treegrafter data folder {INTERNAL_PATH} lacks famhmm/binHmm"
+MISSING_DATA = "THEDATAISMISSING"
+NO_GRAFT = TreegrafterResult(hit=None, annotations=FAKE_ANNOTATIONS)
+
+
+def fail_treegrafter_jobs(request: JobRequest, _options: JobOptions) -> JobResult:
+    """A treegrafter job raises what the engine raises past its time limit, for a tool that
+    fails or without its data, by its sequence, across the process boundary; any other finds no
+    hit. Any other service's job reports the fake tools."""
+    if not isinstance(request, TreegrafterJobRequest):
+        return FAKE_RESULT
+    sequence = request.input.sequence
+    # A prefix, so a test can give the job the length it needs.
+    if sequence.startswith(PAST_THE_TIME_LIMIT):
+        raise panther_engine.treegrafter.TimeLimitError(
+            "The graft took longer than this service allows. Try a shorter sequence."
+        )
+    if sequence == TOOL_FAILS:
+        raise panther_engine.treegrafter.TreegrafterError(GRAFT_TOOL_FAILURE_MESSAGE)
+    if sequence == MISSING_DATA:
+        raise MissingDataError(MISSING_DATA_MESSAGE)
+    return NO_GRAFT
+
+
+def hold_library_jobs(request: JobRequest, options: JobOptions) -> JobResult:
+    """An hmmscore or treegrafter job stays running until the gate opens, then finds no hit, or
+    fails if its sequence is FAILING_SEQUENCE. Any other job succeeds at once."""
+    if not isinstance(request, HmmscoreJobRequest | TreegrafterJobRequest):
+        return FAKE_RESULT
+    wait_for_gate(request, options)
+    if request.input.sequence == FAILING_SEQUENCE:
+        raise RuntimeError("the job failed")
+    return NO_HIT if isinstance(request, HmmscoreJobRequest) else NO_GRAFT
 
 
 def hold_hmmscore_jobs(request: JobRequest, options: JobOptions) -> JobResult:

@@ -311,18 +311,24 @@ def test_missing_data_is_logged_for_each_service_and_the_api_starts(
         health = client.get("/api/v1/health")
 
     assert health.status_code == 200
-    csnp, refmap, hmmscore = main_records(caplog)
-    assert {record.levelno for record in (csnp, refmap, hmmscore)} == {logging.ERROR}
+    csnp, refmap, hmmscore, treegrafter = main_records(caplog)
+    records = (csnp, refmap, hmmscore, treegrafter)
+    assert {record.levelno for record in records} == {logging.ERROR}
     assert "csnp jobs will fail until the cSNP data is in place" in csnp.getMessage()
     assert "refmap jobs will fail until the refmap data is in place" in refmap.getMessage()
     assert "hmmscore jobs will fail until the hmmscore data is in place" in hmmscore.getMessage()
-    for record in (csnp, refmap, hmmscore):
+    assert (
+        "treegrafter jobs will fail until the treegrafter data is in place"
+        in treegrafter.getMessage()
+    )
+    for record in records:
         assert str(tmp_path) in record.getMessage()
 
 
 def test_csnp_and_refmap_data_without_hmmscore_data_logs_only_hmmscores_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    monkeypatch.setattr("panther_engine.treegrafter.check_data", complete)
     monkeypatch.setenv("PANTHER_DATA_DIR", str(tmp_path))
     monkeypatch.setattr("panther_engine.csnp.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_data", complete)
@@ -343,9 +349,30 @@ def test_csnp_and_refmap_data_without_hmmscore_data_logs_only_hmmscores_error(
 
 
 @pytest.mark.usefixtures("hmmscore_data")
+def test_the_other_services_data_without_treegrafters_logs_only_treegrafters_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr("panther_engine.csnp.check_data", complete)
+    monkeypatch.setattr("panther_engine.refmap.check_data", complete)
+    monkeypatch.setattr("panther_engine.refmap.check_classification_json", complete)
+
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").status_code == 200
+
+    [record] = main_records(caplog)
+    assert record.levelno == logging.ERROR
+    assert record.getMessage().startswith(
+        "treegrafter jobs will fail until the treegrafter data is in place: "
+    )
+    # The engine's message: the folder, and what's missing.
+    assert str(tmp_path / "treegrafter" / "19") in record.getMessage()
+
+
+@pytest.mark.usefixtures("hmmscore_data")
 def test_the_hmmscore_data_samples_parts_log_no_hmmscore_error(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    monkeypatch.setattr("panther_engine.treegrafter.check_data", complete)
     monkeypatch.setattr("panther_engine.csnp.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_classification_json", complete)
@@ -360,6 +387,7 @@ def test_the_hmmscore_data_samples_parts_log_no_hmmscore_error(
 def test_csnp_data_without_refmap_data_logs_only_refmaps_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    monkeypatch.setattr("panther_engine.treegrafter.check_data", complete)
     monkeypatch.setattr("panther_engine.csnp.check_data", complete)
 
     with TestClient(create_app()) as client:
@@ -379,6 +407,7 @@ def test_csnp_data_without_refmap_data_logs_only_refmaps_error(
 def test_refmap_data_without_csnp_data_logs_only_csnps_error(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    monkeypatch.setattr("panther_engine.treegrafter.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_classification_json", complete)
 
@@ -393,6 +422,7 @@ def test_refmap_data_without_csnp_data_logs_only_csnps_error(
 def test_refmap_data_without_its_classification_json_logs_only_that(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    monkeypatch.setattr("panther_engine.treegrafter.check_data", complete)
     monkeypatch.setattr("panther_engine.csnp.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_data", complete)
 
@@ -417,7 +447,12 @@ def test_an_unset_data_folder_is_logged_and_the_api_starts(
         assert client.get("/api/v1/health").status_code == 200
 
     records = main_records(caplog)
-    assert [record.getMessage().split()[0] for record in records] == ["csnp", "refmap", "hmmscore"]
+    assert [record.getMessage().split()[0] for record in records] == [
+        "csnp",
+        "refmap",
+        "hmmscore",
+        "treegrafter",
+    ]
     assert all("PANTHER_DATA_DIR" in record.getMessage() for record in records)
 
 
@@ -429,13 +464,16 @@ def test_complete_data_logs_nothing(
     monkeypatch.setattr("panther_engine.refmap.check_data", lambda: calls.append("refmap"))
     monkeypatch.setattr("panther_engine.hmmscore.check_data", lambda: calls.append("hmmscore"))
     monkeypatch.setattr(
+        "panther_engine.treegrafter.check_data", lambda: calls.append("treegrafter")
+    )
+    monkeypatch.setattr(
         "panther_engine.refmap.check_classification_json", lambda: calls.append("json")
     )
 
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    assert calls == ["csnp", "refmap", "hmmscore", "json"]
+    assert calls == ["csnp", "refmap", "hmmscore", "treegrafter", "json"]
     assert main_records(caplog) == []
 
 

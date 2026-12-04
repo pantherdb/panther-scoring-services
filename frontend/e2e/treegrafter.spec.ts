@@ -95,3 +95,52 @@ test(
     await expectNoSidewaysScroll(page)
   }
 )
+
+test(
+  'grafts the example against the real API, onto its golden node',
+  { tag: '@api' },
+  async ({ page }) => {
+    // The job can wait for the one running treegrafter job, the one HMM library job and a worker,
+    // behind other specs' jobs.
+    test.setTimeout(150_000)
+    await openFormWithExample(page)
+
+    await fields(page).submit.click()
+
+    await expect(page).toHaveURL(JOB_URL)
+    const main = page.getByRole('main')
+    // A graft on the engine's fixture takes a few seconds, but a cold start can take longer.
+    await expect(main.getByRole('status')).toHaveText(/succeeded/i, { timeout: 120_000 })
+    await expect(main.getByRole('link', { name: /pantherdb\.org.*new tab/i }).first()).toHaveText(
+      'PTHR18976:SF2'
+    )
+    await expect(main.getByText('AN163', { exact: true })).toBeVisible()
+    await expect(main.getByText('PTN002498710', { exact: true })).toBeVisible()
+    await expect(main.getByRole('link', { name: /GO:0005543 on AmiGO/ })).toBeVisible()
+    await expectNoBuildDetails(page)
+  }
+)
+
+test(
+  "shows the API's 422 on the sequence, when a request gets past the client checks",
+  { tag: '@api' },
+  async ({ page }) => {
+    // Rewrite the request after the client checks have passed it, so the real API's validation
+    // answers: a tilde, which the form would have refused, and HMM scoring takes.
+    await page.route('**/api/v1/jobs', async route => {
+      const body = route.request().postDataJSON() as { input: { sequence: string } }
+      const input = { sequence: `${body.input.sequence}~` }
+      await route.continue({ postData: JSON.stringify({ ...body, input }) })
+    })
+    await openFormWithExample(page)
+    const { sequence, submit } = fields(page)
+
+    await submit.click()
+
+    await expect(sequence).toHaveAttribute('aria-invalid', 'true')
+    await expect(sequence).toHaveValue(APOE_SEQUENCE)
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+    await expect(page).toHaveURL(FORM_URL)
+    await expectNoBuildDetails(page)
+  }
+)

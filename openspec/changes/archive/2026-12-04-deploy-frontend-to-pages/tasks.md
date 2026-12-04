@@ -17,7 +17,7 @@
 ## 3. The Workflow
 
 - [x] 3.1 Add `.github/workflows/pages.yml`: the `configured`, `build` and `deploy` jobs, the variables, the mock check, and the Pages actions pinned by commit SHA (decision 9). Verify the SHAs with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and run `actionlint` on it if it's available
-- [ ] 3.2 Go live (runbook-pages.md): set the repository variable `PANTHER_API_URL=https://scoring.pantherdb.org`; on the server, set `PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io` and restart the API; run the workflow; then check the site's footer versions and a cSNP example. Pages is already on
+- [x] 3.2 Dropped on 2026-12-04, not done: the frontend is served from our server beside the API, at one address (`docs/deployment/runbook-server.md`), so the site isn't deployed to Pages. The workflow, the base path, `404.html` and the CORS setting stay in the code, unused. `PANTHER_API_URL` stays unset, so the workflow deploys nothing
 
 ## 4. Docs
 
@@ -31,11 +31,11 @@
 
 ### Next action
 
-Task 3.2: set the repository variable `PANTHER_API_URL=https://scoring.pantherdb.org`; on the server, the engine developer sets `PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io`; then run the workflow (runbook-pages.md). Then archive.
+None: archived on 2026-12-04, with task 3.2 dropped, since the frontend is served from our server beside the API, at one address.
 
 ### Blockers
 
-- The API's URL is known, `https://scoring.pantherdb.org` (#95, 2026-12-03), and Pages is on. Task 3.2 waits only for the server's CORS setting, then the workflow run.
+None.
 
 ### Failed approaches
 

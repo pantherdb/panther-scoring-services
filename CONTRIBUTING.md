@@ -68,7 +68,7 @@ A delta can also have `## MODIFIED Requirements` and `## REMOVED Requirements` s
 - **Name changes verb-first, in kebab-case:** `add-scoring-form`, `define-scoring-api-contract`, `fix-substitution-parsing`.
 - **State the Area** in every proposal: `frontend`, `api`, `engine` or `cross-cutting`.
 - **Don't run two changes on the same capability at once.** Their deltas conflict when archived. If you must, agree the order with the other developer.
-- **Archive when the work merges**, so `openspec/specs/` always describes what is actually built. The change moves one folder deeper, so fix its relative links: `../../../docs/` becomes `../../../../docs/`, and a link to another change names its dated archive folder.
+- **Archive when the work merges**, so `openspec/specs/` always describes what is actually built. The change moves one folder deeper, so fix its relative links: `../../../docs/` becomes `../../../../docs/`, and a link to another change names its dated archive folder. Links into the change from elsewhere, such as `docs/`, need its new folder too.
 - **Keep the Notes in `tasks.md` current**: next action, blockers, failed approaches and lessons learned. Before archiving, move any lesson that matters beyond the change into `CLAUDE.md` or `docs/`.
 
 ## Definition of Done

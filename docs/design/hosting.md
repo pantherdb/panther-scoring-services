@@ -1,6 +1,6 @@
 # Hosting
 
-**Status:** Proposed, 2026-10-30.
+**Status:** Proposed, 2026-10-30. Revised 2026-12-04: the frontend isn't deployed to GitHub Pages. It's served from our server beside the API, at one address, so its calls need no CORS ([runbook-server.md](../deployment/runbook-server.md)). The Pages setup below exists in the code, unused.
 
 ## Proposal
 
@@ -93,7 +93,7 @@ Each needs team verification.
 Answered:
 
 - **The API's public hostname:** `scoring.pantherdb.org`, on the server from #34, which the PANTHER website already uses (mugitty on #95, 2026-12-03).
-- **The Pages address:** the project page, `https://pantherdb.github.io/panther-scoring-services/`, so the API's CORS origin is `https://pantherdb.github.io`. The frontend developer stated it on #34 (2026-11-03), and mugitty confirmed it on #95. A custom domain would be a setting (`PAGES_BASE_PATH`).
+- **The Pages address:** not needed. The frontend is served from the server, not Pages (2026-12-04).
 
 ## Review
 

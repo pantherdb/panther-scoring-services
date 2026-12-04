@@ -32,7 +32,7 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
   - `treegrafter_max_residues` (10,000, at most 10,000);
   - `treegrafter_time_limit_seconds` (720) and `treegrafter_min_time_limit_seconds` (300), refused at startup when the minimum is over the limit, naming both;
   - `treegrafter_max_running` (1, at least 1);
-  - `library_max_running` (1, at least 1), the cap shared by hmmscore and treegrafter.
+  - `hmm_library_max_running` (1, at least 1), `PANTHER_API_HMM_LIBRARY_MAX_RUNNING`, the cap shared by hmmscore and treegrafter.
 
   `main.py` passes them into `JobOptions`, `max_running` and `shared_running`. Verify in `tests/test_settings.py`: the defaults, each invalid value, and the minimum over the limit (spec: Configuration from the environment; treegrafter time limit by length)
 - [ ] 1.4 `routers/jobs.py`: the residue check becomes one function that takes the service, its input's residues and its limit, used for `hmmscore` and `treegrafter`. Verify in `tests/test_jobs.py`: treegrafter's 10,000 passes; 10,001, and 9,998 letters followed by `.*_`, are `422`s naming 10,000 with the `loc` `["body", "treegrafter", "input", "sequence"]`; with the setting at 5,000, the message names 5,000; and hmmscore's residue tests pass unchanged (spec: treegrafter residue limit)
@@ -94,6 +94,7 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
   - row 17, `treegrafter`, the time limit by length, 300 to 720 s. Proposed by this change, for the engine developer, as row 14.
 
   Verify with `npx markdownlint-cli2`. The change doesn't merge until rows 15, 16 and 17 have their approvers
+- [ ] 4.6 After #95 merges and `main` is merged in: the three `scoring-ui` wording points from #95's review, as MODIFIED requirements, describing what `main` does, with no code change. A job page moving to another job shows the new job or says it's loading, never the previous one, rather than always starting again from loading. "A job the page can't show" says it overrides the next step, the tab mark, and the service and status that the other requirements ask for. Following a form's own tab while a request is pending gives a fresh form whose submit may be used, so each submission is a job of its own, for every form and the tools check. Verify with `npx openspec validate add-treegrafter-job --strict`
 - [ ] 4.5 `api/CLAUDE.md`: "Adding a Service" says treegrafter went through the pattern in one change, since its engine came first, that the time limit and the own cap are per service, and that hmmscore and treegrafter also share a cap. `frontend/CLAUDE.md`: the shared sequence checks and `app/links.ts`; the line on `services.ts` drops the coming-soon pages and the `comingSoon` flag. Final check, from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-treegrafter-job --strict`
 
 ## Workflow follow-up

@@ -14,7 +14,7 @@
   - `hmmsearch` takes about 45 s for any query, reading the 3.4 GB library;
   - EPA-ng took up to 48 s and peaked at 2.3 GB, and EBI's in-process steps took up to about 20 s.
 
-  No timing on amd64, the server's architecture, has been taken yet.
+  On the server (amd64, 2 CPUs), on 2026-12-03, the engine developer timed five grafts one at a time (#94): 39.6 s to 65.7 s each, all matching the goldens, with no swapping. `hmmsearch` parsing the library takes about 40 s of any graft, and `slc15a5`, the largest tree, peaked at 2,296 MiB. Not measured yet: a graft beside a 10,000-residue hmmscore job, and a sequence slow to search.
 
 ## Goals / Non-Goals
 
@@ -65,8 +65,8 @@ hmmscore took three changes because its contract and form came before its port, 
 
 | Setting | Default | Why |
 | ------- | ------: | --- |
-| `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` | 300 | The floor is what any graft costs, whatever its length: about 45 s of `hmmsearch` reading the library, then up to 48 s of EPA-ng and about 20 s of EBI's steps on the worst family, about 115 s in all. hmmscore's 120 s would leave no margin; 300 s gives about two and a half times. It's a starting point: the server's measurement replaces it |
-| `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` | 720 | hmmscore's. Titin's first 10,000 residues took 103 s, so length matters less than for hmmscore; the ceiling is there for a slow or busy server |
+| `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` | 300 | The floor is what any graft costs, whatever its length: about 45 s of `hmmsearch` reading the library, then up to 48 s of EPA-ng and about 20 s of EBI's steps on the worst family, about 115 s in all. hmmscore's 120 s would leave no margin. On the server, the slowest graft measured took 65.7 s, so 300 s is about 4.5 times it |
+| `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` | 720 | hmmscore's. Titin's first 10,000 residues took 103 s on arm64 and 64.9 s on the server, about 11 times under it, so length matters less than for hmmscore; the ceiling is there for a slow or busy server |
 
 APOE's 317 residues get 313 s. Both values reach the worker as fields of `JobOptions` (`wire-hmmscore`, decision 2). The API refuses to start when the minimum is over the limit, as it does for hmmscore.
 
@@ -83,7 +83,7 @@ The runner catches `panther_engine.treegrafter.TimeLimitError` as it catches hmm
 Two caps, both in `JobRunner`:
 
 - **Treegrafter's own,** `PANTHER_API_TREEGRAFTER_MAX_RUNNING`, 1 by default: `max_running` gains `treegrafter`, as hmmscore's cap works.
-- **One shared by `hmmscore` and `treegrafter`,** `PANTHER_API_LIBRARY_MAX_RUNNING`, 1 by default. mugitty proposed it on #94. Each service reads a PANTHER HMM library of 3.4 GB or more, and a graft adds EPA-ng's 2.3 GB. On the server, one 10,000-residue hmmscore job alone fit only with swap's help ([the 2026-11-20 record](../../../docs/deployment/2026-11-20-server.md)), so by default only one of them runs at a time.
+- **One shared by `hmmscore` and `treegrafter`,** `PANTHER_API_HMM_LIBRARY_MAX_RUNNING`, 1 by default. mugitty proposed it on #94, and the engine developer suggested the name, since "library" alone could mean cSNP's BLAST database or its PAML library. Each service reads a PANTHER HMM library of 3.4 GB or more, and a graft adds EPA-ng's 2.3 GB. On the server, one 10,000-residue hmmscore job alone fit only with swap's help ([the 2026-11-20 record](../../../docs/deployment/2026-11-20-server.md)), so by default only one of them runs at a time. That job took 5.8 GB, and with a graft's 2.3 GB, the two together need more than the server has (#94).
   - **The order:** a job of either takes its service's place, then the shared place, then a worker slot (`async with cap, shared, self._slots`), always in that order, so no two jobs each hold what the other waits for. While it waits for either cap it holds no worker, so cSNP, refmap and tools jobs run on the free one.
   - **The argument:** `JobRunner` takes it as `shared_running: tuple[frozenset[Service], int] | None`, and refuses an unknown service or a cap below 1, as it does for `max_running`.
   - **The waiting count:** `_waiting` limits the group's could-run count, the sum of each service's `min(unfinished, own cap)`, to the shared cap, before the workers' limit. So a job waiting for the shared cap counts as waiting toward `PANTHER_API_MAX_QUEUED_JOBS`, as one waiting for its own cap does.

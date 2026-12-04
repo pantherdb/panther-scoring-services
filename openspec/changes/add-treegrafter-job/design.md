@@ -14,7 +14,7 @@
   - `hmmsearch` takes about 45 s for any query, reading the 3.4 GB library;
   - EPA-ng took up to 48 s and peaked at 2.3 GB, and EBI's in-process steps took up to about 20 s.
 
-  On the server (amd64, 2 CPUs), on 2026-12-03, the engine developer timed five grafts one at a time (#94): 39.6 s to 65.7 s each, all matching the goldens, with no swapping. `hmmsearch` parsing the library takes about 40 s of any graft, and `slc15a5`, the largest tree, peaked at 2,296 MiB. Not measured yet: a graft beside a 10,000-residue hmmscore job, and a sequence slow to search.
+  On the server (amd64, 2 CPUs), on 2026-12-03, the engine developer timed five grafts one at a time (#94): 39.6 s to 65.7 s each, all with the goldens' hits, though `cftr`'s two E-values come out 0 on amd64, with no swapping. `hmmsearch` parsing the library takes about 40 s of any graft, and `slc15a5`, the largest tree, peaked at 2,296 MiB. Not measured yet: a graft beside a 10,000-residue hmmscore job, and a sequence slow to search.
 
 ## Goals / Non-Goals
 

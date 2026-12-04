@@ -20,7 +20,7 @@ Then open `http://localhost:5173` in a browser.
 
 ## TC 4.1 Open the Form and Use the Example
 
-- [ ] The home page has an **HMM scoring** section, with a **Score a protein sequence** button, and not marked **Coming soon**. In the header, the **HMM scoring** tab isn't marked **Soon**; only **TreeGrafter** is.
+- [ ] The home page has an **HMM scoring** section, with a **Score a protein sequence** button, and not marked **Coming soon**. In the header, no tab is marked **Soon**.
 - [ ] Click **Score a protein sequence**. The address changes to `/hmmscore`, the page is headed **HMM scoring**, and the **HMM scoring** tab is underlined as the current page.
 - [ ] There is no note above the **Protein sequence** box, and no **Coming soon** mark beside the heading.
 - [ ] The box is empty, and the **Score sequence** button can be clicked.

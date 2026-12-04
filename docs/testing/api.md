@@ -63,12 +63,19 @@ The API reads its settings from environment variables when it starts. An invalid
 | `PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS` | `120` | an integer from 1 to the time limit | How long an `hmmscore` job of the shortest sequence may run. A job's limit is the minimum, plus the difference between the two times its residues ÷ 10,000, rounded to the nearest second: APOE's 317 residues get 139 s, and 5,000 residues 420 s. It divides by 10,000 whatever `PANTHER_API_HMMSCORE_MAX_RESIDUES` is. A minimum over the time limit stops the API from starting, naming both |
 | `PANTHER_API_HMMSCORE_MAX_RUNNING` | `1` | an integer ≥ 1 | `hmmscore` jobs that may run at once. More wait as `queued`, without holding a worker, so other services' jobs still run. They count toward `PANTHER_API_MAX_QUEUED_JOBS` |
 | `PANTHER_API_HMMSCORE_CPU` | `0` | an integer ≥ 0 | The `--cpu` of each `hmmscore` job, passed to both `hmmscan` and `hmmsearch`. 0, the default, uses the least memory |
+| `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` | `10000` | an integer from 1 to 10,000 | The most residues a `treegrafter` sequence may have, counted as an `hmmscore` one's. A longer one gets a `422` naming the limit ([divergence 16](../parity/divergences.md)) |
+| `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` | `720` | an integer ≥ 1, at least the minimum below | How long a `treegrafter` job of 10,000 residues may run ([divergence 17](../parity/divergences.md)) |
+| `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` | `300` | an integer from 1 to the time limit | How long a `treegrafter` job of the shortest sequence may run, by hmmscore's formula: APOE's 317 residues get 313 s. A minimum over the time limit stops the API from starting, naming both |
+| `PANTHER_API_TREEGRAFTER_MAX_RUNNING` | `1` | an integer ≥ 1 | `treegrafter` jobs that may run at once, as `PANTHER_API_HMMSCORE_MAX_RUNNING` does for `hmmscore` |
+| `PANTHER_API_HMM_LIBRARY_MAX_RUNNING` | `1` | an integer ≥ 1 | `hmmscore` and `treegrafter` jobs that may run at once, together, besides each one's own cap: each reads a PANTHER HMM library, and a graft adds EPA-ng. A job of either runs only when its own cap and this one both have room. Jobs waiting for it count toward `PANTHER_API_MAX_QUEUED_JOBS` |
 
 Set one for the native dev server with, for example, `PANTHER_API_JOB_WORKERS=1 uv run fastapi dev --port 8000`, and for the image with `docker run -e PANTHER_API_JOB_WORKERS=1 …`. The compose `api` service sets none, so it uses the defaults. Jobs are kept in memory, and are lost when the API restarts.
 
+The `treegrafter` settings' defaults were checked against five grafts on the server on 2026-12-03, which took 39.6 to 65.7 s (#94). A graft's floor is higher than a search's, since any graft costs `hmmsearch` reading the library, then EPA-ng and EBI's steps (`add-treegrafter-job`, design.md, decision 4).
+
 The five `hmmscore` settings' defaults are starting points: the engine developer sets the server's own once they're measured there with the full library (#68). The time limit's 720 s was scaled from the [library survey](../parity/hmmscore-library-survey.md)'s times ([`add-hmmscore-job`](../../openspec/changes/archive/2026-11-16-add-hmmscore-job/design.md), decision 5); `titin-10000` later took 231 s on the full library at `--cpu 0` (#68). The minimum covers what every search costs, whatever its length: `hmmscan` reads all of `binHmm.h3f` (`wire-hmmscore`, design.md, decision 3). A job's time limit counts from when its search starts, so a job that waited for a worker or for the running cap still has all of it.
 
-At startup, the API checks each service's data with the engine's `check_data()`: the cSNP data, the refmap data and the hmmscore data. If `PANTHER_DATA_DIR` isn't set, or the folder lacks part of a service's data, it logs an error for that service, such as `csnp jobs will fail until the cSNP data is in place: the cSNP data folder … lacks: …` `refmap jobs will fail until the refmap data is in place: the refmap data folder … lacks 1,534 of 1,534 files: …` or `hmmscore jobs will fail until the hmmscore data is in place: the hmmscore data folder … lacks: globals/names.tab, …`, and starts anyway: everything but that service's jobs works without it. The checks are independent, so one service's missing data doesn't stop another's jobs. Natively without the data, expect the three lines. The hmmscore data sample passes the check, as the full library does: it holds the same parts. With the refmap data in place, it also checks the classification JSON built from it, and logs `refmap classifications will fail until the classification JSON is built (panther-engine refmap data build-json): …` if any organism's is missing ([An Organism's Classification](#an-organisms-classification)).
+At startup, the API checks each service's data with the engine's `check_data()`: the cSNP data, the refmap data, the hmmscore data and the treegrafter data. If `PANTHER_DATA_DIR` isn't set, or the folder lacks part of a service's data, it logs an error for that service, such as `csnp jobs will fail until the cSNP data is in place: the cSNP data folder … lacks: …` `refmap jobs will fail until the refmap data is in place: the refmap data folder … lacks 1,534 of 1,534 files: …` or `hmmscore jobs will fail until the hmmscore data is in place: the hmmscore data folder … lacks: globals/names.tab, …`, and starts anyway: everything but that service's jobs works without it. The checks are independent, so one service's missing data doesn't stop another's jobs. Natively without the data, expect the four lines, the last `treegrafter jobs will fail until the treegrafter data is in place: …`. The hmmscore data sample passes the check, as the full library does: it holds the same parts. With the refmap data in place, it also checks the classification JSON built from it, and logs `refmap classifications will fail until the classification JSON is built (panther-engine refmap data build-json): …` if any organism's is missing ([An Organism's Classification](#an-organisms-classification)).
 
 ### CORS
 
@@ -481,6 +488,57 @@ curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
 }
 ```
 
+### The treegrafter Job
+
+A `treegrafter` job grafts one protein onto its PANTHER family's tree, with EBI's `treegrafter`, which the engine adopts: a worker runs `hmmsearch` against PANTHER 19's TreeGrafter library, takes the best family, places the sequence in that family's tree with EPA-ng, and reads the graft node's PAINT annotations. Its contract is `add-treegrafter-job`'s, and its input rules are in `openspec/specs/scoring-input/`.
+
+#### The treegrafter Data
+
+The API reads the library and an annotation release from `PANTHER_DATA_DIR`, under `treegrafter/19/`. For development, that's the engine's committed fixture of three families, among them the form's example's. The compose `api` service mounts `.data/` there, so install it into `.data/` once, from `engine/`:
+
+```sh
+uv run panther-engine treegrafter data install-fixture --data-dir ../.data
+```
+
+Only the fixture's three families graft: any protein outside them gets no hit. For anything else, fetch the full library and the current release instead, 3.07 GB to download ([engine.md](engine.md#the-treegrafter-data)); `install-fixture` refuses a folder that holds it. The hosting server needs the full library ([the runbook](../deployment/runbook-server.md#the-treegrafter-data)). Without either, every `treegrafter` job fails with the generic `500`, and the API logs why at startup ([Settings](#settings)).
+
+#### A Job That Grafts
+
+The form's example, human APOE (P02649), from the repository root:
+
+```sh
+sequence=$(grep -v '>' engine/tests/golden/treegrafter/example/apoe.fasta | tr -d '\n')
+curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
+  -d "{\"service\": \"treegrafter\", \"input\": {\"sequence\": \"$sequence\"}}"
+curl -s localhost:8000/api/v1/jobs/<id>
+```
+
+On the fixture, a graft takes a few seconds, and the first job also starts a worker process. The job's `result` is the engine's graft, field for field, and the date of the annotation release it read; its `versions.data` names treegrafter's PANTHER 19:
+
+```json
+{
+  "hit": {
+    "panther_id": "PTHR18976:SF2",
+    "node_id": "AN163",
+    "graft_point": "PTN002498710",
+    "go_terms": ["GO:0005543", "GO:0008203", "…"],
+    "protein_class": "PC00052",
+    "score": "172.6",
+    "evalue": "5.7e-47",
+    "domain_score": "172.4",
+    "domain_evalue": "6.8e-47",
+    "hmm_from": 11, "hmm_to": 359, "ali_from": 1, "ali_to": 306, "env_from": 1, "env_to": 311
+  },
+  "annotations": "2026-08-28"
+}
+```
+
+A sequence in a family whose tree it can't be placed in, such as one of PTHR11034's, gets the family alone, with `null` `node_id`, `graft_point` and `protein_class` and no GO terms. One that matches no family succeeds with `"hit": null`. A tool that fails, or missing data, fails the job with the generic `500`, and the details go only to the log. Past its time limit ([Settings](#settings)), the job fails with an `error` of status `503` and the `detail` "The graft took longer than this service allows. The server may be busy: try again later, or with a shorter sequence.", and the log's finish line is a `WARNING` naming the limit.
+
+#### Requests That Are Refused (treegrafter)
+
+As for `hmmscore`, with one difference: the sequence may hold only letters, `.`, `_` and `*`, so `~` is refused as well as `-` ([divergence 15](../parity/divergences.md)), with "The sequence must be one-letter residue codes, the letters A to Z, and may also hold . _ and *. Remove any ~, -, digit, other punctuation or other character." It may have at most `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` residues, 10,000 by default. The errors' `loc` is `["body", "treegrafter", "input", "sequence"]`.
+
 `docker compose down` stops the API, and its jobs with it.
 
 ## The OpenAPI Schema
@@ -497,14 +555,14 @@ On Windows, the export writes CRLF line endings. Git stores the file with LF (`.
 
 ## Tests (pytest)
 
-Tests live in `tests/` and call the app through FastAPI's `TestClient`, so no server needs to be running. Only the tests in `tests/test_csnp_scoring.py`, `tests/test_refmap_data.py` and `tests/test_hmmscore_scoring.py` need the tools or data; see [Tests With the Tools and Data](#tests-with-the-tools-and-data).
+Tests live in `tests/` and call the app through FastAPI's `TestClient`, so no server needs to be running. Only the tests in `tests/test_csnp_scoring.py`, `tests/test_refmap_data.py`, `tests/test_hmmscore_scoring.py` and `tests/test_treegrafter_scoring.py` need the tools or data; see [Tests With the Tools and Data](#tests-with-the-tools-and-data).
 
 - **The `client` fixture** in `tests/conftest.py` gives a client for a fresh app.
 - **`TestClient` is built on `httpx2`, not `httpx`** (Starlette 1.x). Type a test's responses as `httpx2.Response`; `httpx.Response` fails the type check. `fastapi[standard]` installs both.
 - **To test with a throwaway route**, build the app with `create_app(router)` from `panther_api.main`: the router is included under `/api/v1`, like the app's own.
 - **No test runs the external tools,** except those marked `tools` (below). The app reads the tool versions once when it starts, through the engine's `report_tools()`. The autouse `fake_tools` fixture in `tests/conftest.py` replaces it with a report of all four tools at made-up paths, so tests give the same results with or without the tools installed. To test another report, patch `panther_api.versions.report_tools` again in the test, then build the app with `TestClient(create_app())`: the `client` fixture's app has already read the fake. The `api-image` CI job checks the real tools.
 - **Share test helpers through their own module,** such as `tests/job_helpers.py`, imported by its bare name (`from job_helpers import ...`). `tests/` has no `__init__.py`, so a test can't import from `conftest.py`.
-- **A monkeypatch never reaches a worker process.** Jobs run in `spawn` workers, which import every module afresh. To change what a job does, patch `panther_api.jobs.runner.run_job` with a module-level function from `tests/job_helpers.py`. The pool pickles it by reference, and the workers find it because they inherit the test process's `sys.path`. Anything else a worker needs goes in an environment variable set before the first job, since workers start when the first job is submitted. `score_with_a_fake_engine` in `tests/job_helpers.py` runs the real `run_job` with the engine's cSNP and hmmscore `score()` replaced in the worker, so a `csnp` or `hmmscore` job succeeds without BLAST+, HMMER or data, and an `hmmscore` hit's alignment names the options its search was given.
+- **A monkeypatch never reaches a worker process.** Jobs run in `spawn` workers, which import every module afresh. To change what a job does, patch `panther_api.jobs.runner.run_job` with a module-level function from `tests/job_helpers.py`. The pool pickles it by reference, and the workers find it because they inherit the test process's `sys.path`. Anything else a worker needs goes in an environment variable set before the first job, since workers start when the first job is submitted. `score_with_a_fake_engine` in `tests/job_helpers.py` runs the real `run_job` with the engine's cSNP, hmmscore and treegrafter `score()` replaced in the worker, so a `csnp`, `hmmscore` or `treegrafter` job succeeds without BLAST+, HMMER, EPA-ng or data; an `hmmscore` hit's alignment, and a graft's score, name the options it was given.
 - **An exception a job raises must pickle.** It crosses back from the `spawn` worker, so the pool pickles it there and rebuilds it in the API's process, by calling its class with its `args`. Make it a plain `Exception` subclass raised with one argument, its message, as the engine's `TimeLimitError` is. An exception whose `__init__` takes other arguments can't be rebuilt, and the API gets another error than the one the job raised (`wire-hmmscore`).
 
 Run one file, or one test by name:
@@ -522,10 +580,13 @@ uv run pytest -k "outside_the_prefix"
 
 `tests/test_hmmscore_scoring.py` runs real `hmmscore` jobs: the API, a `spawn` worker, the engine, HMMER 3.4 and the hmmscore data sample. It submits three of the engine's golden cases, the form's example (`apoe`), a sequence with no hit (`no-hit`) and one whose family and subfamily tie (`tie-pthr35774`, [divergence 13](../parity/divergences.md)), and checks each job's result against the golden. It reads each case's sequence and expected result through the engine's `panther_engine.hmmscore.parity` (`read_cases`, `Case.sequence`, `expected_result`), from `engine/tests/golden/hmmscore/parity/`, which gives the sample's arm64 results on arm64. It also calls `run_hmmscore` with a time limit of a millisecond, beside one with time enough, and checks the engine's `TimeLimitError`. The four take a few seconds.
 
+`tests/test_treegrafter_scoring.py` runs real `treegrafter` jobs: the API, a `spawn` worker, the engine, `hmmsearch`, EPA-ng and the engine's committed fixture, which a pytest fixture installs in a temporary folder through `panther_engine.treegrafter.parity.data_folder`. It grafts three of the engine's golden cases, the form's example (`apoe`), a family that can't be placed (`pthr11034`) and a sequence with no hit (`random300`), turns each job's hit back into the engine's `TreegrafterHit`, and compares it with the golden through `differences()`, which leaves out the graft point, since EBI's row has none; `apoe`'s, `PTN002498710`, is checked on its own. It also calls `run_treegrafter` with a time limit of a millisecond. It's marked `tools("hmmsearch", "epa-ng")` only: it needs no data folder.
+
 Their tests are marked as the engine's are, `tools("blastp")`, `tools("hmmscan", "hmmsearch")`, `data("csnp")`, `data("refmap")` and `data("hmmscore")` (`tests/markers.py`):
 
-- **Where `blastp` or the data is missing,** they're skipped with the reason, as natively on Windows and in CI's `api` job. CI's `api-image` job runs the `refmap` data tests and the `hmmscore` real jobs in the image on both architectures. On amd64, it also runs the real `csnp` jobs with the image's tools and data, with both set, so a change that breaks the example or a sample protein fails CI. It runs the command below, so it tests the checkout's `api/` and `engine/`, not the packages the image ships.
+- **Where `blastp` or the data is missing,** they're skipped with the reason, as natively on Windows and in CI's `api` job. CI's `api-image` job runs the `refmap` data tests and the `hmmscore` and `treegrafter` real jobs in the image on both architectures. On amd64, it also runs the real `csnp` jobs with the image's tools and data, with both set, so a change that breaks the example or a sample protein fails CI. It runs the command below, so it tests the checkout's `api/` and `engine/`, not the packages the image ships.
 - **With `PANTHER_REQUIRE_TOOLS=1` and `PANTHER_REQUIRE_DATA=1`,** missing tools or data fail them.
+- **EPA-ng counts only at the image's version,** 0.3.8 (`markers.EPA_NG_VERSION`, checked against the engine's lock), as HMMER does.
 - **`hmmscan` and `hmmsearch` count only at the image's version,** HMMER 3.4, as in the engine's tests: with another HMMER on `PATH`, such as 3.1b2, which can't read the sample's presses, the hmmscore tests are skipped, naming the version found, or fail where tools are required.
 - **The data folder is `PANTHER_DATA_DIR`,** or `.data/` at the repository root.
 

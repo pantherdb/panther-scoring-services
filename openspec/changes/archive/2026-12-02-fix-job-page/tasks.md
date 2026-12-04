@@ -85,7 +85,7 @@
 
 ### Next action
 
-The review fixes for #93 are done (2026-12-01). Next: the reviewer checks them, then `/opsx:archive` once #93 merges.
+None: #93 merged on 2026-12-02, and the change is archived.
 
 ### Blockers
 

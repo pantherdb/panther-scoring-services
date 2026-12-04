@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **API types from the schema with `openapi-typescript`, generated in CI; MSW for mocks; RTK Query for every call:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md), Decision and Rules That Come With It (rule 3).
-- **The committed `api/openapi.json` is the contract,** so the frontend generates its types without running the API: [docs/design/api-stack.md](../../../docs/design/api-stack.md), the OpenAPI contract row.
-- **Versions in every response,** so a result can be traced to what produced it: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), API recommendation 3.
-- **The `Versions` shape** (`api`, `engine`, `tools: [{name, version: string | null}]`, in the engine's order): [connect-api-to-engine/design.md](../connect-api-to-engine/design.md), "The response shape".
-- **How the frontend is organised:** [frontend/CLAUDE.md](../../../frontend/CLAUDE.md): features inject endpoints with `api.injectEndpoints`, tests mock at the API boundary, e2e specs are tagged by mode.
+- **API types from the schema with `openapi-typescript`, generated in CI; MSW for mocks; RTK Query for every call:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md), Decision and Rules That Come With It (rule 3).
+- **The committed `api/openapi.json` is the contract,** so the frontend generates its types without running the API: [docs/design/api-stack.md](../../../../docs/design/api-stack.md), the OpenAPI contract row.
+- **Versions in every response,** so a result can be traced to what produced it: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), API recommendation 3.
+- **The `Versions` shape** (`api`, `engine`, `tools: [{name, version: string | null}]`, in the engine's order): [connect-api-to-engine/design.md](../2026-10-29-connect-api-to-engine/design.md), "The response shape".
+- **How the frontend is organised:** [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md): features inject endpoints with `api.injectEndpoints`, tests mock at the API boundary, e2e specs are tagged by mode.
 
 What exists now:
 

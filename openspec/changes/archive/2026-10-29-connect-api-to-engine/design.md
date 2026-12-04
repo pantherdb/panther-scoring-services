@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **How the engine joins the API:** an editable path dependency, resolved into `api/uv.lock`, with drift from `engine/uv.lock` as an accepted risk: [docs/design/api-stack.md](../../../docs/design/api-stack.md), Project Layout.
-- **The engine is a library the API imports,** and engine code never runs on the event loop: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), API recommendation 1 and Engine condition 1.
+- **How the engine joins the API:** an editable path dependency, resolved into `api/uv.lock`, with drift from `engine/uv.lock` as an accepted risk: [docs/design/api-stack.md](../../../../docs/design/api-stack.md), Project Layout.
+- **The engine is a library the API imports,** and engine code never runs on the event loop: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), API recommendation 1 and Engine condition 1.
 - **Versions in every response** (API recommendation 3), and **one image for the API plus the engine** with the pinned tools (Shared Concerns, Containers): tech-stack.md.
-- **The root `Dockerfile`'s stages and pins, and the compose conventions:** [openspec/changes/archive/2026-10-29-scaffold-engine/design.md](../archive/2026-10-29-scaffold-engine/design.md). Its `tools` stage was built so this change could add an `api` stage on top.
-- **The app factory, the `/api/v1` router and problem details:** [openspec/changes/archive/2026-10-28-scaffold-api/design.md](../archive/2026-10-28-scaffold-api/design.md).
+- **The root `Dockerfile`'s stages and pins, and the compose conventions:** [openspec/changes/archive/2026-10-29-scaffold-engine/design.md](../../archive/2026-10-29-scaffold-engine/design.md). Its `tools` stage was built so this change could add an `api` stage on top.
+- **The app factory, the `/api/v1` router and problem details:** [openspec/changes/archive/2026-10-28-scaffold-api/design.md](../../archive/2026-10-28-scaffold-api/design.md).
 
 What exists now:
 

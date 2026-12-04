@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **Jobs, the request union tagged by `service`, the job union, `work.py` as what the workers run, and adding a service by adding a request member, a result and a `run_job` case:** [openspec/specs/scoring-jobs/spec.md](../../specs/scoring-jobs/spec.md) and the archived [add-scoring-jobs design](../archive/2026-10-29-add-scoring-jobs/design.md).
-- **Problem details, `422`s that never echo a value, and the committed schema:** [openspec/specs/api-service/spec.md](../../specs/api-service/spec.md) and [docs/design/api-stack.md](../../../docs/design/api-stack.md).
-- **Pydantic replaces the CGIs' hand-written form parsing, and the website moves to the JSON API with no compatibility endpoints:** [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), API section and API recommendation 2. So the website's `+`-joined substitutions (`CGI-2`, `CGI-3`) never reach this API.
-- **`species` never goes near a shell (`CGI-5`),** and each service keeps its toolchain: [CLAUDE.md](../../../CLAUDE.md), Working Rules, and tech-stack.md, Engine condition 6.
-- **The engine's input errors:** [add-job-input-errors](../add-job-input-errors/design.md). Its task group 2, handling `InputError` in the runner, waits for the engine and isn't done here.
+- **Jobs, the request union tagged by `service`, the job union, `work.py` as what the workers run, and adding a service by adding a request member, a result and a `run_job` case:** [openspec/specs/scoring-jobs/spec.md](../../../specs/scoring-jobs/spec.md) and the archived [add-scoring-jobs design](../../archive/2026-10-29-add-scoring-jobs/design.md).
+- **Problem details, `422`s that never echo a value, and the committed schema:** [openspec/specs/api-service/spec.md](../../../specs/api-service/spec.md) and [docs/design/api-stack.md](../../../../docs/design/api-stack.md).
+- **Pydantic replaces the CGIs' hand-written form parsing, and the website moves to the JSON API with no compatibility endpoints:** [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), API section and API recommendation 2. So the website's `+`-joined substitutions (`CGI-2`, `CGI-3`) never reach this API.
+- **`species` never goes near a shell (`CGI-5`),** and each service keeps its toolchain: [CLAUDE.md](../../../../CLAUDE.md), Working Rules, and tech-stack.md, Engine condition 6.
+- **The engine's input errors:** [add-job-input-errors](../2026-10-30-add-job-input-errors/design.md). Its task group 2, handling `InputError` in the runner, waits for the engine and isn't done here.
 
 Decided with the engine developer on 2026-10-29, and not reopened here:
 

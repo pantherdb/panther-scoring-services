@@ -4,7 +4,7 @@
 
 ## Why
 
-The API is about to run on the team's server ([hosting.md](../../../docs/design/hosting.md), #34), where "the API's logs" are how anyone sees what it's doing. Today the API never sets up logging:
+The API is about to run on the team's server ([hosting.md](../../../../docs/design/hosting.md), #34), where "the API's logs" are how anyone sees what it's doing. Today the API never sets up logging:
 
 - Its `INFO` lines are lost: Uvicorn configures only its own loggers, so `panther_api`'s messages fall to Python's last-resort handler, which prints `WARNING` and above. A job that fails on its input (`jobs/runner.py`) is never seen.
 - Nothing records a job being submitted, how long it waited, or how long it ran. There's no way to tell who is using a service, or whether jobs are slow.

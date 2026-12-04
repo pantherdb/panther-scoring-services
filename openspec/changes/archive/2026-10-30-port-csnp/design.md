@@ -4,18 +4,18 @@
 
 See proposal.md for why. This change follows these decisions and doesn't revisit them:
 
-- [tech-stack.md](../../../docs/design/tech-stack.md):
+- [tech-stack.md](../../../../docs/design/tech-stack.md):
   - **Engine conditions:** 1 (a library with a CLI); 2 (`core/` first, one submodule per service); 3 (parity tests before porting, with a reference image as the test oracle); 4 (tools as binaries, through `subprocess`); 6 (never replicate `CGI-5` or `CGI-6`; fix plumbing freely); 7 (the code's thresholds and pDel bounds for M1).
   - **Pinning Tool Versions:** BLAST+ 2.17.0, and its 3-decimal `pident`.
   - **Shared Concerns:** the cSNP data under `csnp/9/`, the sample on developer machines and in CI, the full comparison on staging.
-- [api-stack.md](../../../docs/design/api-stack.md): the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
-- **The interface,** agreed with the API developer on #19 ([`add-csnp-job` design](../archive/2026-10-29-add-csnp-job/design.md)):
+- [api-stack.md](../../../../docs/design/api-stack.md): the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
+- **The interface,** agreed with the API developer on #19 ([`add-csnp-job` design](../../archive/2026-10-29-add-csnp-job/design.md)):
   - `score(CsnpInput) -> CsnpResult`, frozen dataclasses, one protein per call;
   - the input already normalised by the API;
   - `pdel` a two-decimal string;
   - "No PANTHER family" and "Invalid substitution" are result rows.
-- **`InputError`'s contract:** [`add-job-input-errors` design](../add-job-input-errors/design.md). Its task group 1 lands here.
-- **What the Perl reads, and where the strict readers agree with it:** [csnp-library-survey.md](../../../docs/parity/csnp-library-survey.md). They agree everywhere except the start column (`SCORE-2`) and 14 files in 7 broken families.
+- **`InputError`'s contract:** [`add-job-input-errors` design](../2026-10-30-add-job-input-errors/design.md). Its task group 1 lands here.
+- **What the Perl reads, and where the strict readers agree with it:** [csnp-library-survey.md](../../../../docs/parity/csnp-library-survey.md). They agree everywhere except the start column (`SCORE-2`) and 14 files in 7 broken families.
 
 What the engine has, from `add-csnp-survey-and-sample`:
 

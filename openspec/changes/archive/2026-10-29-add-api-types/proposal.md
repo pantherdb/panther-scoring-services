@@ -4,7 +4,7 @@
 
 ## Why
 
-The API now publishes a real contract (`api/openapi.json`, with `GET /api/v1/versions` from `connect-api-to-engine`), but the frontend has no generated types and makes no API call. [frontend-stack.md](../../../docs/design/frontend-stack.md) says the types come from the schema, and that CI generates them so an API change can't silently break the frontend. Doing it now, with one small read-only endpoint, settles the generation, the check and the first RTK Query endpoint before the jobs endpoints arrive.
+The API now publishes a real contract (`api/openapi.json`, with `GET /api/v1/versions` from `connect-api-to-engine`), but the frontend has no generated types and makes no API call. [frontend-stack.md](../../../../docs/design/frontend-stack.md) says the types come from the schema, and that CI generates them so an API change can't silently break the frontend. Doing it now, with one small read-only endpoint, settles the generation, the check and the first RTK Query endpoint before the jobs endpoints arrive.
 
 ## What Changes
 

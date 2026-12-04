@@ -8,6 +8,7 @@ route sends it as it is, gzipped or not, and what it does without it."""
 import gzip
 import json
 import logging
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -58,6 +59,10 @@ class ReplacedOnOpen:
         return stream
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="Windows refuses to rename over an open file, so this case can't happen there",
+)
 def test_a_file_replaced_after_opening_is_sent_as_it_was(
     data_client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -4,22 +4,22 @@
 
 **The design decisions this change relies on:**
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md):**
+- **[tech-stack.md](../../../../docs/design/tech-stack.md):**
   - the engine's layout, with `core/` first, and "`core`'s HMMER runner";
   - parity tests before porting, with the reference container as a test oracle;
   - pinned tools, and HMMER 3.4 giving production's numbers on amd64;
   - `pantherScoring` being private, so the reference image builds from a developer's checkout.
-- **[add-hmmscore-job](../add-hmmscore-job/design.md):**
+- **[add-hmmscore-job](../2026-11-16-add-hmmscore-job/design.md):**
   - the result, decision 2: `hit` or `null`, with five strings, and the alignment unescaped;
   - the engine interface, decision 4, approved by the engine developer on #70;
   - the settings, decision 5: 10,000 residues, 720 s, one running at once, `--cpu 0`.
-- **[add-hmmscore-survey-and-sample](../add-hmmscore-survey-and-sample/design.md):**
+- **[add-hmmscore-survey-and-sample](../2026-11-16-add-hmmscore-survey-and-sample/design.md):**
   - the library's layout and fetch;
   - the data sample, `hmmscore-sample-1`: 14 whole families, cut from `binHmm.h3m` and pressed by HMMER 3.4;
   - the full library keeping its shipped pressed files.
 - **The legacy pipeline:**
-  - [hmmscore-legacy-behaviour.md](../../../docs/parity/hmmscore-legacy-behaviour.md), with its quirk IDs and proposed golden inputs;
-  - the survey's [What It Means for port-hmmscore](../../../docs/parity/hmmscore-library-survey.md#what-it-means-for-port-hmmscore).
+  - [hmmscore-legacy-behaviour.md](../../../../docs/parity/hmmscore-legacy-behaviour.md), with its quirk IDs and proposed golden inputs;
+  - the survey's [What It Means for port-hmmscore](../../../../docs/parity/hmmscore-library-survey.md#what-it-means-for-port-hmmscore).
 
 **What exists:**
 

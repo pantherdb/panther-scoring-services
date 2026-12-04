@@ -6,8 +6,8 @@ See proposal.md, Why. The requirements are in this change's `api-service` and `s
 
 This change relies on these decisions, and doesn't change them:
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md),** API recommendation 1: jobs run in a pool of `spawn` worker processes, and their state lives on the event loop.
-- **[hosting.md](../../../docs/design/hosting.md),** What the Server Provides: the image runs with Docker, and the API's logs are one of the ways to see that it's up.
+- **[tech-stack.md](../../../../docs/design/tech-stack.md),** API recommendation 1: jobs run in a pool of `spawn` worker processes, and their state lives on the event loop.
+- **[hosting.md](../../../../docs/design/hosting.md),** What the Server Provides: the image runs with Docker, and the API's logs are one of the ways to see that it's up.
 
 What the code does today (fastapi 0.162.0, fastapi-cli 0.0.32, uvicorn 0.54.0):
 

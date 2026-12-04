@@ -4,7 +4,7 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md) (Accepted) and `frontend/CLAUDE.md`, in particular "No build details on screen", "Colour Mantine through the theme" and "Every colour is defined once, in `@theme`".
+- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md) (Accepted) and `frontend/CLAUDE.md`, in particular "No build details on screen", "Colour Mantine through the theme" and "Every colour is defined once, in `@theme`".
 - **The findings:** FE-1 and FE-2 in `docs/code-review/2026-10-30-whole-repo-review-64174c9.md`.
 
 The behaviour is in [specs/scoring-ui/spec.md](specs/scoring-ui/spec.md).

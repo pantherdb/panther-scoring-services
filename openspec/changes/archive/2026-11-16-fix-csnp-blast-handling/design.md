@@ -2,15 +2,15 @@
 
 ## Context
 
-See proposal.md, Why. The findings, with how each was reproduced, are in [the review at `64174c9`](../../../docs/code-review/2026-10-30-whole-repo-review-64174c9.md): ENG-1, CSNP-1 and CSNP-3 to CSNP-6.
+See proposal.md, Why. The findings, with how each was reproduced, are in [the review at `64174c9`](../../../../docs/code-review/2026-10-30-whole-repo-review-64174c9.md): ENG-1, CSNP-1 and CSNP-3 to CSNP-6.
 
 This change relies on these decisions, and doesn't change them:
 
-- **[tech-stack.md](../../../docs/design/tech-stack.md):**
+- **[tech-stack.md](../../../../docs/design/tech-stack.md):**
   - Shared Concerns, Data: the full library stays off developer machines and CI, which use the sample;
   - Environments: every deploy checks the data against a pinned checksum manifest;
   - Pinning Tool Versions: BLAST+ 2.17.0, and `pident`'s three decimals.
-- **[hosting.md](../../../docs/design/hosting.md):** the server mounts the full cSNP data read-only and names it with `PANTHER_DATA_DIR`, and each running job uses one worker process.
+- **[hosting.md](../../../../docs/design/hosting.md):** the server mounts the full cSNP data read-only and names it with `PANTHER_DATA_DIR`, and each running job uses one worker process.
 
 What the code does today:
 

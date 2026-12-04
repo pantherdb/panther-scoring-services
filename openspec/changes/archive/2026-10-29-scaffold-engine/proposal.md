@@ -4,9 +4,9 @@
 
 ## Why
 
-`engine/` is empty. Every service port, starting with cSNP's library survey and parity harness, needs a Python package to land in, with tooling, tests and CI already wired. It also needs the external tools it calls, at the versions [tech-stack.md](../../../docs/design/tech-stack.md) pins. The stack decided on 2026-10-29 is that the container image pins those tools, and that every developer runs them there, on macOS, Linux and Windows alike. That image doesn't exist yet.
+`engine/` is empty. Every service port, starting with cSNP's library survey and parity harness, needs a Python package to land in, with tooling, tests and CI already wired. It also needs the external tools it calls, at the versions [tech-stack.md](../../../../docs/design/tech-stack.md) pins. The stack decided on 2026-10-29 is that the container image pins those tools, and that every developer runs them there, on macOS, Linux and Windows alike. That image doesn't exist yet.
 
-The engine reuses the tooling in [api-stack.md](../../../docs/design/api-stack.md) (uv, Python 3.13, Ruff, basedpyright, pytest). That doc is Accepted, so no separate engine-stack doc comes first. The engine developer signs off in this change's review, and records the acceptance in `api-stack.md`'s Review table, where the engine developer's row is Pending.
+The engine reuses the tooling in [api-stack.md](../../../../docs/design/api-stack.md) (uv, Python 3.13, Ruff, basedpyright, pytest). That doc is Accepted, so no separate engine-stack doc comes first. The engine developer signs off in this change's review, and records the acceptance in `api-stack.md`'s Review table, where the engine developer's row is Pending.
 
 ## What Changes
 

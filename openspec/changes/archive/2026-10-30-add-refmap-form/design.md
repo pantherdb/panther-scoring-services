@@ -4,10 +4,10 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md) (Accepted) and [frontend/CLAUDE.md](../../../frontend/CLAUDE.md): Mantine for controls, Tailwind for the rest, RTK Query for every call, types from the schema, `wire.ts` as the one module that knows the API's shapes, no new dependency without a proposal.
-- **The `refmap` contract:** [add-refmap-job](../add-refmap-job/design.md), decisions 2 (the request and result) and 4 (the input rules, with the legacy evidence for each), and its `501` until the engine maps IDs. Its `scoring-input` delta is the rule list the form mirrors.
-- **The legacy service:** [docs/parity/refmap-legacy-behaviour.md](../../../docs/parity/refmap-legacy-behaviour.md). Its quirk IDs (`REFMAP-1`, …) are used here.
-- **The pattern this change repeats:** the archived [add-csnp-form](../archive/2026-10-29-add-csnp-form/design.md): the draft reducer, client checks that mirror the API, `422`s on their fields with a list item named from the form's own copy, a fixed-text `501`, `isUnreachable`, and the job page's per-service result. Its `501` branch was removed by #26 (`3e18128`); this change has one for `refmap` until the wiring change removes it.
+- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md) (Accepted) and [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md): Mantine for controls, Tailwind for the rest, RTK Query for every call, types from the schema, `wire.ts` as the one module that knows the API's shapes, no new dependency without a proposal.
+- **The `refmap` contract:** [add-refmap-job](../2026-10-30-add-refmap-job/design.md), decisions 2 (the request and result) and 4 (the input rules, with the legacy evidence for each), and its `501` until the engine maps IDs. Its `scoring-input` delta is the rule list the form mirrors.
+- **The legacy service:** [docs/parity/refmap-legacy-behaviour.md](../../../../docs/parity/refmap-legacy-behaviour.md). Its quirk IDs (`REFMAP-1`, …) are used here.
+- **The pattern this change repeats:** the archived [add-csnp-form](../../archive/2026-10-29-add-csnp-form/design.md): the draft reducer, client checks that mirror the API, `422`s on their fields with a list item named from the form's own copy, a fixed-text `501`, `isUnreachable`, and the job page's per-service result. Its `501` branch was removed by #26 (`3e18128`); this change has one for `refmap` until the wiring change removes it.
 
 The behaviour is in [specs/scoring-ui/spec.md](specs/scoring-ui/spec.md).
 

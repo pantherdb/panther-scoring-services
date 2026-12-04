@@ -4,7 +4,7 @@
 
 ## Why
 
-The cSNP port can't start until we know what the PAML library really contains, and until developers and CI have data to test against. [tech-stack.md](../../../docs/design/tech-stack.md) (Shared Concerns, Data) settles both. First, survey the whole library once with the new parser. Then pick a sample, one family per file variant, for developers and CI. The full library is 19.2 GB unpacked, too big for a laptop or a CI runner.
+The cSNP port can't start until we know what the PAML library really contains, and until developers and CI have data to test against. [tech-stack.md](../../../../docs/design/tech-stack.md) (Shared Concerns, Data) settles both. First, survey the whole library once with the new parser. Then pick a sample, one family per file variant, for developers and CI. The full library is 19.2 GB unpacked, too big for a laptop or a CI runner.
 
 `scaffold-engine` named this as the next engine change. On 2026-10-29, cSNP became the first of the four services, ahead of `refmap`, `hmmscore` and `treegrafter`, so its data work comes first. The same day, the engine developer chose a GitHub release asset to store the sample, a decision tech-stack.md left to them.
 

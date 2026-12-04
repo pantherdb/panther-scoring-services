@@ -4,11 +4,11 @@
 
 See proposal.md, Why. This change relies on these decisions and doesn't repeat them:
 
-- **The engine is a library the API imports,** with no HTTP between them: [tech-stack.md](../../../docs/design/tech-stack.md), "Engine (`engine/`)" and "API (`api/`)".
-- **The species names,** their source and their order: [add-csnp-species-names' design](../add-csnp-species-names/design.md). `SPECIES_NAMES` is a read-only `Mapping[str, str]` in code order, and `SPECIES_CODES = frozenset(SPECIES_NAMES)`.
-- **The species check in the request model:** [wire-csnp-scoring's design](../wire-csnp-scoring/design.md), decision 3.
-- **The frontend stack and its conventions:** [frontend-stack.md](../../../docs/design/frontend-stack.md) (rule 4 asks for the species selector) and `frontend/CLAUDE.md`.
-- **Errors as problem details:** [api-stack.md](../../../docs/design/api-stack.md).
+- **The engine is a library the API imports,** with no HTTP between them: [tech-stack.md](../../../../docs/design/tech-stack.md), "Engine (`engine/`)" and "API (`api/`)".
+- **The species names,** their source and their order: [add-csnp-species-names' design](../2026-10-30-add-csnp-species-names/design.md). `SPECIES_NAMES` is a read-only `Mapping[str, str]` in code order, and `SPECIES_CODES = frozenset(SPECIES_NAMES)`.
+- **The species check in the request model:** [wire-csnp-scoring's design](../2026-10-30-wire-csnp-scoring/design.md), decision 3.
+- **The frontend stack and its conventions:** [frontend-stack.md](../../../../docs/design/frontend-stack.md) (rule 4 asks for the species selector) and `frontend/CLAUDE.md`.
+- **Errors as problem details:** [api-stack.md](../../../../docs/design/api-stack.md).
 
 What exists now:
 

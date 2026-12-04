@@ -6,7 +6,7 @@
 
 ## Why
 
-`hmmscore` is the third service to port. Issue #42 asks for its contract before the port, as cSNP (#19) and refmap (#30) had theirs, so the frontend builds against the real request, result and `422`s, and the engine developer ports `scoreAlignXml.cgi` against a fixed interface. The [library survey](../../../docs/parity/hmmscore-library-survey.md) showed a long query needs far more time and memory than a typical protein, and #68 asks for limits on both before hmmscore is served. They're settings of the contract, so they come here.
+`hmmscore` is the third service to port. Issue #42 asks for its contract before the port, as cSNP (#19) and refmap (#30) had theirs, so the frontend builds against the real request, result and `422`s, and the engine developer ports `scoreAlignXml.cgi` against a fixed interface. The [library survey](../../../../docs/parity/hmmscore-library-survey.md) showed a long query needs far more time and memory than a typical protein, and #68 asks for limits on both before hmmscore is served. They're settings of the contract, so they come here.
 
 ## What Changes
 

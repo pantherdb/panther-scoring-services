@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **Jobs, a pool of processes started with `spawn`, sized by memory as well as CPU, and a later move to a Redis-backed queue without changing the contract:** [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), API recommendation 1. So is **"Engine code never runs on the event loop"**.
-- **pydantic-settings, added with the first setting; no other new dependency without a proposal; strict types with named ignores; the `S` rules:** [docs/design/api-stack.md](../../../docs/design/api-stack.md).
-- **The app factory, the `/api/v1` router and problem details:** [openspec/changes/archive/2026-10-28-scaffold-api/design.md](../archive/2026-10-28-scaffold-api/design.md).
-- **The `Versions` model, read once in the lifespan, and the autouse fake for the engine's tool report:** [openspec/changes/connect-api-to-engine/design.md](../connect-api-to-engine/design.md).
-- **How the frontend consumes jobs:** it polls `GET /jobs/{id}` with RTK Query's `pollingInterval`, stops when the job finishes or fails, and shows results at `/jobs/:id` ([frontend/CLAUDE.md](../../../frontend/CLAUDE.md), State and Data and cSNP-Specific Rules).
+- **Jobs, a pool of processes started with `spawn`, sized by memory as well as CPU, and a later move to a Redis-backed queue without changing the contract:** [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), API recommendation 1. So is **"Engine code never runs on the event loop"**.
+- **pydantic-settings, added with the first setting; no other new dependency without a proposal; strict types with named ignores; the `S` rules:** [docs/design/api-stack.md](../../../../docs/design/api-stack.md).
+- **The app factory, the `/api/v1` router and problem details:** [openspec/changes/archive/2026-10-28-scaffold-api/design.md](../../archive/2026-10-28-scaffold-api/design.md).
+- **The `Versions` model, read once in the lifespan, and the autouse fake for the engine's tool report:** [openspec/changes/connect-api-to-engine/design.md](../2026-10-29-connect-api-to-engine/design.md).
+- **How the frontend consumes jobs:** it polls `GET /jobs/{id}` with RTK Query's `pollingInterval`, stops when the job finishes or fails, and shows results at `/jobs/:id` ([frontend/CLAUDE.md](../../../../frontend/CLAUDE.md), State and Data and cSNP-Specific Rules).
 
 Decided before this change was written (2026-10-29), and not reopened here: the two endpoints and their status codes, one endpoint with a request union tagged by `service`, the job's fields, random UUID4 ids, the built-in `tools` job, a `ProcessPoolExecutor` with an explicit `spawn` context created in the lifespan, in-memory storage with a 24-hour default expiry, pydantic-settings with prefixed environment variables, and test-first apply.
 

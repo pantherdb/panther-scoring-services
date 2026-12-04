@@ -17,7 +17,7 @@
 ## 3. The Workflow
 
 - [x] 3.1 Add `.github/workflows/pages.yml`: the `configured`, `build` and `deploy` jobs, the variables, the mock check, and the Pages actions pinned by commit SHA (decision 9). Verify the SHAs with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and run `actionlint` on it if it's available
-- [ ] 3.2 After merging: a repository admin turns on Pages, the variables are set, and the workflow deploys a site that calls the API (runbook-pages.md). Needs #34's server
+- [x] 3.2 Dropped on 2026-12-04, not done: the frontend is served from our server beside the API, at one address (`docs/deployment/runbook-server.md`), so the site isn't deployed to Pages. The workflow, the base path, `404.html` and the CORS setting stay in the code, unused. `PANTHER_API_URL` stays unset, so the workflow deploys nothing
 
 ## 4. Docs
 
@@ -31,11 +31,11 @@
 
 ### Next action
 
-Review: open the pull request against `main` with this change's artifacts and code, for the frontend and API owners' approval. After merging, task 3.2, once #34's server has a hostname.
+None: archived on 2026-12-04, with task 3.2 dropped, since the frontend is served from our server beside the API, at one address.
 
 ### Blockers
 
-- Task 3.2 needs the API's public URL (#34) and a repository admin to turn on Pages.
+None.
 
 ### Failed approaches
 

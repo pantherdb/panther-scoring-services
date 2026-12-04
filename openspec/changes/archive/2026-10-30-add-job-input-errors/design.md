@@ -4,9 +4,9 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The engine is a library the API imports,** never the other way round: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), Engine condition 1.
-- **How jobs run and fail:** a `spawn` process pool, with job state changed only on the event loop, and an unexpected error giving a generic `500` problem: [openspec/specs/scoring-jobs/spec.md](../../specs/scoring-jobs/spec.md) and the archived [add-scoring-jobs design](../archive/2026-10-29-add-scoring-jobs/design.md).
-- **Errors as problem details, with `type` `about:blank`** until the frontend needs to tell errors apart by more than status: [docs/design/api-stack.md](../../../docs/design/api-stack.md).
+- **The engine is a library the API imports,** never the other way round: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), Engine condition 1.
+- **How jobs run and fail:** a `spawn` process pool, with job state changed only on the event loop, and an unexpected error giving a generic `500` problem: [openspec/specs/scoring-jobs/spec.md](../../../specs/scoring-jobs/spec.md) and the archived [add-scoring-jobs design](../../archive/2026-10-29-add-scoring-jobs/design.md).
+- **Errors as problem details, with `type` `about:blank`** until the frontend needs to tell errors apart by more than status: [docs/design/api-stack.md](../../../../docs/design/api-stack.md).
 
 What exists now:
 

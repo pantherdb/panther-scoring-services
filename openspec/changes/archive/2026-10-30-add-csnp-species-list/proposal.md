@@ -4,7 +4,7 @@
 
 ## Why
 
-The cSNP form asks the user to type a species code such as `HUMAN`, and only the API can say whether a code is one cSNP scores. The old site offered its 85 organisms by name, and [frontend-stack.md](../../../docs/design/frontend-stack.md#rules-that-come-with-it), rule 4, asks the UI to match its species selector. The engine now publishes each code's name (`add-csnp-species-names`, #27), so the API can serve the list and the form can offer it.
+The cSNP form asks the user to type a species code such as `HUMAN`, and only the API can say whether a code is one cSNP scores. The old site offered its 85 organisms by name, and [frontend-stack.md](../../../../docs/design/frontend-stack.md#rules-that-come-with-it), rule 4, asks the UI to match its species selector. The engine now publishes each code's name (`add-csnp-species-names`, #27), so the API can serve the list and the form can offer it.
 
 ## What Changes
 

@@ -112,7 +112,7 @@ Groups 1, 3 and 4.3 to 4.5 are done in #94's branch, with 2.1. The tests of 1.2 
 
 ### Blockers
 
-- Rows 16 and 17 were approved on #94 on 2026-12-04: row 16 by the product owner, row 17 by the engine developer. Their approver columns in `divergences.md` still need filling in. Row 15 is approved (#97).
+- None. Rows 16 and 17 were approved on #94 on 2026-12-04, row 16 by the product owner and row 17 by the engine developer, and `divergences.md` names them. Row 15 is approved (#97).
 
 ### Failed approaches
 

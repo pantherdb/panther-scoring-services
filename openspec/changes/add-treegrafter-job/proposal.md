@@ -21,9 +21,9 @@ The engine already exists, so this one change does what took hmmscore three: the
 - **The input rules:**
   - The sequence is normalised as cSNP's and hmmscore's are.
   - It may hold letters, `.`, `_` and `*`, and at least one letter. `~` and `-` get a `422` that says which characters a sequence may hold (row 15).
-  - At most 10,000 residues by default, set by `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` and never more, as hmmscore's limit is (proposed row 16). Anushya asked for this on #90, so the website's one limit covers all three sequence services.
+  - At most 10,000 residues by default, set by `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` and never more, as hmmscore's limit is (row 16). Anushya asked for this on #90, so the website's one limit covers all three sequence services.
 - **The limits:**
-  - **A time limit that grows with the sequence's length,** by hmmscore's formula. Treegrafter has its own two settings, 300 s for the shortest sequence and 720 s at 10,000 residues (proposed row 17). A job past its limit fails with a `503` that says the server may be busy.
+  - **A time limit that grows with the sequence's length,** by hmmscore's formula. Treegrafter has its own two settings, 300 s for the shortest sequence and 720 s at 10,000 residues (row 17). A job past its limit fails with a `503` that says the server may be busy.
   - **Caps on running jobs:** `PANTHER_API_TREEGRAFTER_MAX_RUNNING`, 1 by default, as hmmscore has its own; and a cap shared by `hmmscore` and `treegrafter` jobs, `PANTHER_API_HMM_LIBRARY_MAX_RUNNING`, 1 by default. Each reads a PANTHER HMM library of 3.4 GB or more, and EPA-ng peaked at 2.3 GB in the spike, so by default one of them runs at a time, and a worker stays free for the other services (mugitty on #94, 2026-12-02).
 - **Startup and versions:** the API checks the treegrafter data at startup, as it does for the other three services, and logs an error if it's missing. The versions report lists `{"service": "treegrafter", "panther": "19"}`.
 - **The form at `/treegrafter`,** in place of the "coming soon" page. It has the same sequence box and checks as HMM scoring, the treegrafter rules, the same busy message, "Edit and resubmit", and human APOE as the example.
@@ -92,4 +92,4 @@ The job returns the engine's result unchanged, and the engine matches EBI's comm
 - **Where the links go:** GO IDs to AmiGO, the GO Consortium's browser (`amigo.geneontology.org/amigo/term/<id>`); protein classes to pantherdb.org's category page, as the legacy page linked them (`/panther/category.do?categoryAcc=<id>`). Whether pantherdb.org still serves that page for every current protein class needs team verification.
 - **The time limit's defaults:** measured on the server on 2026-12-03 (#94), five grafts took 39.6 s to 65.7 s, so 300 s and 720 s stand. A graft beside a large hmmscore job, and a sequence slow to search, aren't measured yet.
 - **Raising the shared cap:** 1 is the default, since a large hmmscore job and a graft together need more memory than the server has (#94). Whether it can ever be 2 is for a later measurement.
-- **Row approvals:** row 16 (product owner) and row 17 (engine developer). Row 15 is approved (#97).
+- **Row approvals:** all three are approved: row 15 on #97, and rows 16 (product owner) and 17 (engine developer) on #94, on 2026-12-04.

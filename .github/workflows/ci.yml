@@ -383,6 +383,17 @@ jobs:
           -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_CACHE_DIR=/tmp/uv-cache -e PYTHONDONTWRITEBYTECODE=1
           -w /src/api panther-api:ci
           sh -c 'uv sync --locked -q && uv run --no-sync pytest -p no:cacheprovider -v tests/test_hmmscore_scoring.py'
+      # Real treegrafter jobs with the image's hmmsearch and EPA-ng, against the engine's committed
+      # fixture, which the tests install in a temporary folder: no data step. Tools required, so a
+      # missing tool fails rather than skips.
+      - name: treegrafter real-job tests
+        timeout-minutes: 10
+        run: >-
+          docker run --rm -v "$PWD/api:/src/api:ro" -v "$PWD/engine:/src/engine:ro"
+          -e PANTHER_REQUIRE_TOOLS=1
+          -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_CACHE_DIR=/tmp/uv-cache -e PYTHONDONTWRITEBYTECODE=1
+          -w /src/api panther-api:ci
+          sh -c 'uv sync --locked -q && uv run --no-sync pytest -p no:cacheprovider -v tests/test_treegrafter_scoring.py'
       - name: Start the API
         run: >-
           docker run -d --name api -p 8000:8000 -v "$PWD/.data:/data:ro" -e PANTHER_DATA_DIR=/data

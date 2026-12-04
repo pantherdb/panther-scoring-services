@@ -11,6 +11,8 @@ type RefmapJob = components['schemas']['RefmapJob']
 type RefmapResult = components['schemas']['RefmapResult']
 type HmmscoreJob = components['schemas']['HmmscoreJob']
 type HmmscoreResult = components['schemas']['HmmscoreResult']
+type TreegrafterJob = components['schemas']['TreegrafterJob']
+type TreegrafterResult = components['schemas']['TreegrafterResult']
 type JobStatus = components['schemas']['JobStatus']
 type Problem = components['schemas']['Problem']
 
@@ -187,5 +189,39 @@ export function hmmscoreJob(id: string, status: JobStatus, createdAt = CREATED_A
     created_at: createdAt,
     service: 'hmmscore',
     result: status === 'succeeded' ? hmmscoreResult : null,
+  }
+}
+
+/**
+ * MOCK DATA, not a graft. The engine produced none of it: PTHR00000:SF1 is no PANTHER family,
+ * and AN1, PTN000000001, PC00000 and the GO terms are made-up IDs.
+ */
+export const treegrafterResult: TreegrafterResult = {
+  hit: {
+    panther_id: 'PTHR00000:SF1',
+    node_id: 'AN1',
+    graft_point: 'PTN000000001',
+    go_terms: ['GO:0000001', 'GO:0000002'],
+    protein_class: 'PC00000',
+    score: '172.6',
+    evalue: '5.7e-47',
+    domain_score: '172.4',
+    domain_evalue: '6.6e-47',
+    hmm_from: 1,
+    hmm_to: 300,
+    ali_from: 2,
+    ali_to: 301,
+    env_from: 1,
+    env_to: 305,
+  },
+  annotations: '2026-08-28',
+}
+
+/** A treegrafter job in the given status, with the mock graft once it has succeeded. */
+export function treegrafterJob(id: string, status: JobStatus): TreegrafterJob {
+  return {
+    ...jobFields(id, status, 'treegrafter'),
+    service: 'treegrafter',
+    result: status === 'succeeded' ? treegrafterResult : null,
   }
 }

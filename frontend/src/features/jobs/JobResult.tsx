@@ -4,6 +4,7 @@ import { CsnpScores } from './CsnpScores'
 import { HmmscoreHit } from './HmmscoreHit'
 import { RefmapMappings } from './RefmapMappings'
 import { ToolsResult } from './ToolsResult'
+import { TreegrafterHit } from './TreegrafterHit'
 import { useOrganismLabel } from './useOrganismLabel'
 
 type Props = {
@@ -33,5 +34,7 @@ export function JobResult({ job }: Props) {
       )
     case 'hmmscore':
       return job.result && <HmmscoreHit result={job.result} />
+    case 'treegrafter':
+      return job.result && <TreegrafterHit result={job.result} />
   }
 }

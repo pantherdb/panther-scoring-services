@@ -14,6 +14,7 @@ const NEXT: Record<JobService, { label: string; path: string }> = {
   csnp: { label: 'New cSNP search', path: service('csnp').path },
   refmap: { label: 'New ID mapping', path: service('refmap').path },
   hmmscore: { label: 'New HMM scoring search', path: service('hmmscore').path },
+  treegrafter: { label: 'New TreeGrafter search', path: service('treegrafter').path },
 }
 
 type Props = {

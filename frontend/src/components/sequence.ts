@@ -12,6 +12,11 @@ export const CSNP_MOST_RESIDUES = 50_000
  * owner on 2026-11-12. A server may set fewer, and its 422 names them on the field.
  */
 export const HMMSCORE_MOST_RESIDUES = 10_000
+/**
+ * treegrafter's residues, after normalising: the most the API's setting allows, as hmmscore's
+ * (divergence row 16). A server may set fewer, and its 422 names them on the field.
+ */
+export const TREEGRAFTER_MOST_RESIDUES = 10_000
 
 /** One service's rules for its sequence, after the normalising every service shares. */
 export type SequenceRules = {
@@ -51,6 +56,20 @@ export const HMMSCORE_SEQUENCE: SequenceRules = {
   characters: /^[A-Za-z._~*]+$/,
   notResidues:
     'The sequence must be one-letter residue codes, the letters A to Z, and may also hold . _ ~ and *. Remove any -, digit, other punctuation or other character.',
+  noResidues: 'The sequence has no residues. Enter a protein sequence: plain residues, or FASTA.',
+  needsALetter: true,
+  finalStopIsNoResidue: true,
+}
+
+/**
+ * treegrafter's rules: hmmscore's, without `~`, since EBI's grafting takes only `[A-Z._*]`
+ * (add-treegrafter-job, decision 2; divergence row 15). The messages are the API's.
+ */
+export const TREEGRAFTER_SEQUENCE: SequenceRules = {
+  mostResidues: TREEGRAFTER_MOST_RESIDUES,
+  characters: /^[A-Za-z._*]+$/,
+  notResidues:
+    'The sequence must be one-letter residue codes, the letters A to Z, and may also hold . _ and *. Remove any ~, -, digit, other punctuation or other character.',
   noResidues: 'The sequence has no residues. Enter a protein sequence: plain residues, or FASTA.',
   needsALetter: true,
   finalStopIsNoResidue: true,

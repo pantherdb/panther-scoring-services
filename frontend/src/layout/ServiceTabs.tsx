@@ -46,8 +46,6 @@ function ServiceTab({ service, jobShown }: Props) {
       ref={link}
       to={service.path}
       aria-current={current}
-      // The name keeps the visible label first, so voice control finds it by what it shows.
-      aria-label={service.comingSoon ? `${service.label} (coming soon)` : undefined}
       // The focus ring is drawn inside the link: the strip scrolls sideways, so it would clip
       // a ring drawn outside.
       className={`flex items-center gap-1.5 rounded-t-md border-b-2 px-2 py-2 text-sm hover:bg-primary-800 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-3 ${
@@ -55,9 +53,6 @@ function ServiceTab({ service, jobShown }: Props) {
       }`}
     >
       {service.label}
-      {service.comingSoon && (
-        <span className="rounded-full bg-primary-900 px-1.5 text-xs font-normal">Soon</span>
-      )}
     </Link>
   )
 }

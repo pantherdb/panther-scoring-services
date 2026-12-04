@@ -4,9 +4,9 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
 
 ## 0. Engine (the engine developer's)
 
-- [ ] 0.1 `treegrafter/parity.py` gains an `__all__` with what the API's tests use: `Case`, `read_cases`, `sequence_of`, `expected_hit`, `differences` and `data_folder` (design.md, decision 9). Verify that the engine's checks pass
-- [ ] 0.2 A treegrafter CLI command, named by the engine developer, that installs the committed fixture into `--data-dir`, wrapping `data.install_fixture`, so `treegrafter/19/` holds the fixture's library and its prepared, active release (decision 10). Verify in `engine/tests/test_treegrafter_cli.py`: after the command, `check_data()` passes on the folder, and `score()` grafts APOE to `PTHR18976:SF2` at `AN163`
-- [ ] 0.3 Engine checks: `uv run ruff check`, `ruff format --check`, `basedpyright` and `pytest` pass, natively and in the engine image
+- [x] 0.1 `treegrafter/parity.py` gains an `__all__` with what the API's tests use: `Case`, `read_cases`, `sequence_of`, `expected_hit`, `differences` and `data_folder` (design.md, decision 9). Verify that the engine's checks pass
+- [x] 0.2 A treegrafter CLI command, `panther-engine treegrafter data install-fixture`, that installs the committed fixture into `--data-dir`, wrapping `data.install_fixture`, so `treegrafter/19/` holds the fixture's library and its prepared, active release (decision 10). Verify in `engine/tests/test_treegrafter_cli.py`: after the command, `check_data()` passes on the folder, and `score()` grafts APOE to `PTHR18976:SF2` at `AN163`
+- [x] 0.3 Engine checks: `uv run ruff check`, `ruff format --check`, `basedpyright` and `pytest` pass, natively and in the engine image
 
 ## 1. API: the treegrafter job
 
@@ -108,12 +108,11 @@ Start from `main`, once this change's artifacts are approved. #90 (`adopt-treegr
 
 ### Next action
 
-Groups 1, 3 and 4.3 to 4.5 are done in #94's branch, with 2.1. The tests of 1.2 and 1.4 to 1.7 are in a new `api/tests/test_treegrafter_jobs.py`, not `test_jobs.py`, with the shared runner helpers moved to `tests/runner_helpers.py` and the `gate` fixture to `conftest.py`; 3.4's job page past its time limit is in `TreegrafterHit.test.tsx`. Next: group 0 (the engine developer's), then 2.2, 2.3, the `@api` case of 3.6, 4.1 and 4.2; 2.4's image run comes with 2.2. 4.6 waits for #95.
+Groups 1, 3 and 4.3 to 4.5 are done in #94's branch, with 2.1. The tests of 1.2 and 1.4 to 1.7 are in a new `api/tests/test_treegrafter_jobs.py`, not `test_jobs.py`, with the shared runner helpers moved to `tests/runner_helpers.py` and the `gate` fixture to `conftest.py`; 3.4's job page past its time limit is in `TreegrafterHit.test.tsx`. Group 0 is done too (2026-12-04): `treegrafter.parity`'s `__all__`, and `panther-engine treegrafter data install-fixture`, which refuses a folder holding the fetched library. Next: 2.2, 2.3, the `@api` case of 3.6, 4.1 and 4.2; 2.4's image run comes with 2.2. 4.6 waits for #95.
 
 ### Blockers
 
-- Group 0 (the engine developer's) blocks 2.2, 2.3, the `@api` case of 3.6, 4.1 and 4.2.
-- Rows 16 and 17 need their approvers before the change merges. Row 15 is approved (#97).
+- Rows 16 and 17 were approved on #94 on 2026-12-04: row 16 by the product owner, row 17 by the engine developer. Their approver columns in `divergences.md` still need filling in. Row 15 is approved (#97).
 
 ### Failed approaches
 

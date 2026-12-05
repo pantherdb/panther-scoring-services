@@ -5,9 +5,9 @@
 See proposal.md, Why.
 
 - **`csnp/codes.py` today:** `SPECIES_CODES` is a literal `frozenset` of the 85 codes, sorted, read once from the PANTHER9 BLAST database. It's a literal so the API can check a request's species without the data folder. `test_the_species_codes_are_the_blast_databases`, marked `tools("blastdbcmd")` and `data("csnp")`, checks it against the data sample's database.
-- **The boundary:** the API imports the engine, and the boundary is a typed function call, not HTTP ([tech-stack.md](../../../docs/design/tech-stack.md#engine-engine-agree-with-conditions), Engine condition 1). The names cross it as a Python value, as the codes do.
+- **The boundary:** the API imports the engine, and the boundary is a typed function call, not HTTP ([tech-stack.md](../../../../docs/design/tech-stack.md#engine-engine-agree-with-conditions), Engine condition 1). The names cross it as a Python value, as the codes do.
 - **The source:** `CSNP_SHORT_LONG_ORG_LIST`, line 79 of `legacy/panther-site-java/src/com/ab/scienceSite/constant/OrganismConstants.java`, is 85 strings of the form `CODE-Name`. `handleCsnpOrgs` splits each at its first hyphen. Its codes are exactly `SPECIES_CODES`.
-- **Why the UI needs them:** [frontend-stack.md](../../../docs/design/frontend-stack.md#rules-that-come-with-it), rule 4, asks the UI to match the legacy species selector.
+- **Why the UI needs them:** [frontend-stack.md](../../../../docs/design/frontend-stack.md#rules-that-come-with-it), rule 4, asks the UI to match the legacy species selector.
 
 ## Goals / Non-Goals
 

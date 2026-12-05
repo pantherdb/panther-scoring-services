@@ -4,7 +4,7 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The cSNP form, its client checks and where splitting lives:** the archived [add-csnp-form design](../archive/2026-10-29-add-csnp-form/design.md), "Layout" and "Splitting the substitutions". Splitting is one function, `splitSubstitutions` in `src/features/csnp/substitutions.ts`; the checks then run on its list.
+- **The cSNP form, its client checks and where splitting lives:** the archived [add-csnp-form design](../../archive/2026-10-29-add-csnp-form/design.md), "Layout" and "Splitting the substitutions". Splitting is one function, `splitSubstitutions` in `src/features/csnp/substitutions.ts`; the checks then run on its list.
 - **The token rule** (`[A-Z][0-9]+[A-Z]` once upper-cased): `openspec/specs/scoring-input/spec.md`, "cSNP substitutions are a list of tokens".
 
 The behaviour is in [specs/scoring-ui/spec.md](specs/scoring-ui/spec.md).

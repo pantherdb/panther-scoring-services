@@ -4,8 +4,8 @@
 
 See proposal.md, Why. This change relies on these decisions, and doesn't change them:
 
-- **[hosting.md](../../../docs/design/hosting.md):** the frontend on GitHub Pages, the API on our server at an HTTPS hostname, and what the frontend and API need for that.
-- **[frontend-stack.md](../../../docs/design/frontend-stack.md):** Vite, React Router and RTK Query; mock mode with MSW, never in a production build.
+- **[hosting.md](../../../../docs/design/hosting.md):** the frontend on GitHub Pages, the API on our server at an HTTPS hostname, and what the frontend and API need for that.
+- **[frontend-stack.md](../../../../docs/design/frontend-stack.md):** Vite, React Router and RTK Query; mock mode with MSW, never in a production build.
 - **`harden-api-for-hosting`:** the body limit, `limits.BodyLimit`, and the settings read once in the lifespan.
 
 What the code does today:

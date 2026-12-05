@@ -4,8 +4,8 @@
 
 `frontend/` holds only `CLAUDE.md`. This change relies on these decisions and doesn't repeat them:
 
-- The stack, why it's set up in full from day one, and how the parts fit: [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md).
-- The folder layout, component rules, styling split, state rules and test rules: [frontend/CLAUDE.md](../../../frontend/CLAUDE.md).
+- The stack, why it's set up in full from day one, and how the parts fit: [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md).
+- The folder layout, component rules, styling split, state rules and test rules: [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md).
 
 The root `package.json` is only for OpenSpec. The frontend is its own npm project. Node 24 is in use locally.
 

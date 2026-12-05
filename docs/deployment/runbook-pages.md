@@ -1,5 +1,7 @@
 # Runbook: the Frontend on GitHub Pages
 
+**Not used.** Since 2026-12-04, the frontend is served from our server beside the API ([runbook-server.md](runbook-server.md)). This runbook stays in case that changes.
+
 How the frontend gets to GitHub Pages, calling the API on another origin ([hosting.md](../design/hosting.md)). The workflow is `.github/workflows/pages.yml`; the change that added it is `deploy-frontend-to-pages`.
 
 Going live is setting values, never changing code: one GitHub setting, two repository variables, and one setting on the API's server. No secrets are involved: the API's URL is in the built site for anyone to read.

@@ -4,12 +4,12 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The engine is a library; scoring goes through jobs; the website moves to the JSON API:** [docs/design/tech-stack.md](../../../docs/design/tech-stack.md). Workers are `spawn` processes (API recommendation 1).
-- **What the API serves and where, and what the server holds:** [docs/design/api-stack.md](../../../docs/design/api-stack.md) and [docs/design/hosting.md](../../../docs/design/hosting.md).
-- **The contract, the input rules, the settings and the running cap:** the archived [add-hmmscore-job](../archive/2026-11-16-add-hmmscore-job/design.md), decisions 2 (the result), 3 (the rules), 4 (the engine interface), 5 (the settings and their defaults), 6 (the running cap) and 7 (the residue limit in the router). Its Migration Plan lists this change's work.
+- **The engine is a library; scoring goes through jobs; the website moves to the JSON API:** [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md). Workers are `spawn` processes (API recommendation 1).
+- **What the API serves and where, and what the server holds:** [docs/design/api-stack.md](../../../../docs/design/api-stack.md) and [docs/design/hosting.md](../../../../docs/design/hosting.md).
+- **The contract, the input rules, the settings and the running cap:** the archived [add-hmmscore-job](../../archive/2026-11-16-add-hmmscore-job/design.md), decisions 2 (the result), 3 (the rules), 4 (the engine interface), 5 (the settings and their defaults), 6 (the running cap) and 7 (the residue limit in the router). Its Migration Plan lists this change's work.
 - **The form and the results:** the archived `add-hmmscore-form` (#79, archived in #82), whose Risks say this change removes the `501` requirement and the notice, and keeps the submit failures.
-- **The pattern:** the archived [wire-refmap](../archive/2026-11-10-wire-refmap/design.md): decision 1 (the job calls the engine in the worker), decision 6 (one startup check per service), decision 9 (each job names its own service's data), and how it removed refmap's `501`.
-- **The engine's scoring:** [port-hmmscore](../port-hmmscore/design.md), decision 4 (the time limit, threads and failures) and decision 7 (the goldens).
+- **The pattern:** the archived [wire-refmap](../../archive/2026-11-10-wire-refmap/design.md): decision 1 (the job calls the engine in the worker), decision 6 (one startup check per service), decision 9 (each job names its own service's data), and how it removed refmap's `501`.
+- **The engine's scoring:** [port-hmmscore](../2026-11-20-port-hmmscore/design.md), decision 4 (the time limit, threads and failures) and decision 7 (the goldens).
 
 **What exists:**
 

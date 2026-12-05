@@ -4,9 +4,9 @@
 
 `api/` holds only `.gitkeep`. This change relies on these decisions and doesn't repeat them:
 
-- The API stack (FastAPI, uv, Python 3.13, Ruff, basedpyright, pytest, RFC 9457, the committed `openapi.json`), and why `api/` is its own uv project rather than a workspace shared with `engine/`: [docs/design/api-stack.md](../../../docs/design/api-stack.md), to be written and Accepted under [#7](https://github.com/pantherdb/panther-scoring-services/issues/7) before apply starts.
-- One app for all four services, scoring through jobs, compatibility endpoints, and the engine as a library that `api/` imports: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md).
-- The frontend calls a relative `/api/v1` and proxies `/api` to `http://localhost:8000` in dev and preview. There's no CORS: [openspec/changes/archive/2026-10-28-scaffold-frontend/design.md](../archive/2026-10-28-scaffold-frontend/design.md).
+- The API stack (FastAPI, uv, Python 3.13, Ruff, basedpyright, pytest, RFC 9457, the committed `openapi.json`), and why `api/` is its own uv project rather than a workspace shared with `engine/`: [docs/design/api-stack.md](../../../../docs/design/api-stack.md), to be written and Accepted under [#7](https://github.com/pantherdb/panther-scoring-services/issues/7) before apply starts.
+- One app for all four services, scoring through jobs, compatibility endpoints, and the engine as a library that `api/` imports: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md).
+- The frontend calls a relative `/api/v1` and proxies `/api` to `http://localhost:8000` in dev and preview. There's no CORS: [openspec/changes/archive/2026-10-28-scaffold-frontend/design.md](../../archive/2026-10-28-scaffold-frontend/design.md).
 
 The behaviour is in [specs/api-service/spec.md](specs/api-service/spec.md).
 

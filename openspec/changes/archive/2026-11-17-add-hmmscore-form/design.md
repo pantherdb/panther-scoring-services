@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md) (Accepted) and [frontend/CLAUDE.md](../../../frontend/CLAUDE.md).
-- **The `hmmscore` contract:** [add-hmmscore-job](../add-hmmscore-job/design.md), decisions 2 (the request and result) and 3 (the input rules), its `501` until the engine scores, its residue limit checked by the API (decision 7), and its running cap (decision 6). Its `scoring-input` delta is the rule list the form mirrors.
+- **The frontend stack and its conventions:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md) (Accepted) and [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md).
+- **The `hmmscore` contract:** [add-hmmscore-job](../2026-11-16-add-hmmscore-job/design.md), decisions 2 (the request and result) and 3 (the input rules), its `501` until the engine scores, its residue limit checked by the API (decision 7), and its running cap (decision 6). Its `scoring-input` delta is the rule list the form mirrors.
 - **The busy `503`:** `scoring-jobs`, "A cap on waiting jobs", with `Retry-After` exposed to another origin (`api/src/panther_api/cors.py` 16).
 - **The legacy service:** `docs/parity/hmmscore-legacy-behaviour.md`, from `add-hmmscore-job`. Its quirk IDs (`HMMSCORE-1`, …) are used here.
-- **The pattern this change repeats:** the archived [add-refmap-form](../archive/2026-10-30-add-refmap-form/design.md) and [add-csnp-form](../archive/2026-10-29-add-csnp-form/design.md), and how [wire-refmap](../archive/2026-11-10-wire-refmap/design.md) removed refmap's `501`.
+- **The pattern this change repeats:** the archived [add-refmap-form](../../archive/2026-10-30-add-refmap-form/design.md) and [add-csnp-form](../../archive/2026-10-29-add-csnp-form/design.md), and how [wire-refmap](../../archive/2026-11-10-wire-refmap/design.md) removed refmap's `501`.
 
 The behaviour is in [specs/scoring-ui/spec.md](specs/scoring-ui/spec.md).
 

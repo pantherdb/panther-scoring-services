@@ -4,7 +4,7 @@
 
 See proposal.md for why. This change builds on these decisions, which it follows and doesn't revisit:
 
-- [tech-stack.md](../../../docs/design/tech-stack.md), Shared Concerns:
+- [tech-stack.md](../../../../docs/design/tech-stack.md), Shared Concerns:
   - **Data:** the versioned data folders, the sample picked from a one-time survey, and the full BLAST database;
   - **Environments:** the sample on developer machines and in CI, the full data on staging;
   - **Developer platforms:** everything runs in the image through `docker compose`.
@@ -12,7 +12,7 @@ See proposal.md for why. This change builds on these decisions, which it follows
   - 2: `core/` first, one submodule per service;
   - 3: parity tests before porting;
   - 6: move the `.rst` parsing (`SCORE-9`) into one module with its own tests.
-- [api-stack.md](../../../docs/design/api-stack.md): the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
+- [api-stack.md](../../../../docs/design/api-stack.md): the tooling (uv, Ruff with the `S` rules, basedpyright strict, pytest).
 
 The engine today, from `scaffold-engine`:
 

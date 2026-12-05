@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **Scoring runs as a job,** started with `POST /api/v1/jobs` and polled with `GET /api/v1/jobs/{id}`: [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), API recommendation 1.
-- **The frontend stack, RTK Query for every call, types from the schema, a job's results at their own URL:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md), Decision and Rules That Come With It.
-- **How the frontend is organised:** [frontend/CLAUDE.md](../../../frontend/CLAUDE.md): one wire module renames the API's fields, polling with `pollingInterval` that stops when the job finishes, versions shown with results, no build details on screen, no clock read while rendering.
-- **The job contract:** [add-scoring-jobs/specs/scoring-jobs/spec.md](../add-scoring-jobs/specs/scoring-jobs/spec.md) and its design ("The job is a union on `service`", "`GET /jobs/{job_id}` takes the id as a string"). A malformed id gets the same 404 as an expired one.
-- **The versions list and the footer:** [add-api-types/design.md](../add-api-types/design.md), "Rendering".
+- **Scoring runs as a job,** started with `POST /api/v1/jobs` and polled with `GET /api/v1/jobs/{id}`: [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), API recommendation 1.
+- **The frontend stack, RTK Query for every call, types from the schema, a job's results at their own URL:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md), Decision and Rules That Come With It.
+- **How the frontend is organised:** [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md): one wire module renames the API's fields, polling with `pollingInterval` that stops when the job finishes, versions shown with results, no build details on screen, no clock read while rendering.
+- **The job contract:** [add-scoring-jobs/specs/scoring-jobs/spec.md](../2026-10-29-add-scoring-jobs/specs/scoring-jobs/spec.md) and its design ("The job is a union on `service`", "`GET /jobs/{job_id}` takes the id as a string"). A malformed id gets the same 404 as an expired one.
+- **The versions list and the footer:** [add-api-types/design.md](../2026-10-29-add-api-types/design.md), "Rendering".
 
 What exists now:
 

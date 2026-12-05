@@ -4,11 +4,11 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack, the form draft in component state, RTK Query for every call, types from the schema, matching the legacy features (species, example input, results table):** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md), "How the Pieces Fit" and "Rules That Come With It".
-- **How the frontend is organised:** [frontend/CLAUDE.md](../../../frontend/CLAUDE.md): features don't import each other's internals; one wire module knows the API's field names; a form whose inputs depend on each other keeps its draft in a reducer; and its cSNP-Specific Rules: no hard-coded thresholds, prediction labels or pDel values, results at their own URL, versions with the results, no build details on screen.
-- **The job page, its states and polling, `startJob`, the mocked job store:** the archived [add-job-page design](../archive/2026-10-29-add-job-page/design.md). Its Goals said a service joins by adding its members to the wire module, a result view to the job page, and a form that calls `startJob`; this change does exactly that.
-- **The cSNP contract and its input rules:** [add-csnp-job](../add-csnp-job/design.md) (the request, the result, the `501`, and each rule's legacy source) and its [`scoring-input` spec](../add-csnp-job/specs/scoring-input/spec.md). The `422` problem is `api-service`'s: `errors[]` with `loc`, `msg` and `type`, never echoing a value.
-- **Scoring runs as a job, and the website moves to the JSON API with no legacy URLs:** [docs/design/tech-stack.md](../../../docs/design/tech-stack.md), API recommendations 1 and 2.
+- **The frontend stack, the form draft in component state, RTK Query for every call, types from the schema, matching the legacy features (species, example input, results table):** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md), "How the Pieces Fit" and "Rules That Come With It".
+- **How the frontend is organised:** [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md): features don't import each other's internals; one wire module knows the API's field names; a form whose inputs depend on each other keeps its draft in a reducer; and its cSNP-Specific Rules: no hard-coded thresholds, prediction labels or pDel values, results at their own URL, versions with the results, no build details on screen.
+- **The job page, its states and polling, `startJob`, the mocked job store:** the archived [add-job-page design](../../archive/2026-10-29-add-job-page/design.md). Its Goals said a service joins by adding its members to the wire module, a result view to the job page, and a form that calls `startJob`; this change does exactly that.
+- **The cSNP contract and its input rules:** [add-csnp-job](../2026-10-29-add-csnp-job/design.md) (the request, the result, the `501`, and each rule's legacy source) and its [`scoring-input` spec](../2026-10-29-add-csnp-job/specs/scoring-input/spec.md). The `422` problem is `api-service`'s: `errors[]` with `loc`, `msg` and `type`, never echoing a value.
+- **Scoring runs as a job, and the website moves to the JSON API with no legacy URLs:** [docs/design/tech-stack.md](../../../../docs/design/tech-stack.md), API recommendations 1 and 2.
 
 What exists now (PR #19's head, `9b34dbe`):
 

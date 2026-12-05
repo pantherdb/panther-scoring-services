@@ -4,9 +4,9 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **The frontend stack, and building against a mocked API until the contract is agreed:** [docs/design/frontend-stack.md](../../../docs/design/frontend-stack.md), "Not Decided Here".
-- **Styling with the `@theme` tokens, no build details on screen, tests by role, mocking at the API boundary:** [frontend/CLAUDE.md](../../../frontend/CLAUDE.md).
-- **The modes** (`dev`, `dev:api`, `build`, `build:e2e`, `preview`) and the e2e tags: [docs/testing/frontend.md](../../../docs/testing/frontend.md).
+- **The frontend stack, and building against a mocked API until the contract is agreed:** [docs/design/frontend-stack.md](../../../../docs/design/frontend-stack.md), "Not Decided Here".
+- **Styling with the `@theme` tokens, no build details on screen, tests by role, mocking at the API boundary:** [frontend/CLAUDE.md](../../../../frontend/CLAUDE.md).
+- **The modes** (`dev`, `dev:api`, `build`, `build:e2e`, `preview`) and the e2e tags: [docs/testing/frontend.md](../../../../docs/testing/frontend.md).
 
 What exists now:
 

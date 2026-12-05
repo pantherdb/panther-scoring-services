@@ -4,8 +4,8 @@
 
 See proposal.md, Why.
 
-- **The sample** is a public release asset, pinned by `engine/src/panther_engine/csnp/sample.json` ([tech-stack.md](../../../docs/design/tech-stack.md#shared-concerns), Shared Concerns, Data). [engine.md](../../../docs/testing/engine.md#publishing-a-new-sample) has the steps for publishing a new one: choose the families, `sample build`, `gh release create --prerelease`, fetch into an empty folder, commit the manifest.
-- **The parity goldens** come from the reference image, `csnp-reference` ([tech-stack.md](../../../docs/design/tech-stack.md#engine-engine-agree-with-conditions), Engine condition 3). [golden-setup.md](../../../docs/parity/golden-setup.md) has the commands. `parity cases` seeds each family's random generator with `"<seed>:<family>"`, and the step-2 runs with `"<seed>:step2"`.
+- **The sample** is a public release asset, pinned by `engine/src/panther_engine/csnp/sample.json` ([tech-stack.md](../../../../docs/design/tech-stack.md#shared-concerns), Shared Concerns, Data). [engine.md](../../../../docs/testing/engine.md#publishing-a-new-sample) has the steps for publishing a new one: choose the families, `sample build`, `gh release create --prerelease`, fetch into an empty folder, commit the manifest.
+- **The parity goldens** come from the reference image, `csnp-reference` ([tech-stack.md](../../../../docs/design/tech-stack.md#engine-engine-agree-with-conditions), Engine condition 3). [golden-setup.md](../../../../docs/parity/golden-setup.md) has the commands. `parity cases` seeds each family's random generator with `"<seed>:<family>"`, and the step-2 runs with `"<seed>:step2"`.
 - **`score()`** gives step 2 one SNP line per substitution, `SNP_<n>|P0001|<position>|<WT>;<MUT>`, after BLAST+ has searched the query as `P0001`.
 - **`PTHR18976` in the archive:** `.paml` 1,709,004 bytes, `.rst` 168,189, `.orig.tree` 7,605. `APOE_HUMAN` (`UniProtKB=P02649`) is a leaf of its tree.
 
@@ -42,7 +42,7 @@ See proposal.md, Why.
    - `test_csnp_golden.py`, marked `tools("blastp")` and `data`: step 1 on `apoe.fasta` gives `blast/APOE.csv`. It's its own test, because the release proteins' test also compares with the `HUMAN` fixture, which doesn't have APOE.
    - `test_csnp_scoring.py`, marked `tools("blastp")` and `data`: `score()` on the example gives family `PTHR18976` and the scores in `apoe.out`, read with `to_score`, as the §7.3 test does (spec, The form's example).
 6. **If the Perl and the port differ on the example,** it's a porting bug: fix it in this change, with the case in the Notes. The reference defines M1. If the fix reaches beyond step 2 or 3's handling of this input, stop and ask.
-7. **`docs/design/tech-stack.md` doesn't change.** Its sentence on the sample describes `csnp-sample-1` and `csnp-sample-2` as history, and says `sample.json` pins the current sample, which stays true; [engine.md](../../../docs/testing/engine.md#the-csnp-data-sample) names the current sample.
+7. **`docs/design/tech-stack.md` doesn't change.** Its sentence on the sample describes `csnp-sample-1` and `csnp-sample-2` as history, and says `sample.json` pins the current sample, which stays true; [engine.md](../../../../docs/testing/engine.md#the-csnp-data-sample) names the current sample.
 8. **Correct the statements on `main` that the new sample makes wrong, in this change.** #26 merged while this change was under way, and says in five places that the example isn't in the sample: `docs/testing/api.md`, `docs/testing/frontend.md`, the manual QA's TC 2.4 (twice) and a comment in `frontend/e2e/csnp.spec.ts`. They'd be wrong from the moment this merges, and TC 2.4 would fail for a tester.
    - Each edit changes only the fact: the sample holds 16 families and scores the example. TC 2.4 expects the four scores the real API gives it, which are `apoe.out`'s.
    - No test's code changes, so whether the API's and the frontend's tests score the example stays their developers' call.

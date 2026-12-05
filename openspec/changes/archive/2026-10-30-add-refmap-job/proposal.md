@@ -4,7 +4,7 @@
 
 ## Why
 
-`refmap` is the second service to port. As for cSNP (#19, `add-csnp-job`), agreeing the contract first lets the frontend and the website build against the real request, result and `422`s, and lets the engine developer port `map_panther.pl` against a fixed interface. The legacy service had no written contract at all: what it accepts and returns is only in two 50-line Perl scripts and the website's Java, so this change also records it, with evidence, in [docs/parity/refmap-legacy-behaviour.md](../../../docs/parity/refmap-legacy-behaviour.md).
+`refmap` is the second service to port. As for cSNP (#19, `add-csnp-job`), agreeing the contract first lets the frontend and the website build against the real request, result and `422`s, and lets the engine developer port `map_panther.pl` against a fixed interface. The legacy service had no written contract at all: what it accepts and returns is only in two 50-line Perl scripts and the website's Java, so this change also records it, with evidence, in [docs/parity/refmap-legacy-behaviour.md](../../../../docs/parity/refmap-legacy-behaviour.md).
 
 ## What Changes
 

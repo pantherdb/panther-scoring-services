@@ -4,8 +4,8 @@
 
 This change relies on these decisions and doesn't repeat them:
 
-- **[hosting.md](../../../docs/design/hosting.md)** (Proposed): the API image is built on the server from the repository, and the server's front end, its HTTPS and its ports are the engine developer's call. Whether CI publishes images is for hosting.md's review; this change doesn't decide it.
-- **[frontend-stack.md](../../../docs/design/frontend-stack.md)** (Accepted) and the build settings in [docs/testing/frontend.md](../../../docs/testing/frontend.md#build-settings): `BASE_PATH`, `VITE_API_BASE_URL`, `404.html` in every build, no mock data in a production build.
+- **[hosting.md](../../../../docs/design/hosting.md)** (Proposed): the API image is built on the server from the repository, and the server's front end, its HTTPS and its ports are the engine developer's call. Whether CI publishes images is for hosting.md's review; this change doesn't decide it.
+- **[frontend-stack.md](../../../../docs/design/frontend-stack.md)** (Accepted) and the build settings in [docs/testing/frontend.md](../../../../docs/testing/frontend.md#build-settings): `BASE_PATH`, `VITE_API_BASE_URL`, `404.html` in every build, no mock data in a production build.
 - **The root `Dockerfile`'s rules:** every base image pinned by digest, a change to a pin is a pull request.
 
 What the server does today: its nginx serves a build of `frontend/` at the site's root, sends deep links to `index.html`, and forwards `/api/` to the API container. So the page and the API share one origin, with no CORS. The server re-signs TLS, so a download during a build there must trust its CA (review on #61).

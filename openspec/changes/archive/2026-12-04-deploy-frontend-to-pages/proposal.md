@@ -4,9 +4,9 @@
 
 ## Why
 
-[hosting.md](../../../docs/design/hosting.md) proposes the frontend on GitHub Pages and the API on our server, at another origin (#33, #34). Issue #39 lists what the code needs for that. Today the frontend can only call `/api/v1` on its own origin, assumes it's served at `/`, has no fallback for a reload of a deep link on a static host, and has no deploy workflow; the API sends no CORS headers, so a browser would withhold every answer from a page on another origin.
+[hosting.md](../../../../docs/design/hosting.md) proposes the frontend on GitHub Pages and the API on our server, at another origin (#33, #34). Issue #39 lists what the code needs for that. Today the frontend can only call `/api/v1` on its own origin, assumes it's served at `/`, has no fallback for a reload of a deep link on a static host, and has no deploy workflow; the API sends no CORS headers, so a browser would withhold every answer from a page on another origin.
 
-The API's public hostname, and the Pages address, aren't decided yet (hosting.md, Open Questions). So every value the server decides is a setting with a placeholder: going live means setting values, never changing code.
+When this change was proposed, the API's public hostname and the Pages address weren't decided (hosting.md, Open Questions). So every value the server decides is a setting with a placeholder: going live means setting values, never changing code. In the end the site wasn't deployed to Pages (Open Questions).
 
 ## What Changes
 
@@ -48,8 +48,4 @@ None.
 
 ## Open Questions
 
-Each needs team verification:
-
-- **The API's public URL,** for `PANTHER_API_URL`. Until it's set, the workflow deploys nothing.
-- **The Pages address:** the project page `https://pantherdb.github.io/panther-scoring-services/`, the default, or a custom domain, which would set `PAGES_BASE_PATH=/` and change the origin for `PANTHER_API_CORS_ORIGINS`.
-- **Who enables Pages** (Settings → Pages → Source: GitHub Actions). It needs a repository admin.
+None. Closed on 2026-12-04: the frontend is served from our server beside the API, at one address ([runbook-server.md](../../../../docs/deployment/runbook-server.md)), so the site isn't deployed to Pages, and task 3.2 was dropped. What this change built stays in the code, unused: the Pages workflow deploys nothing while `PANTHER_API_URL` is unset. The API's address is `https://scoring.pantherdb.org`.

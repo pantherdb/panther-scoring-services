@@ -114,7 +114,7 @@ The app builds with the React Compiler, and `react-hooks` 7 fails the lint on wh
 - `import type` for type-only imports (the lint enforces it).
 - No `any`, `@ts-ignore` or `as unknown as T` without a comment saying why. Use `unknown` at boundaries and narrow it.
 - Prefer `type` to `interface` unless you need declaration merging.
-- Unused names are allowed only with a leading underscore (`_event`).
+- Unused parameters are allowed with a leading underscore (`_event`). `noUnusedLocals` exempts no local, underscore or not, so an exhaustiveness check takes its `never` as a parameter, as `unknownService` does in `fromWireJob` (`fix-job-page`).
 
 ## Tests
 
@@ -141,6 +141,7 @@ The app builds with the React Compiler, and `react-hooks` 7 fails the lint on wh
 - ESLint 9 flat config: `@eslint/js`, `typescript-eslint`, `eslint-plugin-react`, `react-hooks` (recommended-latest), `jsx-a11y`, then `eslint-config-prettier` last.
 - Prettier owns layout: no semicolons, single quotes, `printWidth` 100, `arrowParens: "avoid"`, `trailingComma: "es5"`, LF line endings, `prettier-plugin-tailwindcss` to sort classes.
 - Don't fight the formatter, and don't reformat files you aren't otherwise changing.
+- **On Windows, a script that edits files must write LF.** Python's `write_text` writes CRLF there: use `write_bytes`, or `newline="\n"`. `.gitattributes` normalises line endings on commit, but `format:check` and the diff see the CRLF first (`fix-job-page`).
 
 ## Anti-patterns
 

@@ -75,23 +75,11 @@ test('opens each service from its tab, and marks it current', async ({ page }) =
   }
 })
 
-test('marks only TreeGrafter coming soon in the tabs', async ({ page }) => {
+test('marks no tab coming soon', async ({ page }) => {
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: /services/i })
   await expect(nav.getByRole('link')).toHaveCount(4)
 
-  const marked = nav.getByRole('link', { name: /coming soon/i })
-
-  await expect(marked).toHaveCount(1)
-  await expect(marked).toHaveAccessibleName(/treegrafter/i)
-})
-
-test('says a service without a form is coming soon', async ({ page }) => {
-  await page.goto('/treegrafter')
-
-  const main = page.getByRole('main')
-  await expect(main.getByRole('heading', { level: 2 })).toBeVisible()
-  await expect(main.getByText(/coming soon/i).first()).toBeVisible()
-  await expect(main.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/')
-  await expectNoBuildDetails(page)
+  await expect(nav.getByRole('link', { name: /coming soon/i })).toHaveCount(0)
+  await expect(nav).not.toHaveText(/soon/i)
 })

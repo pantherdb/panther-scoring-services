@@ -51,12 +51,25 @@ test('marks every page as mock data', { tag: '@mock' }, async ({ page }) => {
   await expect(banner(page)).toBeInViewport()
 })
 
+test('marks a treegrafter job as mock data', { tag: '@mock' }, async ({ page }) => {
+  await page.goto('/treegrafter')
+  const main = page.getByRole('main')
+  await expectBanner(page)
+
+  await main.getByRole('button', { name: /use an example/i }).click()
+  await main.getByRole('button', { name: /graft sequence/i }).click()
+  await expect(page).toHaveURL(JOB_URL)
+  await expect(main.getByRole('status')).toHaveText(/succeeded/i)
+  await expectBanner(page)
+})
+
 test('shows no mock data banner against the real API', { tag: '@api' }, async ({ page }) => {
   for (const [path, heading] of [
     ['/', page.getByRole('main').getByRole('heading', { level: 2 }).first()],
     ['/csnp', page.getByRole('main').getByLabel(/species/i)],
     ['/refmap', page.getByRole('main').getByRole('combobox', { name: /organism/i })],
     ['/hmmscore', page.getByRole('main').getByRole('textbox', { name: /protein sequence/i })],
+    ['/treegrafter', page.getByRole('main').getByRole('textbox', { name: /protein sequence/i })],
     ['/does-not-exist', page.getByRole('heading', { level: 2, name: /not found/i })],
   ] as const) {
     await page.goto(path)

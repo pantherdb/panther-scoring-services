@@ -8,6 +8,8 @@ required: `PANTHER_REQUIRE_TOOLS=1`, `PANTHER_REQUIRE_DATA=1`. conftest.py appli
 An HMMER program counts only at the image's version, as in the engine's tests (`other_hmmer`):
 the hmmscore goldens are the image's HMMER's, and HMMER 3.1b2 can't read the sample's presses, so
 another version on PATH is a skip, not a failure (openspec wire-hmmscore, design.md, decision 7).
+EPA-ng counts only at the image's version too, since the treegrafter goldens are its placements
+(openspec add-treegrafter-job, task 2.1).
 """
 
 import os
@@ -16,6 +18,7 @@ from pathlib import Path
 
 import pytest
 from panther_engine.core.manifest import checksums, read_manifest
+from panther_engine.core.tools import TOOLS, report
 from panther_engine.csnp import sample
 from panther_engine.hmmscore import sample as hmmscore_sample
 from panther_engine.hmmscore.sample import HMMER_VERSION, SampleError, hmmer_version
@@ -31,6 +34,10 @@ DATA_MANIFESTS = {
 }
 # The HMMER programs, which count only at the image's version.
 HMMER_PROGRAMS = frozenset({"hmmscan", "hmmsearch"})
+# The image's EPA-ng, as engine/tools-env/epa-ng-*.lock pins it. The engine doesn't export it, so
+# test_markers.py checks it against the lock.
+EPA_NG_VERSION = "0.3.8"
+EPA_NG = next(tool for tool in TOOLS if tool.name == "epa-ng")
 
 
 def data_folder() -> Path:
@@ -52,13 +59,25 @@ def other_hmmer(name: str) -> str | None:
     return f"{name} {HMMER_VERSION}, found HMMER {version} at {found}"
 
 
+def other_epa_ng(name: str) -> str | None:
+    """What was found, for EPA-ng on PATH at another version than the image's."""
+    if name != EPA_NG.name:
+        return None
+    found = report(EPA_NG)
+    if found.path is None or found.version == EPA_NG_VERSION:
+        return None
+    return f"epa-ng {EPA_NG_VERSION}, found EPA-ng {found.version} at {found.path}"
+
+
 def missing_tools(item: pytest.Item) -> list[str]:
     """What the test's `tools` markers name that it can't use: programs that aren't on PATH, and
-    HMMER programs at another version than the image's."""
+    HMMER programs and EPA-ng at another version than the image's."""
     names = [str(name) for marker in item.iter_markers("tools") for name in marker.args]
     absent = [name for name in names if shutil.which(name) is None]
     problems = [f"{', '.join(absent)}, not found on PATH"] if absent else []
-    return problems + [found for name in names if (found := other_hmmer(name)) is not None]
+    return problems + [
+        found for name in names if (found := other_hmmer(name) or other_epa_ng(name)) is not None
+    ]
 
 
 def missing_data(item: pytest.Item) -> list[str]:

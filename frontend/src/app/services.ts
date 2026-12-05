@@ -1,6 +1,5 @@
-// The four scoring services, in the project's priority order: the header's tabs, the home
-// page's cards and the coming-soon pages all read this list. A service's name, page or
-// mark changes here, and nowhere else.
+// The four scoring services, in the project's priority order: the header's tabs and the home
+// page's cards read this list. A service's name or page changes here, and nowhere else.
 
 export type ServiceId = 'csnp' | 'refmap' | 'hmmscore' | 'treegrafter'
 
@@ -12,12 +11,10 @@ export type Service = {
   title: string
   /** What the service does, in one or two sentences. */
   summary: string
-  /** The service's page: its form, or its coming-soon page. */
+  /** The service's page: its form. */
   path: string
-  /** The home page's link to the form; none while the service has no form. */
-  action?: string
-  /** The API can't score it yet. */
-  comingSoon: boolean
+  /** The home page's link to the form. */
+  action: string
 }
 
 export const SERVICES: readonly Service[] = [
@@ -29,7 +26,6 @@ export const SERVICES: readonly Service[] = [
       'Estimates how long an amino-acid position has been preserved in evolution, to predict whether a substitution there is likely to be damaging.',
     path: '/csnp',
     action: 'Score coding SNPs',
-    comingSoon: false,
   },
   {
     id: 'refmap',
@@ -39,7 +35,6 @@ export const SERVICES: readonly Service[] = [
       'Maps protein IDs, such as UniProt accessions, to their PANTHER families and subfamilies in one organism.',
     path: '/refmap',
     action: 'Map protein IDs',
-    comingSoon: false,
   },
   {
     id: 'hmmscore',
@@ -49,16 +44,15 @@ export const SERVICES: readonly Service[] = [
       'Scores protein sequences against the PANTHER HMM library, to find the family and subfamily each belongs to.',
     path: '/hmmscore',
     action: 'Score a protein sequence',
-    comingSoon: false,
   },
   {
     id: 'treegrafter',
     label: 'TreeGrafter',
-    title: 'Tree grafting',
+    title: 'TreeGrafter',
     summary:
       'Places a protein sequence in its PANTHER family tree, and infers its subfamily and GO annotations from where it lands.',
     path: '/treegrafter',
-    comingSoon: true,
+    action: 'Graft a protein sequence',
   },
 ]
 

@@ -59,8 +59,8 @@ export interface paths {
          *
          *     An input the job can't run with is a 422, and no job is created. A problem only the work can
          *     find, such as a `csnp` sequence BLAST+ can't read, fails the job with a 422 `error`. A valid
-         *     request is a 503 when it would wait and too many jobs are already waiting. An `hmmscore`
-         *     sequence over the configured residue limit is a 422 too.
+         *     request is a 503 when it would wait and too many jobs are already waiting. An `hmmscore` or
+         *     `treegrafter` sequence over the configured residue limit is a 422 too.
          */
         post: operations["create_job_api_v1_jobs_post"];
         delete?: never;
@@ -254,8 +254,8 @@ export interface components {
         /**
          * DataVersion
          * @description The PANTHER release whose data a scoring service reads, such as "9" for cSNP's frozen
-         *     PANTHER 9 data, or "19" for refmap's and hmmscore's. It names the release the engine reads,
-         *     not whether the data is installed.
+         *     PANTHER 9 data, or "19" for refmap's, hmmscore's and treegrafter's. It names the release the
+         *     engine reads, not whether the data is installed.
          */
         DataVersion: {
             /** Service */
@@ -569,6 +569,122 @@ export interface components {
             tools: components["schemas"]["ToolVersion"][];
         };
         /**
+         * TreegrafterHit
+         * @description The best family's graft, with the fields of EBI's output row.
+         *
+         *     `panther_id` is the graft node's subfamily, else the family, such as `PTHR18976:SF2`.
+         *     `node_id` is the graft node in the family's tree, such as `AN163`, and `graft_point` its
+         *     public ID, such as `PTN002498710`. `go_terms` and `protein_class` are the graft node's PAINT
+         *     annotations. For a family whose tree the sequence can't be placed in, `node_id`,
+         *     `graft_point` and `protein_class` are null and `go_terms` is empty. `score` and `evalue` are
+         *     the full sequence's bit score and E-value, and `domain_score` and `domain_evalue` the best
+         *     domain's, as `hmmsearch` printed them. The coordinates are the best domain's: on the HMM
+         *     (`hmm_from`, `hmm_to`), and on the sequence, of the alignment (`ali_from`, `ali_to`) and its
+         *     envelope (`env_from`, `env_to`).
+         */
+        TreegrafterHit: {
+            /** Panther Id */
+            panther_id: string;
+            /** Node Id */
+            node_id: string | null;
+            /** Graft Point */
+            graft_point: string | null;
+            /** Go Terms */
+            go_terms: string[];
+            /** Protein Class */
+            protein_class: string | null;
+            /** Score */
+            score: string;
+            /** Evalue */
+            evalue: string;
+            /** Domain Score */
+            domain_score: string;
+            /** Domain Evalue */
+            domain_evalue: string;
+            /** Hmm From */
+            hmm_from: number;
+            /** Hmm To */
+            hmm_to: number;
+            /** Ali From */
+            ali_from: number;
+            /** Ali To */
+            ali_to: number;
+            /** Env From */
+            env_from: number;
+            /** Env To */
+            env_to: number;
+        };
+        /**
+         * TreegrafterInput
+         * @description One protein to graft onto its PANTHER family's tree.
+         *
+         *     `sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the
+         *     header are removed and letters upper-cased before grafting. It may hold only the letters A to
+         *     Z, `.`, `_` and `*`, and at least one letter: `~` and `-` are refused. It may have at most as
+         *     many residues as the API is configured to take, 10,000 by default and never more. Residues are
+         *     every character but a final `*`, as for hmmscore. A longer sequence is a 422 naming the limit.
+         */
+        TreegrafterInput: {
+            /** Sequence */
+            sequence: string;
+        };
+        /**
+         * TreegrafterJob
+         * @description A `treegrafter` job, with the same fields as every job. `result` is the best family's
+         *     graft, or a null `hit`, and the date of the PAINT annotation release the graft read.
+         *
+         *     Its graft has a time limit that grows with the sequence's length. Past it, the job fails with
+         *     a 503 `error`: the server may be busy, so try again later, or with a shorter sequence. It fails
+         *     with the generic 500 when the treegrafter data is missing or a grafting tool fails.
+         */
+        TreegrafterJob: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "treegrafter";
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            result: components["schemas"]["TreegrafterResult"] | null;
+            error: components["schemas"]["Problem"] | null;
+            versions: components["schemas"]["Versions"];
+        };
+        /**
+         * TreegrafterJobRequest
+         * @description Start a `treegrafter` job: graft one protein onto its PANTHER family's tree.
+         */
+        TreegrafterJobRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            service: "treegrafter";
+            input: components["schemas"]["TreegrafterInput"];
+        };
+        /**
+         * TreegrafterResult
+         * @description The best family's graft, or null when no family passes the cutoff, and the date,
+         *     `YYYY-MM-DD`, of the PAINT annotation release the graft read.
+         */
+        TreegrafterResult: {
+            hit: components["schemas"]["TreegrafterHit"] | null;
+            /** Annotations */
+            annotations: string;
+        };
+        /**
          * Versions
          * @description The API, engine, tool and data versions. Never includes where a tool or data was found.
          *
@@ -710,7 +826,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ToolsJobRequest"] | components["schemas"]["CsnpJobRequest"] | components["schemas"]["RefmapJobRequest"] | components["schemas"]["HmmscoreJobRequest"];
+                "application/json": components["schemas"]["ToolsJobRequest"] | components["schemas"]["CsnpJobRequest"] | components["schemas"]["RefmapJobRequest"] | components["schemas"]["HmmscoreJobRequest"] | components["schemas"]["TreegrafterJobRequest"];
             };
         };
         responses: {
@@ -722,7 +838,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ToolsJob"] | components["schemas"]["CsnpJob"] | components["schemas"]["RefmapJob"] | components["schemas"]["HmmscoreJob"];
+                    "application/json": components["schemas"]["ToolsJob"] | components["schemas"]["CsnpJob"] | components["schemas"]["RefmapJob"] | components["schemas"]["HmmscoreJob"] | components["schemas"]["TreegrafterJob"];
                 };
             };
             /** @description The request body is over the API's limit (`PANTHER_API_MAX_BODY_BYTES`, 16 MiB by default). It was refused before it was processed. */
@@ -791,7 +907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ToolsJob"] | components["schemas"]["CsnpJob"] | components["schemas"]["RefmapJob"] | components["schemas"]["HmmscoreJob"];
+                    "application/json": components["schemas"]["ToolsJob"] | components["schemas"]["CsnpJob"] | components["schemas"]["RefmapJob"] | components["schemas"]["HmmscoreJob"] | components["schemas"]["TreegrafterJob"];
                 };
             };
             /** @description Request validation failed */

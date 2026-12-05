@@ -104,6 +104,7 @@ def test_job_request_is_a_union_tagged_by_service(client: TestClient) -> None:
         {"$ref": f"{SCHEMAS}CsnpJobRequest"},
         {"$ref": f"{SCHEMAS}RefmapJobRequest"},
         {"$ref": f"{SCHEMAS}HmmscoreJobRequest"},
+        {"$ref": f"{SCHEMAS}TreegrafterJobRequest"},
     ]
     assert body["discriminator"] == {
         "propertyName": "service",
@@ -112,6 +113,7 @@ def test_job_request_is_a_union_tagged_by_service(client: TestClient) -> None:
             "csnp": f"{SCHEMAS}CsnpJobRequest",
             "refmap": f"{SCHEMAS}RefmapJobRequest",
             "hmmscore": f"{SCHEMAS}HmmscoreJobRequest",
+            "treegrafter": f"{SCHEMAS}TreegrafterJobRequest",
         },
     }
 
@@ -127,6 +129,7 @@ def test_submitting_documents_202_with_location(client: TestClient) -> None:
         "csnp": f"{SCHEMAS}CsnpJob",
         "refmap": f"{SCHEMAS}RefmapJob",
         "hmmscore": f"{SCHEMAS}HmmscoreJob",
+        "treegrafter": f"{SCHEMAS}TreegrafterJob",
     }
     assert list(responses["422"]["content"]) == [PROBLEM]
 
@@ -140,6 +143,7 @@ def test_polling_documents_the_job_and_problems(client: TestClient) -> None:
         {"$ref": f"{SCHEMAS}CsnpJob"},
         {"$ref": f"{SCHEMAS}RefmapJob"},
         {"$ref": f"{SCHEMAS}HmmscoreJob"},
+        {"$ref": f"{SCHEMAS}TreegrafterJob"},
     ]
     assert responses["default"]["content"][PROBLEM]["schema"] == {"$ref": f"{SCHEMAS}Problem"}
 
@@ -157,6 +161,7 @@ def test_job_status_is_a_named_enum(client: TestClient) -> None:
         ("CsnpJob", "CsnpResult"),
         ("RefmapJob", "RefmapResult"),
         ("HmmscoreJob", "HmmscoreResult"),
+        ("TreegrafterJob", "TreegrafterResult"),
     ],
 )
 def test_job_result_and_error_are_required_and_nullable(
@@ -351,6 +356,52 @@ def test_the_hmmscore_request_and_input(client: TestClient) -> None:
     # The configured residue limit isn't in the schema, which must equal the committed one; the
     # description gives it in words (openspec add-hmmscore-job, design.md, decision 7).
     assert "10,000 by default" in hmmscore_input["description"]
+
+
+def test_the_treegrafter_request_and_input(client: TestClient) -> None:
+    schema = served_schema(client)
+    components = schema["components"]["schemas"]
+
+    assert properties(schema, "TreegrafterJobRequest") == {
+        "service": {"type": "string", "const": "treegrafter"},
+        "input": {"$ref": f"{SCHEMAS}TreegrafterInput"},
+    }
+    treegrafter_input = components["TreegrafterInput"]
+    assert treegrafter_input["required"] == ["sequence"]
+    assert treegrafter_input["additionalProperties"] is False
+    assert properties(schema, "TreegrafterInput") == {
+        "sequence": {"type": "string", "maxLength": 1_000_000},
+    }
+    # The configured residue limit is the router's, given in words.
+    assert "10,000 by default" in treegrafter_input["description"]
+
+
+def test_the_treegrafter_result_in_the_schema(client: TestClient) -> None:
+    # openspec scoring-jobs: treegrafter job shape.
+    schema = served_schema(client)
+    components = schema["components"]["schemas"]
+
+    result = components["TreegrafterResult"]
+    assert result["required"] == ["hit", "annotations"]
+    assert properties(schema, "TreegrafterResult")["hit"] == {
+        "anyOf": [{"$ref": f"{SCHEMAS}TreegrafterHit"}, {"type": "null"}]
+    }
+    assert properties(schema, "TreegrafterResult")["annotations"] == {"type": "string"}
+    hit = components["TreegrafterHit"]
+    fields = properties(schema, "TreegrafterHit")
+    assert hit["required"] == list(fields)
+    nullable = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+    assert {name: fields[name] for name in ("node_id", "graft_point", "protein_class")} == {
+        "node_id": nullable,
+        "graft_point": nullable,
+        "protein_class": nullable,
+    }
+    assert fields["panther_id"] == {"type": "string"}
+    assert fields["go_terms"] == {"type": "array", "items": {"type": "string"}}
+    for name in ("score", "evalue", "domain_score", "domain_evalue"):
+        assert fields[name] == {"type": "string"}, name
+    for name in ("hmm_from", "hmm_to", "ali_from", "ali_to", "env_from", "env_to"):
+        assert fields[name] == {"type": "integer"}, name
 
 
 def test_the_hmmscore_result_in_the_schema(client: TestClient) -> None:

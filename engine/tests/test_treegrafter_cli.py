@@ -4,8 +4,11 @@ from pathlib import Path
 import pytest
 
 from panther_engine.cli import main
+from panther_engine.core.fasta import read_protein
+from panther_engine.treegrafter import TreegrafterInput, annotations, check_data, score
 from panther_engine.treegrafter import data as treegrafter_data
 
+ENGINE = Path(__file__).parents[1]
 FIXTURE = Path(__file__).parent / "fixtures" / "treegrafter"
 EXAMPLE = Path(__file__).parent / "golden" / "treegrafter" / "example" / "apoe.fasta"
 APOE_GO = (
@@ -97,3 +100,75 @@ def test_missing_data_is_an_error_naming_what_s_missing(
 ) -> None:
     assert graft(tmp_path, str(EXAMPLE)) == 1
     assert "lacks: famhmm/binHmm" in capsys.readouterr().err
+
+
+# install-fixture (add-treegrafter-job, task 0.2)
+
+
+def install_fixture(data_dir: Path, *args: str) -> int:
+    return main(["treegrafter", "data", "install-fixture", "--data-dir", str(data_dir), *args])
+
+
+def test_install_fixture_installs_the_committed_fixture_from_engine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # As decision 10 runs it: from engine/, with the default --fixture.
+    monkeypatch.chdir(ENGINE)
+
+    status = install_fixture(tmp_path)
+
+    assert status == 0
+    check_data(tmp_path)
+    assert annotations(tmp_path).date == "2026-08-28"
+    assert capsys.readouterr().out.splitlines() == [
+        f"installed the test fixture in {tmp_path / 'treegrafter' / '19'}",
+        "release 2026-08-28 is active; only the fixture's families graft",
+    ]
+
+
+@pytest.mark.tools("hmmsearch", "epa-ng")
+def test_an_installed_fixture_grafts_the_example(tmp_path: Path) -> None:
+    assert install_fixture(tmp_path, "--fixture", str(FIXTURE)) == 0
+
+    result = score(TreegrafterInput(read_protein(EXAMPLE.read_text("utf-8"))), data_dir=tmp_path)
+
+    assert result.hit is not None
+    assert (result.hit.panther_id, result.hit.node_id) == ("PTHR18976:SF2", "AN163")
+
+
+def test_install_fixture_installs_over_an_installed_fixture(tmp_path: Path) -> None:
+    assert install_fixture(tmp_path, "--fixture", str(FIXTURE)) == 0
+
+    assert install_fixture(tmp_path, "--fixture", str(FIXTURE)) == 0
+    check_data(tmp_path)
+
+
+def test_install_fixture_refuses_a_folder_holding_a_fetched_library(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    library = tmp_path / "treegrafter" / "19"
+    (library / "famhmm").mkdir(parents=True)
+    (library / "library.sha256").write_text("the full library's list\n")
+    (library / "famhmm" / "binHmm").write_text("the full library's models\n")
+
+    status = install_fixture(tmp_path, "--fixture", str(FIXTURE))
+
+    captured = capsys.readouterr()
+    assert status == 1
+    assert captured.out == ""
+    assert captured.err.startswith("panther-engine treegrafter data install-fixture: ")
+    assert "library.sha256" in captured.err
+    assert (library / "famhmm" / "binHmm").read_text() == "the full library's models\n"
+    assert sorted(path.name for path in library.iterdir()) == ["famhmm", "library.sha256"]
+
+
+def test_install_fixture_names_a_fixture_that_isn_t_there(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data_dir = tmp_path / "data"
+
+    status = install_fixture(data_dir, "--fixture", str(tmp_path / "nothing"))
+
+    assert status == 1
+    assert "has no fixture.json" in capsys.readouterr().err
+    assert not data_dir.exists()

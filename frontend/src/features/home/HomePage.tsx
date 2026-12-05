@@ -2,7 +2,6 @@ import { Button } from '@mantine/core'
 import { Link, useLocation } from 'react-router'
 
 import { SERVICES, type Service } from '@/app/services'
-import { ComingSoonBadge } from '@/components/ComingSoonPage'
 import { StartToolsCheck } from '@/features/jobs'
 
 // The four services, in priority order, then the scoring tools check. The check is keyed on
@@ -31,20 +30,11 @@ type Props = {
 function ServiceCard({ service }: Props) {
   return (
     <section className="flex w-full flex-col items-start gap-2 rounded-xl bg-white p-6 shadow-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold">{service.title}</h2>
-        {service.comingSoon && <ComingSoonBadge />}
-      </div>
+      <h2 className="text-lg font-semibold">{service.title}</h2>
       <p className="flex-1 text-ink-muted">{service.summary}</p>
-      {service.action ? (
-        <Button component={Link} to={service.path} className="mt-2">
-          {service.action}
-        </Button>
-      ) : (
-        <Button component={Link} to={service.path} variant="default" className="mt-2">
-          Find out more
-        </Button>
-      )}
+      <Button component={Link} to={service.path} className="mt-2">
+        {service.action}
+      </Button>
     </section>
   )
 }

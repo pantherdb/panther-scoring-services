@@ -8,7 +8,12 @@ import sys
 import time
 from pathlib import Path
 
-from panther_engine.core.data import DATA_DIR_VARIABLE, DataFolderError, MissingDataError
+from panther_engine.core.data import (
+    DATA_DIR_VARIABLE,
+    DataFolderError,
+    MissingDataError,
+    data_root,
+)
 from panther_engine.core.download import DownloadError
 from panther_engine.core.errors import InputError
 from panther_engine.core.fasta import read_protein
@@ -222,6 +227,25 @@ def configure(parser: argparse.ArgumentParser) -> None:
     add_data_dir_option(fixture)
     add_manifest_option(fixture)
 
+    install_fixture = data_commands.add_parser(
+        "install-fixture",
+        help="install the committed test fixture into the data folder, for a developer's API",
+        description="Install the committed fixture of three families under treegrafter/19/ in "
+        "the data folder, as a fetch would lay it out, with its release prepared and active, so "
+        "the API grafts without the full library. Only the fixture's families graft; any other "
+        "protein gets no hit. Nothing is checked against the pin. Refused, writing nothing, if "
+        "the folder holds a fetched library (library.sha256), which the fixture would overwrite. "
+        "Run it from engine/, with --data-dir ../.data for the folder compose mounts.",
+    )
+    install_fixture.add_argument(
+        "--fixture",
+        type=Path,
+        metavar="DIR",
+        default=parity.FIXTURE,
+        help=f"the fixture (default: {parity.FIXTURE}, from engine/)",
+    )
+    add_data_dir_option(install_fixture)
+
 
 def add_parity_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
@@ -303,6 +327,11 @@ def run_data(args: argparse.Namespace) -> int:
                     manifest=args.manifest,
                 )
                 print(f"wrote {len(files)} files to {args.out}")
+            case "install-fixture":
+                root = data_root(args.data_dir)
+                date = data.install_fixture(args.fixture, root)
+                print(f"installed the test fixture in {data.library_folder(root)}")
+                print(f"release {date} is active; only the fixture's families graft")
             case "verify":
                 mismatches = data.verify_folder(args.data_dir, manifest=args.manifest)
                 print(

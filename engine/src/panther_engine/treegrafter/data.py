@@ -989,9 +989,27 @@ def build_fixture(
 def install_fixture(fixture: Path, folder: Path | str) -> str:
     """Lay the fixture out in the data folder `folder` as a fetch would, with its release prepared
     by EBI's `prepare` and active, and return the release's date. Nothing is checked against the
-    pin, which is the full library's: a test's data folder only."""
+    pin, which is the full library's: a test's or a developer's data folder only.
+
+    Raises TreegrafterDataError, writing nothing, if `fixture` has no fixture.json, or if `folder`
+    holds a fetched library, which has library.sha256: the fixture would overwrite its binHmm and
+    replace its release of the same date, and every protein outside the fixture's families would
+    then find no hit (add-treegrafter-job, decision 10). A folder holding the fixture already is
+    installed over."""
     root = Path(folder)
     library = library_folder(root)
+    if not (fixture / FIXTURE_JSON).is_file():
+        raise TreegrafterDataError(
+            f"{fixture} isn't a treegrafter fixture: it has no {FIXTURE_JSON}"
+        )
+    if (library / LIBRARY_LIST).exists():
+        raise TreegrafterDataError(
+            f"{library} holds a fetched library ({LIBRARY_LIST}), which the fixture would "
+            "overwrite: install it into another data folder"
+        )
+    described = cast(dict[str, object], json.loads((fixture / FIXTURE_JSON).read_text("utf-8")))
+    date = str(described["release"])
+    check_date(date)
     for path in [
         BINHMM,
         *(str(each.relative_to(fixture)) for each in (fixture / TREE_MSF).iterdir()),
@@ -999,9 +1017,6 @@ def install_fixture(fixture: Path, folder: Path | str) -> str:
         target = library / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((fixture / path).read_bytes())
-    described = cast(dict[str, object], json.loads((fixture / FIXTURE_JSON).read_text("utf-8")))
-    date = str(described["release"])
-    check_date(date)
     with tempfile.TemporaryDirectory(dir=root, prefix=".treegrafter-fixture-") as work:
         annotations = Path(work) / f"{RELEASE_FILE}"
         with gzip.GzipFile(annotations, "wb", mtime=0) as out:

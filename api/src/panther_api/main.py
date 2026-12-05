@@ -10,6 +10,7 @@ from typing import Any, override
 import panther_engine.csnp
 import panther_engine.hmmscore
 import panther_engine.refmap
+import panther_engine.treegrafter
 from fastapi import APIRouter, FastAPI
 from fastapi.concurrency import run_in_threadpool
 
@@ -41,6 +42,7 @@ DATA_CHECKS = (
     ("csnp", "cSNP", panther_engine.csnp),
     ("refmap", "refmap", panther_engine.refmap),
     ("hmmscore", "hmmscore", panther_engine.hmmscore),
+    ("treegrafter", "treegrafter", panther_engine.treegrafter),
 )
 """Each service whose jobs need data: its name, its data's name, and the engine module whose
 `check_data()` checks it. Looked up when called, so a test can patch a module's check."""
@@ -87,6 +89,8 @@ def job_options(settings: Settings) -> JobOptions:
         hmmscore_cpu=settings.hmmscore_cpu,
         hmmscore_time_limit_seconds=settings.hmmscore_time_limit_seconds,
         hmmscore_min_time_limit_seconds=settings.hmmscore_min_time_limit_seconds,
+        treegrafter_time_limit_seconds=settings.treegrafter_time_limit_seconds,
+        treegrafter_min_time_limit_seconds=settings.treegrafter_min_time_limit_seconds,
     )
 
 
@@ -110,7 +114,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         results_budget=settings.results_budget_mib * MIB,
         versions=app.state.versions,
         options=job_options(settings),
-        max_running={"hmmscore": settings.hmmscore_max_running},
+        max_running={
+            "hmmscore": settings.hmmscore_max_running,
+            "treegrafter": settings.treegrafter_max_running,
+        },
+        shared_running=(
+            frozenset({"hmmscore", "treegrafter"}),
+            settings.hmm_library_max_running,
+        ),
     )
     app.state.jobs = runner
     try:

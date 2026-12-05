@@ -7,6 +7,7 @@ from panther_engine.core.tools import TOOLS, ToolReport
 from panther_engine.csnp import DATA_VERSION as CSNP_DATA_VERSION
 from panther_engine.hmmscore import DATA_VERSION as HMMSCORE_DATA_VERSION
 from panther_engine.refmap import DATA_VERSION as REFMAP_DATA_VERSION
+from panther_engine.treegrafter import DATA_VERSION as TREEGRAFTER_DATA_VERSION
 
 from panther_api.main import create_app
 from panther_api.versions import read_versions
@@ -54,16 +55,22 @@ def test_read_versions_names_each_services_data_version() -> None:
         ("csnp", CSNP_DATA_VERSION),
         ("refmap", REFMAP_DATA_VERSION),
         ("hmmscore", HMMSCORE_DATA_VERSION),
+        ("treegrafter", TREEGRAFTER_DATA_VERSION),
     ]
-    # cSNP's frozen PANTHER 9 data (CLAUDE.md), and refmap's and hmmscore's PANTHER 19, whatever
-    # the engine calls the constants.
-    assert (CSNP_DATA_VERSION, REFMAP_DATA_VERSION, HMMSCORE_DATA_VERSION) == ("9", "19", "19")
+    # cSNP's frozen PANTHER 9 data (CLAUDE.md), and refmap's, hmmscore's and treegrafter's
+    # PANTHER 19, whatever the engine calls the constants.
+    assert (
+        CSNP_DATA_VERSION,
+        REFMAP_DATA_VERSION,
+        HMMSCORE_DATA_VERSION,
+        TREEGRAFTER_DATA_VERSION,
+    ) == ("9", "19", "19", "19")
 
 
 def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    assert [item.panther for item in read_versions().data] == ["9", "19", "19"]
+    assert [item.panther for item in read_versions().data] == ["9", "19", "19", "19"]
 
 
 @pytest.mark.parametrize(
@@ -72,6 +79,7 @@ def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) 
         ("csnp", [("csnp", "9")]),
         ("refmap", [("refmap", "19")]),
         ("hmmscore", [("hmmscore", "19")]),
+        ("treegrafter", [("treegrafter", "19")]),
         ("tools", []),
     ],
 )
@@ -106,6 +114,7 @@ def test_versions_lists_every_tool(client: TestClient) -> None:
             {"service": "csnp", "panther": "9"},
             {"service": "refmap", "panther": "19"},
             {"service": "hmmscore", "panther": "19"},
+            {"service": "treegrafter", "panther": "19"},
         ],
     }
 

@@ -25,7 +25,7 @@ describe('the home page', () => {
       'Coding SNP impact scoring',
       'Protein ID mapping',
       'HMM scoring',
-      'Tree grafting',
+      'TreeGrafter',
       'Scoring tools',
     ])
   })
@@ -60,22 +60,21 @@ describe('the home page', () => {
     expect(hmmscore.queryByText(/coming soon/i)).not.toBeInTheDocument()
   })
 
-  it('marks only tree grafting coming soon', () => {
+  it('links to the TreeGrafter form, with no coming-soon mark', () => {
     renderRoute('/')
 
-    const marked = main()
-      .getAllByRole('heading', { level: 2 })
-      .filter(heading => within(heading.closest('section')!).queryByText(/coming soon/i))
-      .map(heading => heading.textContent)
-    expect(marked).toEqual(['Tree grafting'])
+    const treegrafter = card(/treegrafter/i)
+    expect(treegrafter.getByRole('link', { name: /graft a protein sequence/i })).toHaveAttribute(
+      'href',
+      '/treegrafter'
+    )
+    expect(treegrafter.queryByText(/coming soon/i)).not.toBeInTheDocument()
   })
 
-  it('marks tree grafting coming soon, and links to its page', () => {
+  it('marks no service coming soon', () => {
     renderRoute('/')
 
-    const shown = card(/tree grafting/i)
-    expect(shown.getByText(/coming soon/i)).toBeInTheDocument()
-    expect(shown.getByRole('link')).toHaveAttribute('href', '/treegrafter')
+    expect(main().queryByText(/coming soon/i)).not.toBeInTheDocument()
   })
 
   it('keeps the scoring tools check', () => {

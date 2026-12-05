@@ -95,7 +95,7 @@
           "jobs"
         ],
         "summary": "Start a job",
-        "description": "Start a job for `service` with its `input`. The job runs after this request returns.\n\nAn input the job can't run with is a 422, and no job is created. A problem only the work can\nfind, such as a `csnp` sequence BLAST+ can't read, fails the job with a 422 `error`. A valid\nrequest is a 503 when it would wait and too many jobs are already waiting. An `hmmscore`\nsequence over the configured residue limit is a 422 too.",
+        "description": "Start a job for `service` with its `input`. The job runs after this request returns.\n\nAn input the job can't run with is a 422, and no job is created. A problem only the work can\nfind, such as a `csnp` sequence BLAST+ can't read, fails the job with a 422 `error`. A valid\nrequest is a 503 when it would wait and too many jobs are already waiting. An `hmmscore` or\n`treegrafter` sequence over the configured residue limit is a 422 too.",
         "operationId": "create_job_api_v1_jobs_post",
         "requestBody": {
           "content": {
@@ -113,6 +113,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/HmmscoreJobRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TreegrafterJobRequest"
                   }
                 ],
                 "title": "Job Request",
@@ -122,7 +125,8 @@
                     "tools": "#/components/schemas/ToolsJobRequest",
                     "csnp": "#/components/schemas/CsnpJobRequest",
                     "refmap": "#/components/schemas/RefmapJobRequest",
-                    "hmmscore": "#/components/schemas/HmmscoreJobRequest"
+                    "hmmscore": "#/components/schemas/HmmscoreJobRequest",
+                    "treegrafter": "#/components/schemas/TreegrafterJobRequest"
                   }
                 }
               }
@@ -156,6 +160,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/HmmscoreJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TreegrafterJob"
                     }
                   ],
                   "title": "Response Create Job Api V1 Jobs Post",
@@ -165,7 +172,8 @@
                       "tools": "#/components/schemas/ToolsJob",
                       "csnp": "#/components/schemas/CsnpJob",
                       "refmap": "#/components/schemas/RefmapJob",
-                      "hmmscore": "#/components/schemas/HmmscoreJob"
+                      "hmmscore": "#/components/schemas/HmmscoreJob",
+                      "treegrafter": "#/components/schemas/TreegrafterJob"
                     }
                   }
                 }
@@ -270,6 +278,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/HmmscoreJob"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TreegrafterJob"
                     }
                   ],
                   "discriminator": {
@@ -278,7 +289,8 @@
                       "tools": "#/components/schemas/ToolsJob",
                       "csnp": "#/components/schemas/CsnpJob",
                       "refmap": "#/components/schemas/RefmapJob",
-                      "hmmscore": "#/components/schemas/HmmscoreJob"
+                      "hmmscore": "#/components/schemas/HmmscoreJob",
+                      "treegrafter": "#/components/schemas/TreegrafterJob"
                     }
                   },
                   "title": "Response Get Job Api V1 Jobs  Job Id  Get"
@@ -697,7 +709,7 @@
           "panther"
         ],
         "title": "DataVersion",
-        "description": "The PANTHER release whose data a scoring service reads, such as \"9\" for cSNP's frozen\nPANTHER 9 data, or \"19\" for refmap's and hmmscore's. It names the release the engine reads,\nnot whether the data is installed."
+        "description": "The PANTHER release whose data a scoring service reads, such as \"9\" for cSNP's frozen\nPANTHER 9 data, or \"19\" for refmap's, hmmscore's and treegrafter's. It names the release the\nengine reads, not whether the data is installed."
       },
       "Health": {
         "properties": {
@@ -1328,6 +1340,257 @@
         ],
         "title": "ToolsResult",
         "description": "Each external tool the engine uses, in the engine's order. Never where it was found."
+      },
+      "TreegrafterHit": {
+        "properties": {
+          "panther_id": {
+            "type": "string",
+            "title": "Panther Id"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "graft_point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graft Point"
+          },
+          "go_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Go Terms"
+          },
+          "protein_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein Class"
+          },
+          "score": {
+            "type": "string",
+            "title": "Score"
+          },
+          "evalue": {
+            "type": "string",
+            "title": "Evalue"
+          },
+          "domain_score": {
+            "type": "string",
+            "title": "Domain Score"
+          },
+          "domain_evalue": {
+            "type": "string",
+            "title": "Domain Evalue"
+          },
+          "hmm_from": {
+            "type": "integer",
+            "title": "Hmm From"
+          },
+          "hmm_to": {
+            "type": "integer",
+            "title": "Hmm To"
+          },
+          "ali_from": {
+            "type": "integer",
+            "title": "Ali From"
+          },
+          "ali_to": {
+            "type": "integer",
+            "title": "Ali To"
+          },
+          "env_from": {
+            "type": "integer",
+            "title": "Env From"
+          },
+          "env_to": {
+            "type": "integer",
+            "title": "Env To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "panther_id",
+          "node_id",
+          "graft_point",
+          "go_terms",
+          "protein_class",
+          "score",
+          "evalue",
+          "domain_score",
+          "domain_evalue",
+          "hmm_from",
+          "hmm_to",
+          "ali_from",
+          "ali_to",
+          "env_from",
+          "env_to"
+        ],
+        "title": "TreegrafterHit",
+        "description": "The best family's graft, with the fields of EBI's output row.\n\n`panther_id` is the graft node's subfamily, else the family, such as `PTHR18976:SF2`.\n`node_id` is the graft node in the family's tree, such as `AN163`, and `graft_point` its\npublic ID, such as `PTN002498710`. `go_terms` and `protein_class` are the graft node's PAINT\nannotations. For a family whose tree the sequence can't be placed in, `node_id`,\n`graft_point` and `protein_class` are null and `go_terms` is empty. `score` and `evalue` are\nthe full sequence's bit score and E-value, and `domain_score` and `domain_evalue` the best\ndomain's, as `hmmsearch` printed them. The coordinates are the best domain's: on the HMM\n(`hmm_from`, `hmm_to`), and on the sequence, of the alignment (`ali_from`, `ali_to`) and its\nenvelope (`env_from`, `env_to`)."
+      },
+      "TreegrafterInput": {
+        "properties": {
+          "sequence": {
+            "type": "string",
+            "maxLength": 1000000,
+            "title": "Sequence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sequence"
+        ],
+        "title": "TreegrafterInput",
+        "description": "One protein to graft onto its PANTHER family's tree.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the\nheader are removed and letters upper-cased before grafting. It may hold only the letters A to\nZ, `.`, `_` and `*`, and at least one letter: `~` and `-` are refused. It may have at most as\nmany residues as the API is configured to take, 10,000 by default and never more. Residues are\nevery character but a final `*`, as for hmmscore. A longer sequence is a 422 naming the limit."
+      },
+      "TreegrafterJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "service": {
+            "type": "string",
+            "const": "treegrafter",
+            "title": "Service"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TreegrafterResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "$ref": "#/components/schemas/Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "service",
+          "status",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "result",
+          "error",
+          "versions"
+        ],
+        "title": "TreegrafterJob",
+        "description": "A `treegrafter` job, with the same fields as every job. `result` is the best family's\ngraft, or a null `hit`, and the date of the PAINT annotation release the graft read.\n\nIts graft has a time limit that grows with the sequence's length. Past it, the job fails with\na 503 `error`: the server may be busy, so try again later, or with a shorter sequence. It fails\nwith the generic 500 when the treegrafter data is missing or a grafting tool fails."
+      },
+      "TreegrafterJobRequest": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "const": "treegrafter",
+            "title": "Service"
+          },
+          "input": {
+            "$ref": "#/components/schemas/TreegrafterInput"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "input"
+        ],
+        "title": "TreegrafterJobRequest",
+        "description": "Start a `treegrafter` job: graft one protein onto its PANTHER family's tree."
+      },
+      "TreegrafterResult": {
+        "properties": {
+          "hit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TreegrafterHit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "annotations": {
+            "type": "string",
+            "title": "Annotations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hit",
+          "annotations"
+        ],
+        "title": "TreegrafterResult",
+        "description": "The best family's graft, or null when no family passes the cutoff, and the date,\n`YYYY-MM-DD`, of the PAINT annotation release the graft read."
       },
       "Versions": {
         "properties": {

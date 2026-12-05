@@ -42,14 +42,15 @@ export const handlers: AnyHandler[] = [
     const body: unknown = await request.json()
     const service =
       typeof body === 'object' && body !== null && 'service' in body ? body.service : undefined
-    // A csnp, refmap or hmmscore job is accepted as the API accepts it, and gets a mock result:
+    // A csnp, refmap, hmmscore or treegrafter job is accepted as the API accepts it, and gets a mock result:
     // a refmap job maps the IDs it was sent, against the organism it was sent. No input is
     // validated.
     if (
       service !== 'tools' &&
       service !== 'csnp' &&
       service !== 'refmap' &&
-      service !== 'hmmscore'
+      service !== 'hmmscore' &&
+      service !== 'treegrafter'
     ) {
       return HttpResponse.json(
         {
@@ -60,7 +61,7 @@ export const handlers: AnyHandler[] = [
           errors: [
             {
               loc: ['body'],
-              msg: 'Only tools, csnp, refmap and hmmscore jobs are mocked',
+              msg: 'Only tools, csnp, refmap, hmmscore and treegrafter jobs are mocked',
               type: 'union_tag_invalid',
             },
           ],

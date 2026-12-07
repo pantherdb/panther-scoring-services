@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 # The default, and the most allowed, for hmmscore's residue limit. It lives with hmmscore's input,
 # so the workers, which import that module, don't load the settings.
 from panther_api.jobs.hmmscore import HMMSCORE_MAX_RESIDUES
+from panther_api.jobs.treegrafter import TREEGRAFTER_MAX_RESIDUES
 
 MIB = 1024 * 1024
 
@@ -38,6 +39,16 @@ HMMSCORE_MIN_TIME_LIMIT_SECONDS = 120
 """The default time limit of the shortest hmmscore sequence: what every search costs whatever its
 length, since `hmmscan` reads the whole library (openspec wire-hmmscore, design.md, decision 3;
 divergence row 14)."""
+
+TREEGRAFTER_TIME_LIMIT_SECONDS = 720
+"""The default time limit of a graft of 10,000 residues: hmmscore's. `titin-10000` took 64.9 s on
+the server (#94), so length matters less than for hmmscore; the ceiling is for a slow or busy
+server (openspec add-treegrafter-job, design.md, decision 4; divergence row 17)."""
+
+TREEGRAFTER_MIN_TIME_LIMIT_SECONDS = 300
+"""The default time limit of the shortest graft: what any graft costs whatever its length, about
+40 s of `hmmsearch` reading the library, then EPA-ng and EBI's steps. The slowest graft measured on
+the server took 65.7 s, so this is about 4.5 times it (#94)."""
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 """The log levels a setting may name. Not CRITICAL: the API logs nothing at that level, so it
@@ -108,6 +119,45 @@ class Settings(BaseSettings):
         ge=0,
         description="--cpu for each hmmscore job, passed to both hmmscan and hmmsearch",
     )
+    # treegrafter's limits (openspec add-treegrafter-job, design.md, decisions 2, 4 and 6).
+    treegrafter_max_residues: int = Field(
+        default=TREEGRAFTER_MAX_RESIDUES,
+        ge=1,
+        le=TREEGRAFTER_MAX_RESIDUES,
+        description=(
+            "The most residues a treegrafter sequence may have, at most 10,000; a longer one is a "
+            "422"
+        ),
+    )
+    treegrafter_time_limit_seconds: int = Field(
+        default=TREEGRAFTER_TIME_LIMIT_SECONDS,
+        ge=1,
+        description=(
+            "How long a treegrafter job may run at 10,000 residues, the most a job gets; a shorter "
+            "sequence gets less, down to the minimum time limit"
+        ),
+    )
+    treegrafter_min_time_limit_seconds: int = Field(
+        default=TREEGRAFTER_MIN_TIME_LIMIT_SECONDS,
+        ge=1,
+        description=(
+            "How long a treegrafter job of the shortest sequence may run, at most the time limit; "
+            "a longer one gets more, in proportion to its residues, up to the time limit at 10,000"
+        ),
+    )
+    treegrafter_max_running: int = Field(
+        default=1,
+        ge=1,
+        description="treegrafter jobs that may run at once; more wait, queued, without a worker",
+    )
+    hmm_library_max_running: int = Field(
+        default=1,
+        ge=1,
+        description=(
+            "hmmscore and treegrafter jobs, together, that may run at once, besides each one's own "
+            "cap: each reads a PANTHER HMM library of 3.4 GB or more"
+        ),
+    )
     log_level: LogLevel = Field(
         default="INFO",
         description="The lowest level logged: DEBUG, INFO, WARNING or ERROR, in any case",
@@ -123,13 +173,21 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _floor_within_the_time_limit(self) -> Self:
-        """Refuse a minimum time limit over the time limit, naming both settings."""
-        if self.hmmscore_min_time_limit_seconds > self.hmmscore_time_limit_seconds:
-            raise ValueError(
-                "PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS "
-                f"({self.hmmscore_min_time_limit_seconds}) must be at most "
-                f"PANTHER_API_HMMSCORE_TIME_LIMIT_SECONDS ({self.hmmscore_time_limit_seconds})"
-            )
+        """Refuse a minimum time limit over the time limit, naming both settings, for each
+        service with a time limit by length."""
+        for service, floor, ceiling in (
+            ("HMMSCORE", self.hmmscore_min_time_limit_seconds, self.hmmscore_time_limit_seconds),
+            (
+                "TREEGRAFTER",
+                self.treegrafter_min_time_limit_seconds,
+                self.treegrafter_time_limit_seconds,
+            ),
+        ):
+            if floor > ceiling:
+                raise ValueError(
+                    f"PANTHER_API_{service}_MIN_TIME_LIMIT_SECONDS ({floor}) must be at most "
+                    f"PANTHER_API_{service}_TIME_LIMIT_SECONDS ({ceiling})"
+                )
         return self
 
     @field_validator("log_level", mode="before")

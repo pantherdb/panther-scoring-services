@@ -9,7 +9,7 @@ import { server } from '../mocks/server'
 import { renderRoute } from '../utils/render'
 
 const ID = '0b6f5ad2-5d1e-4f63-9f4e-3c1de2a8f001'
-const TABS = [/^cSNP scoring$/, /^ID mapping$/, /^HMM scoring$/, /^TreeGrafter \(coming soon\)$/]
+const TABS = [/^cSNP scoring$/, /^ID mapping$/, /^HMM scoring$/, /^TreeGrafter$/]
 
 function tabs() {
   return within(screen.getByRole('navigation', { name: /services/i })).getAllByRole('link')
@@ -36,7 +36,7 @@ describe('the header', () => {
     expect(await screen.findByRole('link', { name: /score coding snps/i })).toBeInTheDocument()
   })
 
-  it('lists the four services in priority order, marking only TreeGrafter not available yet', () => {
+  it('lists the four services in priority order, with no coming-soon mark', () => {
     renderRoute('/')
 
     const shown = tabs()
@@ -48,6 +48,7 @@ describe('the header', () => {
       '/hmmscore',
       '/treegrafter',
     ])
+    expect(screen.getByRole('navigation', { name: /services/i })).not.toHaveTextContent(/soon/i)
   })
 
   it('marks no tab as current on the home page', () => {

@@ -22,7 +22,7 @@ Every non-trivial change goes through OpenSpec. We don't follow the five-phase P
 | ---- | ------- | ------------ |
 | Explore (optional) | `/opsx:explore` | Think an idea through with the assistant. No files are written |
 | Propose | `/opsx:propose <change-name>` | Creates `openspec/changes/<change-name>/` with `proposal.md`, `design.md`, `tasks.md` and spec deltas |
-| Review | Open a pull request | The owner of every area the change touches approves it before any code is written |
+| Review | Open a pull request | The owner of every area the change touches approves it before any code is written. When the plan and the code share a pull request, the owners approve the plan with a comment, such as "artifacts approved", and give the GitHub approval when it's ready to merge (#85) |
 | Apply | `/opsx:apply` | The assistant works through `tasks.md` and ticks tasks off |
 | Archive | `/opsx:archive` | Spec deltas merge into `openspec/specs/`, and the change moves to `openspec/changes/archive/` |
 
@@ -133,7 +133,7 @@ Pull requests and CI are what actually stop mistakes. Everything else here is ag
 
 | Gate | What it does |
 | ---- | ------------ |
-| `main` ruleset (`.github/rulesets/main.json`) | No direct pushes, force-pushes or deletion of `main`. Every merge needs a pull request, one approval from a code owner, resolved review threads and a passing `ci-passed`. Approvals are dismissed when new commits are pushed. It applies to admins too |
+| `main` ruleset (`.github/rulesets/main.json`) | No direct pushes, force-pushes or deletion of `main`. Every merge needs a pull request, one approval from a code owner, resolved review threads and a passing `ci-passed`. An approval stays when new commits are pushed, so read what changed since it before merging (#85). It applies to admins too |
 | `CODEOWNERS` (`.github/CODEOWNERS`) | Who GitHub asks to review, and whose approval counts |
 | CI (`.github/workflows/ci.yml`) | What each job runs is in [docs/testing/README.md](docs/testing/README.md#what-ci-runs). Code changes need an OpenSpec change or the `no-spec` label ([Small Fixes](#small-fixes)) |
 | Secret scanning with push protection | GitHub rejects a push that contains a known secret format |

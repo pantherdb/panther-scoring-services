@@ -387,6 +387,14 @@ uv run panther-engine refmap data manifest panther_classifications.tar.gz stats 
 - **Where they go:** the data folder, under `treegrafter/19/`: `famhmm/binHmm`, each family's `Tree_MSF/<family>.AN.fasta`, `.bifurcate.newick` and `.newick`, and `library.sha256`. Each release goes under `annotations/<date>/`, as EBI's `prepare` writes it, one JSON file per family, with `prepared.sha256`. `annotations/active` holds the date of the release grafting reads.
 - **The disk it takes:** about 4.4 GB for the library, plus 320 MB per prepared release. A fetch also needs room for the release's file and a release being prepared, in a temporary folder in the data folder, and about 1.4 GB of memory to prepare it.
 
+**The fixture instead of the full data.** To run the API's treegrafter jobs without the full library, install the committed fixture into `.data/`, natively, from `engine/`:
+
+```sh
+uv run panther-engine treegrafter data install-fixture --data-dir ../.data
+```
+
+It lays the fixture out under `treegrafter/19/` as a fetch would, with its release, 2026-08-28, prepared and active. Only its three families graft: APOE grafts to `PTHR18976:SF2` at `AN163`, and any protein outside them gets no hit. Nothing is checked against the pin, so `data verify` doesn't pass on it. It refuses, writing nothing, a folder that holds the fetched library (`library.sha256`), which the fixture would overwrite; on a folder holding the fixture, it installs it again. `--fixture DIR` takes another fixture; the default, `tests/fixtures/treegrafter`, is relative to `engine/` (`add-treegrafter-job`, decision 10).
+
 Fetch the library and the current release natively, from `engine/`:
 
 ```sh

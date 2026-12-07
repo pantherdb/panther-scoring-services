@@ -12,7 +12,12 @@ from fastapi.exceptions import RequestValidationError
 from panther_api.jobs.models import JOB_ADAPTER, Job
 from panther_api.jobs.runner import JobRunner, QueueFullError
 from panther_api.jobs.store import JobRecord
-from panther_api.jobs.work import HmmscoreJobRequest, JobRequest, SerializedResult
+from panther_api.jobs.work import (
+    HmmscoreJobRequest,
+    JobRequest,
+    SerializedResult,
+    TreegrafterJobRequest,
+)
 from panther_api.problems import Problem
 from panther_api.settings import Settings
 
@@ -57,20 +62,27 @@ def _settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def _check_hmmscore_residues(job_request: HmmscoreJobRequest, most: int) -> None:
-    """Refuse a sequence over the configured residue limit with a 422 on `sequence`, as any
-    invalid field is.
+def _check_residues(job_request: JobRequest, settings: Settings) -> None:
+    """Refuse a sequence over its service's configured residue limit with a 422 on `sequence`, as
+    any invalid field is. hmmscore and treegrafter have one; the other services don't.
 
     The limit is a setting, read at startup, and the committed schema must equal the served one,
     so the model can't hold it (openspec add-hmmscore-job, design.md, decision 7). The message
     names the limit, which is configuration, never the sequence.
     """
-    if job_request.input.residues > most:
+    match job_request:
+        case HmmscoreJobRequest():
+            residues, most = job_request.input.residues, settings.hmmscore_max_residues
+        case TreegrafterJobRequest():
+            residues, most = job_request.input.residues, settings.treegrafter_max_residues
+        case _:
+            return
+    if residues > most:
         raise RequestValidationError(
             [
                 {
                     "type": "value_error",
-                    "loc": ("body", "hmmscore", "input", "sequence"),
+                    "loc": ("body", job_request.service, "input", "sequence"),
                     "msg": f"The sequence has more than {most:,} residues.",
                 }
             ]
@@ -123,11 +135,10 @@ async def create_job(
 
     An input the job can't run with is a 422, and no job is created. A problem only the work can
     find, such as a `csnp` sequence BLAST+ can't read, fails the job with a 422 `error`. A valid
-    request is a 503 when it would wait and too many jobs are already waiting. An `hmmscore`
-    sequence over the configured residue limit is a 422 too.
+    request is a 503 when it would wait and too many jobs are already waiting. An `hmmscore` or
+    `treegrafter` sequence over the configured residue limit is a 422 too.
     """
-    if isinstance(job_request, HmmscoreJobRequest):
-        _check_hmmscore_residues(job_request, _settings(request).hmmscore_max_residues)
+    _check_residues(job_request, _settings(request))
     try:
         record = _runner(request).submit(job_request)
     except QueueFullError:

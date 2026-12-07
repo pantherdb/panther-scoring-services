@@ -16,6 +16,9 @@ engine's. A golden folder, `tests/golden/treegrafter/`, holds:
 `hmmsearch`'s report isn't kept: it ends with CPU times (port-hmmscore's lesson). A result's row
 maps to a hit as the engine's does: `-` is no value, and the GO terms are split on `,`. EBI's row
 has no graft point, so the comparison leaves the engine's out.
+
+`__all__` is what the API's tests import, to graft the golden cases through the API against the
+committed fixture (add-treegrafter-job, decision 9). The engine's CLI and tests use the rest.
 """
 
 import dataclasses
@@ -48,6 +51,8 @@ from panther_engine.treegrafter.scoring import (
     hit_from_row,
     score,
 )
+
+__all__ = ["Case", "data_folder", "differences", "expected_hit", "read_cases", "sequence_of"]
 
 GOLDEN = Path("tests/golden/treegrafter")
 FIXTURE = Path("tests/fixtures/treegrafter")

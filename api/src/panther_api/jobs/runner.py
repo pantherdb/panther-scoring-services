@@ -24,7 +24,8 @@ from http import HTTPStatus
 
 from fastapi.concurrency import run_in_threadpool
 from panther_engine.core.errors import InputError
-from panther_engine.hmmscore import TimeLimitError
+from panther_engine.hmmscore import TimeLimitError as HmmscoreTimeLimitError
+from panther_engine.treegrafter import TimeLimitError as TreegrafterTimeLimitError
 
 from panther_api.jobs import store as job_store
 from panther_api.jobs.store import JobRecord, JobStore
@@ -34,8 +35,10 @@ from panther_api.jobs.work import (
     JobOptions,
     JobRequest,
     Service,
+    TreegrafterJobRequest,
     hmmscore_time_limit,
     run_job,
+    treegrafter_time_limit,
 )
 from panther_api.problems import Problem
 from panther_api.versions import Versions
@@ -44,13 +47,23 @@ logger = logging.getLogger(__name__)
 
 UNEXPECTED_JOB_DETAIL = "The job hit an unexpected error and could not complete."
 WORKER_STOPPED_DETAIL = "The worker running the job stopped unexpectedly."
-TIME_LIMIT_DETAIL = (
-    "The search took longer than this service allows. The server may be busy: try again later, "
-    "or with a shorter sequence."
-)
-"""A job past its time limit: a 503, since a short query gets there only on a busy server, so the
-input isn't at fault (openspec wire-hmmscore, design.md, decision 3). The API's own text, not the
-engine's."""
+TIME_LIMIT_DETAILS: Mapping[str, str] = {
+    "hmmscore": (
+        "The search took longer than this service allows. The server may be busy: try again "
+        "later, or with a shorter sequence."
+    ),
+    "treegrafter": (
+        "The graft took longer than this service allows. The server may be busy: try again "
+        "later, or with a shorter sequence."
+    ),
+}
+"""A job past its time limit, by service: a 503, since a short query gets there only on a busy
+server, so the input isn't at fault (openspec wire-hmmscore, design.md, decision 3). The API's own
+text, not the engine's. A graft's says "graft", since its slow step can be EPA-ng (openspec
+add-treegrafter-job, design.md, decision 5)."""
+
+TIME_LIMIT_ERRORS = (HmmscoreTimeLimitError, TreegrafterTimeLimitError)
+"""The engine's time-limit errors, one per service with a time limit. They're separate classes."""
 
 TRACEBACK_INTERVAL = timedelta(minutes=10)
 """An unexpected error's traceback is logged once in this time; repeats name that job instead."""
@@ -184,6 +197,7 @@ class JobRunner:
         versions: Versions,
         options: JobOptions,
         max_running: Mapping[Service, int] | None = None,
+        shared_running: tuple[frozenset[Service], int] | None = None,
     ) -> None:
         """`options` go to every job's work, beside its request: what it needs from the settings,
         which a worker never reads (openspec wire-hmmscore, design.md, decision 2).
@@ -191,14 +205,26 @@ class JobRunner:
         `max_running` caps the jobs of a service that may run at once, such as
         `{"hmmscore": 1}`; a service it doesn't name is capped only by the workers.
 
-        Raises ValueError if `max_running` names a service `JobRequest` doesn't have: a misspelled
-        key would otherwise leave that service uncapped without a word. Also if a cap is below 1,
-        which would leave that service's jobs queued for ever.
+        `shared_running` caps the jobs of a group of services that may run at once, together,
+        such as `(frozenset({"hmmscore", "treegrafter"}), 1)`, besides each one's own cap. A job of
+        the group runs only when its own cap and the shared one both have room (openspec
+        add-treegrafter-job, design.md, decision 6).
+
+        Raises ValueError if `max_running` or `shared_running` names a service `JobRequest`
+        doesn't have: a misspelled key would otherwise leave that service uncapped without a word.
+        Also if a cap is below 1, which would leave those jobs queued for ever.
         """
         if unknown := sorted(set(max_running or {}) - SERVICES):
             raise ValueError(f"max_running names services that don't exist: {', '.join(unknown)}")
         if below := sorted(service for service, most in (max_running or {}).items() if most < 1):
             raise ValueError(f"max_running caps services below 1: {', '.join(below)}")
+        shared_group, shared_most = shared_running or (frozenset[str](), 0)
+        if unknown := sorted(shared_group - SERVICES):
+            raise ValueError(
+                f"shared_running names services that don't exist: {', '.join(unknown)}"
+            )
+        if shared_running is not None and shared_most < 1:
+            raise ValueError(f"shared_running's cap is below 1: {shared_most}")
         self.store = JobStore(expiry, results_budget=results_budget)
         self._versions = versions
         self._options = options
@@ -213,6 +239,9 @@ class JobRunner:
         self._running_caps = {
             service: asyncio.Semaphore(most) for service, most in self._max_running.items()
         }
+        self._shared_group: frozenset[str] = shared_group
+        self._shared_most = shared_most
+        self._shared_cap = asyncio.Semaphore(shared_most) if shared_running is not None else None
         self._tasks: set[asyncio.Task[None]] = set()
         # Jobs submitted and not yet finished, running or waiting, by service.
         self._unfinished: Counter[str] = Counter()
@@ -220,19 +249,26 @@ class JobRunner:
         self._refusals = _Refusals()
 
     def _waiting(self, unfinished: Mapping[str, int]) -> int:
-        """How many of these unfinished jobs wait, for a worker or for their service's cap.
+        """How many of these unfinished jobs wait, for a worker, for their service's cap or for
+        the shared cap.
 
         A capped service's jobs hold its cap until they finish, so min(unfinished, cap) of them
-        hold it, and the rest wait for it, holding nothing. Those holders and every uncapped job
-        then take worker slots, so min(workers, Σ min(unfinished, cap)) run: a worker is idle only
+        hold it, and the rest wait for it, holding nothing. Of the shared group's holders, at most
+        the shared cap's number can also hold the shared place. Those, and every job outside the
+        group, then take worker slots, so min(workers, what could run) run: a worker is idle only
         when no job is waiting for one. The rest wait. With no caps it's the jobs past one per
         worker, as before the caps.
         """
-        could_run = sum(
-            min(count, self._max_running.get(service, count))
-            for service, count in unfinished.items()
-        )
-        return sum(unfinished.values()) - min(self._workers, could_run)
+        grouped = others = 0
+        for service, count in unfinished.items():
+            could = min(count, self._max_running.get(service, count))
+            if service in self._shared_group:
+                grouped += could
+            else:
+                others += could
+        if self._shared_cap is not None:
+            grouped = min(grouped, self._shared_most)
+        return sum(unfinished.values()) - min(self._workers, others + grouped)
 
     def submit(self, request: JobRequest) -> JobRecord:
         """Store a new job and start its task. Call it on the event loop.
@@ -277,7 +313,15 @@ class JobRunner:
         # takes its service's place before a worker slot, so while it waits for the cap it holds
         # no worker, and another service's job runs on the free one.
         cap = self._running_caps.get(request.service, nullcontext())
-        async with cap, self._slots:
+        # Then the shared place, if the service is in the group: always in this order, its own cap
+        # first, so no two jobs each hold what the other waits for (design.md of
+        # add-treegrafter-job, decision 6).
+        shared = (
+            self._shared_cap
+            if self._shared_cap is not None and request.service in self._shared_group
+            else nullcontext()
+        )
+        async with cap, shared, self._slots:
             job.start()
             pool = self._pool
             try:
@@ -291,12 +335,11 @@ class JobRunner:
                 self.store.fail(job, _job_problem(WORKER_STOPPED_DETAIL))
                 self._replace_pool(pool)
                 self._log_unexpected(job, error, "failed 500, the worker stopped")
-            except TimeLimitError:
+            except TIME_LIMIT_ERRORS:
                 # Not a fault, and not the input's: the server was too busy, or the sequence too
                 # long, for the limit. Logged as a fixed outcome with the limit, no traceback.
-                self.store.fail(
-                    job, _job_problem(TIME_LIMIT_DETAIL, HTTPStatus.SERVICE_UNAVAILABLE)
-                )
+                detail = TIME_LIMIT_DETAILS[request.service]
+                self.store.fail(job, _job_problem(detail, HTTPStatus.SERVICE_UNAVAILABLE))
                 logger.warning("%s", self._finish_line(job, self._past_its_time_limit(request)))
             except InputError as error:
                 # The user's input, not a fault: the engine writes the message for the user, with
@@ -317,9 +360,13 @@ class JobRunner:
     def _past_its_time_limit(self, request: JobRequest) -> str:
         """The outcome of a job past its time limit, worked out as the work did, from the
         request and the options, so it needs nothing from the exception."""
-        if not isinstance(request, HmmscoreJobRequest):
-            return "failed 503, past its time limit"
-        limit = hmmscore_time_limit(request.input.residues, self._options)
+        match request:
+            case HmmscoreJobRequest():
+                limit = hmmscore_time_limit(request.input.residues, self._options)
+            case TreegrafterJobRequest():
+                limit = treegrafter_time_limit(request.input.residues, self._options)
+            case _:
+                return "failed 503, past its time limit"
         return f"failed 503, past its time limit of {limit} s"
 
     @staticmethod

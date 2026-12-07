@@ -1,5 +1,5 @@
 import type { JobService as Service, JobStatus, WireJob } from '@/app/api/wire'
-import { csnpJob, hmmscoreJob, refmapJob, toolsJob } from '@/mocks/data/jobs'
+import { csnpJob, hmmscoreJob, refmapJob, toolsJob, treegrafterJob } from '@/mocks/data/jobs'
 
 /**
  * What a job was submitted with, and when: a refmap job maps `ids` against `organism`, and an
@@ -16,6 +16,7 @@ const JOB_BODIES: Record<Service, (id: string, status: JobStatus, request: Submi
     csnp: csnpJob,
     refmap: (id, status, { ids, organism }) => refmapJob(id, status, ids, organism),
     hmmscore: (id, status, { createdAt }) => hmmscoreJob(id, status, createdAt),
+    treegrafter: treegrafterJob,
   }
 
 // The mocked API's jobs, by id, with their service, what a refmap job was submitted with, and

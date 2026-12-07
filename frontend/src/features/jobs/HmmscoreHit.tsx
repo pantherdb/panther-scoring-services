@@ -1,16 +1,11 @@
-import { IconExternalLink } from '@tabler/icons-react'
-
 import type { HmmscoreResult } from '@/app/api/wire'
+import { familyUrl } from '@/app/links'
+import { ExternalLink } from '@/components/ExternalLink'
 
 import { AlignmentText } from './AlignmentText'
 
 type Props = {
   result: HmmscoreResult
-}
-
-/** pantherdb.org's page for a family or subfamily, as the legacy site linked to it. */
-export function familyUrl(pantherId: string) {
-  return `https://www.pantherdb.org/panther/family.do?clsAccession=${encodeURIComponent(pantherId)}`
 }
 
 // An hmmscore job's result: the hit's PANTHER ID, linking to its family page, its name, and its
@@ -25,16 +20,12 @@ export function HmmscoreHit({ result }: Props) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         <dt className="font-medium">PANTHER ID</dt>
         <dd>
-          <a
-            className="inline-flex items-center gap-1 font-mono text-primary-700 underline hover:no-underline"
+          <ExternalLink
             href={familyUrl(hit.panther_id)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${hit.panther_id} on pantherdb.org (opens in a new tab)`}
+            name={`${hit.panther_id} on pantherdb.org`}
           >
             {hit.panther_id}
-            <IconExternalLink size={14} aria-hidden="true" />
-          </a>
+          </ExternalLink>
         </dd>
         <dt className="font-medium">Name</dt>
         <dd className="break-words">{hit.name}</dd>

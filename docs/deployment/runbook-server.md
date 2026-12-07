@@ -126,7 +126,7 @@ The same as the `web` image's nginx config, `frontend/nginx/default.conf.templat
 
 ## The API's Data
 
-The API reads each service's data from the folder `PANTHER_DATA_DIR` names, mounted read-only into its container: the cSNP data under `csnp/`; for ID mapping, the refmap data under `refmap/19/`, PANTHER 19's generic mapping release; and for HMM scoring, PANTHER 19's HMM library under `hmmscore/19/` ([below](#the-hmm-library)). Until the refmap data is there, every `refmap` job fails with the generic error, and the API's log says at startup which files are missing (`refmap jobs will fail until the refmap data is in place: …`); everything else works.
+The API reads each service's data from the folder `PANTHER_DATA_DIR` names, mounted read-only into its container: the cSNP data under `csnp/`; for ID mapping, the refmap data under `refmap/19/`, PANTHER 19's generic mapping release; for HMM scoring, PANTHER 19's HMM library under `hmmscore/19/` ([below](#the-hmm-library)); and for TreeGrafter, PANTHER 19's TreeGrafter library and a PAINT annotation release under `treegrafter/19/` ([below](#the-treegrafter-data)). Until the refmap data is there, every `refmap` job fails with the generic error, and the API's log says at startup which files are missing (`refmap jobs will fail until the refmap data is in place: …`); everything else works.
 
 Fetch it into the same folder once, before or with the deploy that wires `refmap` in. The server's outbound HTTPS goes through a TLS-inspecting proxy whose CA the container doesn't trust: the CA secret is used only while the image builds, and leaves nothing in it. So download the release on the host, which trusts the CA, then hand the local copies to the engine's CLI in the API image, as the user who owns the data folder. From a new, empty folder:
 
@@ -178,15 +178,29 @@ docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:
 
 `-C -` resumes a download that stopped. `fetch` checks the tarball's size and sha256 against the pin in the engine (`hmmscore/data.json`), keeps only what scoring reads, and checks every file it writes, in a temporary folder inside the data folder, before moving any into place: the data folder needs room for the library while it's written, and the user `fetch` runs as must be able to write to the data folder itself, not only `hmmscore/`. On the server, the data folder belonged to root, and `fetch` stopped with `Permission denied` until `chown` gave its top level to that user ([2026-11-20-server.md](2026-11-20-server.md)). It writes nothing under `hmmscore/19/` unless every file matches, and run again, it only checks the files. `panther-engine hmmscore data verify --data-dir /fetch`, in the same `docker run`, checks a folder already in place. The tarball can be deleted afterwards. The API reads the library when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. [engine.md, The hmmscore Full Library](../testing/engine.md#the-hmmscore-full-library) has the details.
 
+### The TreeGrafter Data
+
+TreeGrafter reads PANTHER 19's TreeGrafter library, `PANTHER19.0_data_trees_hmms_only.tar.gz` on `data.pantherdb.org`, 3.07 GB, and one PAINT annotation release, about 24 MB, under `treegrafter/19/`: about 4.4 GB for the library and 320 MB per prepared release. Until they're there, every `treegrafter` job fails with the generic error, and the API's log says at startup what's missing (`treegrafter jobs will fail until the treegrafter data is in place: …`); everything else works.
+
+Fetch them once, before or with the deploy that wires `treegrafter` in, with the engine's CLI in the API image, as the user who owns the data folder:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image>   panther-engine treegrafter data fetch --data-dir /fetch
+```
+
+`fetch` downloads the library and the current annotation release, checks both against the pins in the engine (`treegrafter/data.json`), prepares the release and makes it active. A host that has to download through a proxy can hand it local copies with `--library FILE` and `--annotation-file FILE`, mounted into the container as for the HMM library. Preparing a release takes about 1.4 GB of memory. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
+
 ### The API's Settings
 
 `PANTHER_API_RESULTS_BUDGET_MIB` caps the memory the finished jobs' results may take; set it to suit the server ([api.md, Settings](../testing/api.md#settings)).
 
 The five `hmmscore` settings bound what an HMM search may take: `PANTHER_API_HMMSCORE_MAX_RESIDUES` (10,000), `PANTHER_API_HMMSCORE_TIME_LIMIT_SECONDS` (720, at 10,000 residues), `PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS` (120, for the shortest sequence), `PANTHER_API_HMMSCORE_MAX_RUNNING` (1) and `PANTHER_API_HMMSCORE_CPU` (0). Their defaults were starting points, with times from a workstation. On 2026-11-20, a short and a long query timed on the server with the full library kept all five ([2026-11-20-server.md](2026-11-20-server.md), #68). Time them again after a change to the server or the library, and set the server's values from them; a lower residue limit goes into [divergence 11](../parity/divergences.md), and other time limits into divergence 14. [api.md, Settings](../testing/api.md#settings) says what each does.
 
+The five `treegrafter` settings do the same for a graft: `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` (10,000, divergence 16), `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` (720, at 10,000 residues), `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` (300, for the shortest sequence; divergence 17), `PANTHER_API_TREEGRAFTER_MAX_RUNNING` (1), and `PANTHER_API_HMM_LIBRARY_MAX_RUNNING` (1), the cap hmmscore and treegrafter jobs share, since each reads a PANTHER HMM library and a graft adds EPA-ng. With it at 1, an HMM search and a graft never run at once. The engine developer timed five grafts on the server on 2026-12-03 (#94), and sets the server's values from those measurements; a change goes into the divergences named.
+
 ### The API's Container
 
-Start the API's container with an init process: `--init` on its `docker run`, as compose's `init: true` does for the `api` service. When a worker process dies, however it dies, the kernel kills the search tool it was running (`hmmscan`, `hmmsearch` or `blastp`), so no search runs on without its time limit: the engine starts each search tool with `PR_SET_PDEATHSIG` (`wire-hmmscore`, design.md, decision 9). The killed tool is left to the container's first process to reap. Without an init, that's the API, which doesn't, so each such tool stays a zombie until the container restarts: harmless, but it shouldn't build up.
+Start the API's container with an init process: `--init` on its `docker run`, as compose's `init: true` does for the `api` service. When a worker process dies, however it dies, the kernel kills the tool it was running (`hmmscan`, `hmmsearch`, `blastp` or `epa-ng`), so no search or graft runs on without its time limit: the engine starts each search tool with `PR_SET_PDEATHSIG` (`wire-hmmscore`, design.md, decision 9). The killed tool is left to the container's first process to reap. Without an init, that's the API, which doesn't, so each such tool stays a zombie until the container restarts: harmless, but it shouldn't build up.
 
 ## Checking It Works
 

@@ -38,6 +38,11 @@ export type HmmscoreInput = Schemas['HmmscoreInput']
 export type HmmscoreResult = Schemas['HmmscoreResult']
 /** A hit's PANTHER ID, name, E-value and bit score as `hmmscan` printed them, and its alignment. */
 export type HmmHit = Schemas['HmmHit']
+export type TreegrafterInput = Schemas['TreegrafterInput']
+/** The best family's graft, or a null `hit`, and the annotation release's date. */
+export type TreegrafterResult = Schemas['TreegrafterResult']
+/** A graft: its family or subfamily, node, public ID, PAINT annotations, scores and coordinates. */
+export type TreegrafterHit = Schemas['TreegrafterHit']
 export type Problem = Schemas['Problem']
 export type ValidationProblem = Schemas['ValidationProblem']
 export type Versions = Schemas['Versions']
@@ -59,6 +64,7 @@ export type Job =
   | (JobBase & { service: 'csnp'; result: CsnpResult | null })
   | (JobBase & { service: 'refmap'; result: RefmapResult | null })
   | (JobBase & { service: 'hmmscore'; result: HmmscoreResult | null })
+  | (JobBase & { service: 'treegrafter'; result: TreegrafterResult | null })
 
 // Epoch milliseconds rather than a Date: the store keeps only serializable values.
 function toMillis(timestamp: string): number
@@ -109,6 +115,8 @@ export function fromWireJob(wire: WireJob): Job | null {
     case 'refmap':
       return { ...fromWireBase(wire), service: wire.service, result: wire.result }
     case 'hmmscore':
+      return { ...fromWireBase(wire), service: wire.service, result: wire.result }
+    case 'treegrafter':
       return { ...fromWireBase(wire), service: wire.service, result: wire.result }
     default:
       return unknownService(wire)

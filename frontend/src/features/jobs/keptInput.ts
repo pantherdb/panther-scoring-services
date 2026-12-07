@@ -1,4 +1,4 @@
-import { CSNP_FIELDS, HMMSCORE_FIELDS, REFMAP_FIELDS } from '@/app/formFields'
+import { CSNP_FIELDS, HMMSCORE_FIELDS, REFMAP_FIELDS, TREEGRAFTER_FIELDS } from '@/app/formFields'
 import type { JobService } from '@/app/api/wire'
 
 // A job's input as the user typed it, kept in this tab's session storage so the job's page
@@ -12,6 +12,7 @@ export const KEPT_FIELDS = {
   csnp: CSNP_FIELDS,
   refmap: REFMAP_FIELDS,
   hmmscore: HMMSCORE_FIELDS,
+  treegrafter: TREEGRAFTER_FIELDS,
 } as const
 
 /** A service whose form "Edit and resubmit" can fill. */

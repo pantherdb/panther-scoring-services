@@ -185,10 +185,24 @@ TreeGrafter reads PANTHER 19's TreeGrafter library, `PANTHER19.0_data_trees_hmms
 Fetch them once, before or with the deploy that wires `treegrafter` in, with the engine's CLI in the API image, as the user who owns the data folder:
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image>   panther-engine treegrafter data fetch --data-dir /fetch
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine treegrafter data fetch --data-dir /fetch
 ```
 
-`fetch` downloads the library and the current annotation release, checks both against the pins in the engine (`treegrafter/data.json`), prepares the release and makes it active. A host that has to download through a proxy can hand it local copies with `--library FILE` and `--annotation-file FILE`, mounted into the container as for the HMM library. Preparing a release takes about 1.4 GB of memory. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
+`fetch` downloads the library and the current annotation release, checks both against the pins in the engine (`treegrafter/data.json`), prepares the release and makes it active. Preparing a release takes about 1.4 GB of memory.
+
+On our server, the container can't download through the proxy, so download the library and the release on the host, as for the HMM library, and hand `fetch` the local copies. From a new, empty folder with room for the 3.07 GB tarball:
+
+```bash
+curl -fO -C - https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER19.0_data_trees_hmms_only.tar.gz
+curl -fO https://data.pantherdb.org/ftp/downloads/paint/19.0/2026-08-28/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
+  panther-engine treegrafter data fetch --data-dir /fetch \
+  --library /release/PANTHER19.0_data_trees_hmms_only.tar.gz \
+  --annotations 2026-08-28 --annotation-file /release/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
+```
+
+`--annotations` names the pinned release to make active, here 2026-08-28; `data.json` lists the pinned releases. On the server, this took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)). The downloaded copies can be deleted afterwards. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
 
 ### The API's Settings
 
@@ -196,7 +210,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API 
 
 The five `hmmscore` settings bound what an HMM search may take: `PANTHER_API_HMMSCORE_MAX_RESIDUES` (10,000), `PANTHER_API_HMMSCORE_TIME_LIMIT_SECONDS` (720, at 10,000 residues), `PANTHER_API_HMMSCORE_MIN_TIME_LIMIT_SECONDS` (120, for the shortest sequence), `PANTHER_API_HMMSCORE_MAX_RUNNING` (1) and `PANTHER_API_HMMSCORE_CPU` (0). Their defaults were starting points, with times from a workstation. On 2026-11-20, a short and a long query timed on the server with the full library kept all five ([2026-11-20-server.md](2026-11-20-server.md), #68). Time them again after a change to the server or the library, and set the server's values from them; a lower residue limit goes into [divergence 11](../parity/divergences.md), and other time limits into divergence 14. [api.md, Settings](../testing/api.md#settings) says what each does.
 
-The five `treegrafter` settings do the same for a graft: `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` (10,000, divergence 16), `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` (720, at 10,000 residues), `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` (300, for the shortest sequence; divergence 17), `PANTHER_API_TREEGRAFTER_MAX_RUNNING` (1), and `PANTHER_API_HMM_LIBRARY_MAX_RUNNING` (1), the cap hmmscore and treegrafter jobs share, since each reads a PANTHER HMM library and a graft adds EPA-ng. With it at 1, an HMM search and a graft never run at once. The engine developer timed five grafts on the server on 2026-12-03 (#94), and sets the server's values from those measurements; a change goes into the divergences named.
+The five `treegrafter` settings do the same for a graft: `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` (10,000, divergence 16), `PANTHER_API_TREEGRAFTER_TIME_LIMIT_SECONDS` (720, at 10,000 residues), `PANTHER_API_TREEGRAFTER_MIN_TIME_LIMIT_SECONDS` (300, for the shortest sequence; divergence 17), `PANTHER_API_TREEGRAFTER_MAX_RUNNING` (1), and `PANTHER_API_HMM_LIBRARY_MAX_RUNNING` (1), the cap hmmscore and treegrafter jobs share, since each reads a PANTHER HMM library and a graft adds EPA-ng. With it at 1, an HMM search and a graft never run at once. On 2026-12-03, five grafts timed on the server with the full library kept all five ([2026-12-07-server.md](2026-12-07-server.md#the-settings), #94). Time them again after a change to the server or the library, and set the server's values from them; a change goes into the divergences named.
 
 ### The API's Container
 
@@ -213,6 +227,7 @@ After either way, against the site's address:
 - [ ] A cSNP job, such as the form's example, runs to **Succeeded**.
 - [ ] An ID mapping job, such as the form's example, runs to **Succeeded**, with six mappings.
 - [ ] An HMM scoring job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2`, **APOLIPOPROTEIN E**.
+- [ ] A TreeGrafter job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2` and **Graft node** `AN163`.
 - [ ] The page has no **Mock data** banner.
 
 ## Changing Things Later

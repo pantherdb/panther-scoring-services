@@ -7,7 +7,7 @@
 - **The API reports one release per service.** `versions.read_versions()` builds one `DataVersion(service, panther)` per service from `DATA_VERSION`. `Versions.for_service` gives a job its service's entry. `main.DATA_CHECKS` runs one check per service. The request models have no release field. The refmap organism check (`jobs/refmap.py`, `_check_organism`) and the classification route (`routers/refmap.py`) check against the one `ORGANISM_CODES`.
 - **Reporting versions in every response** is API recommendation 3 in [tech-stack.md](../../../docs/design/tech-stack.md#api-api-agree-built-around-jobs). **The site moves to the JSON API** (recommendation 2), so the schema has two consumers, `frontend/` and `panther-site-java`.
 - **The website will name its release on every call** (review of #102): `"9"` for cSNP, and `"19"`, or `"20"` from the PANTHER 20 site, for the other three. The live API refuses `panther` on every job (`extra_forbidden` on `["body", "treegrafter", "input", "panther"]`), so the API must accept it before the website can send it. An unknown query parameter is ignored, so `GET /refmap/organisms?panther=19` already answers 200.
-- **PANTHER 20 isn't released.** Some of its files are on `data.pantherdb.org` early. The API must serve 20 before the release, so the PANTHER 20 website can be tested against it and go live on the day.
+- **PANTHER 20 is released on 2026-12-15.** Its files are on `data.pantherdb.org` and accessible before then. The API must serve 20 before the release, so the PANTHER 20 website can be tested against it and go live on the day.
 - **What's published** on `data.pantherdb.org`, checked on 2026-12-08: TreeGrafter's `PANTHER20.0_data.tar.gz` (2026-12-03), and no `_trees_hmms_only` variant. No `hmm_scoring/20.0/`. `generic_mapping/` is still 2024-06-20 (19). `paint/` has `19.0/` only, and `paint/current/` is 19's 2026-08-28 release.
 
 ## Goals / Non-Goals
@@ -96,7 +96,7 @@ Each of the three service packages exports `RELEASES` (ascending: `("19",)` from
 - **The job page** shows "PANTHER 19" beside a refmap, hmmscore or treegrafter result, from `versions.data[0]`. **The footer** groups each service's releases and marks the default.
 - **The mocks** list both releases for the three services, and a mocked job echoes its request's release in `versions.data`.
 - **The cSNP form is unchanged.** It has one release, which a job reads without the field.
-- **When it ships:** step 1 only regenerates the types and adds `default` to the mocks, since each service lists one release. The choice and the rest ship in step 3, with 20. Whether our site should offer 20 before PANTHER 20's release is an open question (proposal).
+- **When it ships:** step 1 only regenerates the types and adds `default` to the mocks, since each service lists one release. The choice and the rest ship in step 3, with 20, so our site offers 20 before PANTHER 20's release, with 19 still the default (decided on #102).
 
 ### 7. Parity for 20: the same references, 20's data
 
@@ -125,7 +125,7 @@ The order follows the review of #102: accept the field first, then add 20.
   - **No data moves.** A caller that names no release, or names today's, gets the same answer as before.
   - **Deploy** as any image update, and write the dated deployment record.
 - **Step 2: the website sends its release.** This is `panther-site-java`'s work, once step 1 is live. From then on, the API **must not roll back to an image from before step 1**: that image refuses `panther`, so every website call would get a `422`.
-- **Step 3: add 20, before PANTHER 20's release.** Each service's `RELEASES` gains `"20"` once its 20 is pinned and proven, and the default stays 19. The order:
+- **Step 3: add 20, before PANTHER 20's release on 2026-12-15.** Each service's `RELEASES` gains `"20"` once its 20 is pinned and proven, and the default stays 19. The order:
   1. With the new image, while the old container keeps serving, fetch and verify 20 for each service into the server's data folder: `panther-engine <service> data fetch --panther 20` and `verify --panther 20`.
   2. Build refmap 20's classification JSON with `build-json --panther 20`.
   3. Check disk space before the hmmscore fetch: it needs about 67 GB, plus room to write while it unpacks.
@@ -165,7 +165,8 @@ The order follows the review of #102: accept the field first, then add 20.
 ## Risks / Trade-offs
 
 - **[Clients that name no release switch to 20 at step 4]** → Step 4 is at PANTHER 20's release, so the API's default moves with the site. The website names its release anyway. The proposal marks the change, and the deployment record states the date.
-- **[A 20 result links to pantherdb.org family pages that are still 19's]** → Before the release, only a request that names 20 gets one, such as the PANTHER 20 website's tests, or our site's choice if it offers 20 early (proposal, Open Questions). The job page names the release beside the result, so a mismatch is visible.
+- **[A 20 result links to pantherdb.org family pages that are still 19's]** → Before the release, only a request that names 20 gets one: the PANTHER 20 website's tests, or a user of our site who chooses 20. The job page names the release beside the result, so a mismatch is visible.
+- **[Six days from this plan to the release]** → Step 1 needs no 20 data, so it goes first. In step 3, each service can get 20 as soon as its own data is pinned and proven. Step 4 can slip past 2026-12-15 without affecting the website, which names its release; only callers that name no release wait longer for 20. What can't slip is 20 being served for the PANTHER 20 website on the day.
 - **[Rolling back past step 1 breaks the website]** → Once the website sends `panther`, an image from before step 1 refuses it. The runbook says so, and step 1's deployment record names the oldest image that's safe to roll back to.
 - **[Two releases' HMM libraries compete for the page cache]** → Each `binHmm` is about 4.9 GiB, and the server's cache is about 6 GB. The shared cap still runs one HMM-library job at a time, so at most one release's library is read at once. A cold read cost about 2.5 s in the [2026-11-20 record](../../../docs/deployment/2026-11-20-server.md), small beside a search. The deployment record measures it for 20.
 - **[20's TreeGrafter tarball doesn't match the layout 19's pin expects]** → Survey it first (task 4.3). Fetch's skip list may gain its annotation file. The data layout is unchanged.

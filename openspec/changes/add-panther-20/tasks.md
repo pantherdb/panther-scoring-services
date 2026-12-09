@@ -4,7 +4,7 @@ The work ships in four steps (design.md, decision 9):
 
 - **Step 1** is groups 1 to 3 and needs no 20 data.
 - **Step 2** is the website's, in its own repository (Workflow follow-up).
-- **Step 3** is groups 4 to 6, deployed before PANTHER 20's release.
+- **Step 3** is groups 4 to 6, deployed before PANTHER 20's release on 2026-12-15.
 - **Step 4** is group 7, at the release.
 
 Groups 1 and 4 and task 7.1 are the engine developer's. Groups 2 and 5's API tasks are the API developer's, and groups 3 and 5's frontend tasks the frontend developer's.
@@ -184,14 +184,14 @@ If one service's 20 is late, such as treegrafter's PAINT release, these tasks ca
 
   Verify with `npx markdownlint-cli2`. Also run every new command, as written, against a local data folder with 19's data and 20's samples
 - [ ] 6.2 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden
-- [ ] 6.3 On the server, before PANTHER 20's release: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against
+- [ ] 6.3 On the server, before PANTHER 20's release on 2026-12-15: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
 
 - [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap, hmmscore and treegrafter, and `DATA_VERSION` goes from all three. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's
 - [ ] 7.2 Regenerate `api/openapi.json`, then `npm run api:types`. The mocks' default moves to 20. Verify that `tests/test_openapi.py` passes, that each enum's default is `"20"`, that CI's `frontend` job finds no difference, and that the API's and frontend's checks pass
 - [ ] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
-- [ ] 7.4 Deploy on the day of PANTHER 20's release, and write the dated deployment record with the date the default moved. Verify on the server that each service's example with no `panther` reads 20, and with `"panther": "19"` reads 19
+- [ ] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. Verify on the server that each service's example with no `panther` reads 20, and with `"panther": "19"` reads 19
 - [ ] 7.5 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
 
 ## Workflow follow-up
@@ -211,7 +211,7 @@ Review of the artifacts by the engine, API and frontend developers, with the web
 
 - **Step 2** waits on step 1's deploy (3.4).
 - **Group 4** waits on the 20 data being published: hmmscore's and refmap's, expected 2026-12-08 or 2026-12-09. treegrafter's PAINT release is generated outside this repository and isn't published yet.
-- **Step 4 (group 7)** waits on PANTHER 20's release, whose date needs team verification, and on step 3 for all three services.
+- **Step 4 (group 7)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for all three services. It can slip past that day without affecting the website (design.md, Risks).
 
 ### Failed approaches
 

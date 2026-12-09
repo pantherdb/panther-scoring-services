@@ -159,7 +159,7 @@ Tag a spec with `test('...', { tag: '@api' }, async ({ page }) => { ... })`.
 
 ## Build Settings
 
-A build reads two settings from the environment, both empty by default. GitHub Pages' workflow sets both ([runbook-pages.md](../deployment/runbook-pages.md)).
+A build reads two settings from the environment, both empty by default. Our server's build leaves both empty; a build for another origin, such as GitHub Pages, would set both ([runbook-pages.md](../deployment/runbook-pages.md)).
 
 | Variable | Default | What it sets |
 | -------- | ------- | ------------ |
@@ -199,4 +199,4 @@ How the server uses it is in [runbook-server.md](../deployment/runbook-server.md
 
 - **Which modes mock** is set in the `.env.*` files in `frontend/` (`VITE_API_MOCKING=on` or `off`): `dev` and `build:e2e` mock; `dev:api` and `build` don't.
 - **One function reads it,** `isApiMocked()` in `src/app/mocking.ts`. Both MSW's start-up in `src/main.tsx` and the banner in `src/layout/AppLayout.tsx` ask it, so they can't disagree. In a Vitest test, turn it on with `vi.stubEnv('VITE_API_MOCKING', 'on')` and off again with `vi.unstubAllEnvs()` (see `tests/layout/AppLayout.test.tsx`).
-- **A build without mocking ships nothing of MSW:** its JavaScript leaves out MSW and the banner, and `vite.config.ts` removes `mockServiceWorker.js`, which Vite copies from `public/`, from its `dist/`. After `npm run build`, `grep -rli -e msw -e "mock data" dist` finds nothing. `npm run check:no-mocks` checks a build for `mockServiceWorker` and "mock data"; the Pages workflow and `frontend/Dockerfile` run it before they publish or serve one.
+- **A build without mocking ships nothing of MSW:** its JavaScript leaves out MSW and the banner, and `vite.config.ts` removes `mockServiceWorker.js`, which Vite copies from `public/`, from its `dist/`. After `npm run build`, `grep -rli -e msw -e "mock data" dist` finds nothing. `npm run check:no-mocks` checks a build for `mockServiceWorker` and "mock data"; `frontend/Dockerfile` runs it before it serves one.

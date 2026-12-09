@@ -1,8 +1,8 @@
 # Runbook: the Frontend on GitHub Pages
 
-**Not used.** Since 2026-12-04, the frontend is served from our server beside the API ([runbook-server.md](runbook-server.md)). This runbook stays in case that changes.
+**Not used.** Since 2026-12-04, the frontend is served from our server beside the API ([runbook-server.md](runbook-server.md)). Its workflow, `.github/workflows/pages.yml`, was removed on 2026-12-08, since it built nothing while `PANTHER_API_URL` was empty. This runbook stays in case that changes: restore the workflow from `1c948de` first.
 
-How the frontend gets to GitHub Pages, calling the API on another origin ([hosting.md](../design/hosting.md)). The workflow is `.github/workflows/pages.yml`; the change that added it is `deploy-frontend-to-pages`.
+How the frontend gets to GitHub Pages, calling the API on another origin ([hosting.md](../design/hosting.md)). The workflow was `.github/workflows/pages.yml`; the change that added it is `deploy-frontend-to-pages`.
 
 Going live is setting values, never changing code: one GitHub setting, two repository variables, and one setting on the API's server. No secrets are involved: the API's URL is in the built site for anyone to read.
 

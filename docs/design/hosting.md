@@ -1,6 +1,6 @@
 # Hosting
 
-**Status:** Proposed, 2026-10-30. Revised 2026-12-04: the frontend isn't deployed to GitHub Pages. It's served from our server beside the API, at one address, so its calls need no CORS ([runbook-server.md](../deployment/runbook-server.md)). The Pages setup below exists in the code, unused.
+**Status:** Proposed, 2026-10-30. Revised 2026-12-04: the frontend isn't deployed to GitHub Pages. It's served from our server beside the API, at one address, so its calls need no CORS ([runbook-server.md](../deployment/runbook-server.md)). Of the Pages setup below, the workflow was removed on 2026-12-08; the build settings, the `404.html` and the API's CORS setting remain in the code, unused.
 
 ## Proposal
 

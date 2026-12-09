@@ -25,7 +25,7 @@ RUN --mount=type=secret,id=ca \
 COPY . .
 # The build settings (docs/testing/frontend.md, "Build Settings"). The defaults serve the site at
 # the root of its address, calling the API at /api/v1 on that same address. .env.production keeps
-# mocking off, and check:no-mocks fails the build if it isn't, as in the Pages workflow.
+# mocking off, and check:no-mocks fails the build if it isn't.
 ARG BASE_PATH=/
 ARG VITE_API_BASE_URL=
 RUN npm run build && npm run check:no-mocks

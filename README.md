@@ -32,7 +32,7 @@ The native setup for each folder, and every command, is in [docs/testing/](docs/
 
 ## Hosting
 
-The frontend is published to GitHub Pages, and calls the API on the team's server over HTTPS ([docs/design/hosting.md](docs/design/hosting.md)). Going live is a matter of settings, not code: the API's address as the repository variable `PANTHER_API_URL`, and the Pages origin in the API's `PANTHER_API_CORS_ORIGINS`. The steps are in [docs/deployment/runbook-pages.md](docs/deployment/runbook-pages.md).
+The frontend is served from the team's server beside the API, at one address, so its calls to `/api/v1` need no CORS ([docs/design/hosting.md](docs/design/hosting.md)). The steps are in [docs/deployment/runbook-server.md](docs/deployment/runbook-server.md).
 
 ## Legacy Reference
 

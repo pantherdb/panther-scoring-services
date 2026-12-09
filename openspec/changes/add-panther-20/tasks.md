@@ -1,0 +1,188 @@
+# Tasks
+
+Groups 1 and 2 are the engine developer's, group 3 the API developer's, and group 4 the frontend developer's. Group 1 can merge on its own, with 19 still the default (design.md, Migration Plan). The default flips to 20 in group 3's pull request, once group 2 has pinned 20 for all three services.
+
+## 0. Before starting
+
+- [ ] 0.1 Archive `add-treegrafter-job` with `/opsx:archive`, so `openspec/specs/` holds its treegrafter requirements. Verify that `npx openspec validate add-panther-20 --strict` no longer reports that `treegrafter job grafts with the engine` is not found
+
+## 1. Engine: the release dimension, 19 still the default
+
+- [ ] 1.1 refmap (design.md, decision 3):
+  - `data.json` and `organisms.json` become per-release pin files, with only 19 for now;
+  - `RELEASES` `("19",)` and `DEFAULT_RELEASE` `"19"`, with `DATA_VERSION` kept as an alias until 3.7;
+  - `RefmapInput.panther`;
+  - `panther=` on `check_data`, `classification_mappings`, `classification_json_file` and `check_classification_json`;
+  - the organism lists keyed by release;
+  - `--panther` on `map`, every `data` command and `parity full`.
+
+  Verify that every existing refmap test passes unchanged against release 19. Also verify that new tests refuse release `"18"` in `map_ids`, `classification_mappings` and `data fetch` before anything is read, and that a command without `--panther` acts on `DEFAULT_RELEASE` (specs: refmap-data, "The release a command acts on"; refmap-engine, "Data releases")
+- [ ] 1.2 hmmscore: as 1.1, with these differences:
+  - `data.json` and `sample.json` become per-release pin files;
+  - `HmmscoreInput.panther`, and `panther=` on `check_data`;
+  - `--panther` on `score`, every `data` and `sample` command, and the parity commands.
+
+  Verify that every existing hmmscore test, the goldens included, passes against release 19, and that release `"18"` is refused before any tool runs (spec: hmmscore-engine, "Scoring one protein", "An unpinned release")
+- [ ] 1.3 treegrafter: as 1.1, plus:
+  - the PAINT pins move into each PANTHER release's file, and the URL is built as `paint/{release}.0/{date}/`;
+  - `current` resolves among the PANTHER release's pins only;
+  - each release has its own active annotation release;
+  - `TreegrafterInput.panther`, and `panther=` on `check_data` and `annotations`;
+  - `--panther` on `score`, every `data` command (`install-fixture` and `fixture` included), and the parity commands.
+
+  Verify that every existing treegrafter test, the goldens included, passes against release 19. Also verify that a test with two made-up PANTHER releases in a temporary folder fetches an annotation release for one and leaves the other's `annotations/active` unchanged (spec: treegrafter-data, "The active release", "Each PANTHER release's own")
+- [ ] 1.4 `docs/testing/engine.md`:
+  - every command gains `--panther` where it means a release;
+  - "Pinning a new release" says how a release's pin files are added;
+  - treegrafter's 19 fetch names `--annotations 2026-08-28` once `paint/current/` has moved on.
+
+  Verify with `npx markdownlint-cli2` and by running each changed command as written against the 19 data
+- [ ] 1.5 Engine checks: `uv run ruff check`, `ruff format --check`, `basedpyright` and `pytest` pass, natively and in the engine image on both architectures. The API's tests also pass unchanged, since `DATA_VERSION` is still exported
+
+## 2. Engine: pin and prove 20
+
+- [ ] 2.1 refmap 20, once it's published under `generic_mapping/archive/<date>/` (design.md, decision 8):
+  - `data manifest --panther 20` writes 20's manifest and organism list, and `RELEASES` gains `"20"`;
+  - the reference image makes 20's goldens, under `engine/tests/golden/refmap/20/`, from 20's test list if the release has one, and from the hand-made and made-up cases;
+  - `parity full --panther 20` reports no differences;
+  - check whether ENDPU and the form's six example IDs are in 20, and what they map to, and record it in Notes for 4.4.
+
+  Verify with `pytest`, with both releases' data required (spec: refmap-engine, "Parity with the reference")
+- [ ] 2.2 hmmscore 20, once `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz` is published:
+  - `data manifest --panther 20` with the tarball's prefix, and `RELEASES` gains `"20"`;
+  - build 20's data sample (spec: hmmscore-data, "A data sample for release 20"), publish it as a new release asset with its own manifest, and commit each architecture's `hmmscan` table;
+  - the reference image (HMMER 3.1b2) makes 20's goldens on it, under `engine/tests/golden/hmmscore/20/`.
+
+  Verify with `pytest` in the engine image on both architectures, with both samples required
+- [ ] 2.3 treegrafter 20's library:
+  - survey `PANTHER20.0_data.tar.gz` with `data manifest --panther 20`;
+  - if it holds an annotation file or other members outside the layout, add them to fetch's skip list, never to the kept files;
+  - pin it.
+
+  Verify that `data fetch --panther 20` on a machine with room writes only the layout's files, and that `verify --panther 20` passes (spec: treegrafter-data, "Data layout", "Skipped files")
+- [ ] 2.4 treegrafter 20's PAINT release, once generated:
+  - before publishing, run `data manifest --release <date> --panther 20` against the full 20 library with `--readme FILE`, and fix the file until every tree node has an entry;
+  - publish it once at `paint/20.0/<date>/` with its README;
+  - pin it, and prepare and activate it against the full 20 library;
+  - cut 20's fixture;
+  - EBI's command line at the pinned commit makes 20's goldens on it, under `engine/tests/golden/treegrafter/20/`;
+  - run `parity check --panther 20` on the full 20 library.
+
+  Verify with `pytest`, and with the parity run's report of no differences (specs: treegrafter-data, "Preparing a release", "Release 20's annotations"; treegrafter-engine, "Parity with the reference")
+- [ ] 2.5 This change's spec deltas: replace the release 20 pin scenarios' placeholders with the real URLs, sizes, sha256s, prefixes, family counts, PAINT date and GO release, as 19's scenarios state them. Do this in refmap-data, hmmscore-data and treegrafter-data. Verify with `npx openspec validate add-panther-20 --strict`
+- [ ] 2.6 CI:
+  - the engine jobs fetch refmap's data and hmmscore's sample for both releases, each cached on its own pin file;
+  - treegrafter's fixtures need no download.
+
+  Verify in the pull request's CI logs that no test needing either release's data is skipped, on both architectures (specs: refmap-data, "The refmap data in CI"; hmmscore-data, "The hmmscore sample in CI")
+- [ ] 2.7 `docs/parity/`: `golden-setup.md` and each service's golden README say how 20's goldens were made, from which pins, and on what date. Verify with `npx markdownlint-cli2`
+
+## 3. API: the field, the report and the routes; the default flips to 20
+
+- [ ] 3.1 `jobs/refmap.py`, `jobs/hmmscore.py` and `jobs/treegrafter.py`:
+  - `panther` is a `Literal` of the engine's `RELEASES`, defaulting to `DEFAULT_RELEASE`;
+  - its message names the releases, through `problems.py`, and never echoes the value;
+  - refmap's organism check moves to a model validator after `panther`, with a shape check left on the field (design.md, decision 5).
+
+  Verify in the input tests, with a distinctive invalid value asserted absent from each body (spec: scoring-input, "PANTHER release of a refmap, hmmscore or treegrafter input"; "refmap organism is an organism code", with each of its scenarios). Each failure test sits beside a success test
+- [ ] 3.2 `jobs/work.py` and each `run_<service>`:
+  - the engine's input gets `panther`;
+  - `log_summary()` names the release, as in `PANTHER 20, 317 residues`.
+
+  Verify with a stand-in `run_job` that the worker receives the release, and in `tests/test_job_logs.py` that the line names it and still holds no sequence or ID
+- [ ] 3.3 `versions.py`:
+  - `DataVersion.default`;
+  - `read_versions()` lists each service's `RELEASES` in ascending order, csnp's `DATA_VERSION` as its one release;
+  - `for_job(service, panther)` gives a job its release's entry, and the store uses it.
+
+  Verify in `tests/test_versions.py` and the job tests (specs: api-service, "Versions report"; scoring-jobs, "Job shape", "A job reads its PANTHER release")
+- [ ] 3.4 `main.py`:
+  - the startup check runs per release, one line per missing release, naming it;
+  - the classification JSON check runs per refmap release whose data is in place.
+
+  Verify with patched checks that a missing release 19 logs one error naming 19 and none for 20, and that health is 200 (specs: scoring-jobs, "Startup check of each PANTHER release"; api-service, "refmap classification without its file")
+- [ ] 3.5 `routers/refmap.py`:
+  - `?panther=` on both routes, checked by hand against `RELEASES` before the code and before any path;
+  - a `404` naming the releases, without the value;
+  - the organism list and the classification file for the release.
+
+  Verify in the route tests, including `..%2F19` and an organism listed only in 19. Also verify that the schema has the parameter on both routes and no `422` on either (spec: api-service, "refmap routes take a PANTHER release")
+- [ ] 3.6 Tests that use 19's data name `"panther": "19"`: `refmap_golden.py`'s folder and jobs, and the hmmscore and treegrafter real jobs. 20's real jobs are added against 20's sample, fixture and refmap data, and CI's `api-image` job provides both. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
+- [ ] 3.7 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap, hmmscore and treegrafter, and `DATA_VERSION` goes from all three. This is the engine developer's, in this pull request. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's
+- [ ] 3.8 Regenerate `api/openapi.json` with `uv run python -m panther_api.openapi`. Verify that `tests/test_openapi.py` passes. In `git diff --ignore-cr-at-eol api/openapi.json`, check that the three inputs gain an optional `panther` enum with default `"20"`, that `DataVersion` gains a required `default`, and that the refmap routes gain `panther`
+- [ ] 3.9 Docs:
+  - `docs/testing/api.md`: the data for both releases in `.data/`, and the release in example requests;
+  - `api/README.md`;
+  - `api/CLAUDE.md`: "Each job names its own service's data" becomes per release, and the startup check is per release.
+
+  Verify with `npx markdownlint-cli2`
+- [ ] 3.10 API checks: `uv run ruff check`, `ruff format --check`, `basedpyright` and `pytest` pass natively, and the image's tests pass
+
+## 4. Frontend
+
+- [ ] 4.1 `npm run api:types` regenerates `src/app/api/schema.d.ts` from 3.8's schema. Verify that CI's `frontend` job finds no difference, and that `npm run typecheck` passes
+- [ ] 4.2 The footer groups each service's releases and marks the default. Verify with unit tests for one release, two releases, and an answer with no data (spec: scoring-ui, "Versions on every page", "A service with two releases")
+- [ ] 4.3 The release choice on the refmap, HMM scoring and TreeGrafter forms (design.md, decision 6):
+  - newest first, starting on the default;
+  - labelled and usable from the keyboard;
+  - always sends `panther`;
+  - hidden, with no `panther` sent, when the versions report hasn't loaded or failed.
+
+  Verify with unit tests against MSW, one for each scenario of the spec: "PANTHER release on the refmap, HMM scoring and TreeGrafter forms"
+- [ ] 4.4 refmap's organism query takes the release. The selector keeps an organism the new release lists, and clears one it lacks, with a note. Recheck the example against 2.1's Notes, and if ENDPU or its IDs aren't in 20, propose a new example in this change before changing it. Verify with unit tests (spec: scoring-ui, "The refmap organism selector follows the release")
+- [ ] 4.5 "Edit and resubmit": `KEPT_FIELDS` and `formFields.ts` gain `panther` for the three services. Verify that a release 19 job reopens with release 19 chosen, and that an input kept without `panther` offers no "Edit and resubmit" (spec scenario: "Edit and resubmit keeps the release")
+- [ ] 4.6 The job page shows "PANTHER <release>" beside a refmap, hmmscore or treegrafter result, from `versions.data`, and nothing when it's empty. Verify with unit tests (spec: scoring-ui, "The job page names its PANTHER release")
+- [ ] 4.7 MSW mocks: versions with both releases for the three services, and jobs that echo their request's release. Verify that the dev server in mock mode shows the choice, and that the mock-data banner is still shown
+- [ ] 4.8 e2e:
+  - the refmap, hmmscore and treegrafter specs choose release 19 and check the request and the job page;
+  - an `@api` case submits a release 19 hmmscore job against the API image on port 8001, with release 19's sample in `.data/`.
+
+  Verify that they pass on both Playwright projects
+- [ ] 4.9 Docs:
+  - `docs/manual-qa/`: a test case for the release choice on each of the three forms' checklists, and one for the job page's release;
+  - `docs/testing/frontend.md`;
+  - `frontend/CLAUDE.md`, where it describes the forms.
+
+  Verify with `npx markdownlint-cli2`
+- [ ] 4.10 Frontend checks: lint, typecheck, Vitest and Playwright pass, as `frontend/CLAUDE.md` lists them
+
+## 5. Server docs and the integration check
+
+- [ ] 5.1 `docs/deployment/runbook-server.md`:
+  - each service's fetch, verify and classification-JSON commands, with `--panther 19` and `--panther 20`;
+  - the disk each release needs;
+  - treegrafter 19's fetch with `--annotations 2026-08-28`;
+  - the first deployment's order: fetch and verify 20 for all three with the new image while the old one serves, then switch;
+  - the rollback;
+  - checking each service's example on each release.
+
+  Verify with `npx markdownlint-cli2`. Also run every new command, as written, against a local data folder with 19's data and 20's samples
+- [ ] 5.2 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
+- [ ] 5.3 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden. Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
+
+## Workflow follow-up
+
+- **Review:** the engine, API and frontend developers each approve the artifacts before code is written. The engine developer owns groups 1 and 2, 3.7 and the data steps.
+- **Publishing the data** is outside this repository: hmmscore's and refmap's 20 data, and treegrafter's 20 PAINT release, on `data.pantherdb.org` (design.md, decision 8).
+- **The server:** after the implementation merges, fetch and verify 20 for all three services with the new image, check disk first, switch the container, and write `docs/deployment/YYYY-MM-DD-server.md` with 20's timings beside 19's (design.md, decision 9).
+- **`panther-site-java`** sends `panther` explicitly, in its own repository, timed with pantherdb.org's move to 20.
+- **After the deploy,** archive with `/opsx:archive`. Before that, move into `CLAUDE.md` or `docs/` any lesson that applies beyond this change, such as how to add a PANTHER release.
+
+## Notes
+
+### Next action
+
+Review of the artifacts by the engine, API and frontend developers. Then 0.1, archiving `add-treegrafter-job`, and group 1, which needs no 20 data.
+
+### Blockers
+
+- **Group 2** waits on the 20 data being published: hmmscore's and refmap's, expected 2026-12-08 or 2026-12-09. treegrafter's PAINT release is generated outside this repository and isn't published yet.
+- **Group 3's default flip (3.7)** waits on group 2 for all three services, since the first deployment moves them together.
+
+### Failed approaches
+
+None yet.
+
+### Lessons learned
+
+None yet.

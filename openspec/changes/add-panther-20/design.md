@@ -6,21 +6,24 @@
 - **The engine reads one release per service.** `VERSION = "19"` is hard-coded in `refmap/organisms.py`, `hmmscore/data.py` and `treegrafter/data.py`. Each service has one `data.json` pin, and refmap one `organisms.json`. `DATA_VERSION` is exported from each package. treegrafter's PAINT URLs are hard-coded to `paint/19.0/<date>/` (`treegrafter/data.py`, `RELEASE_URL`). Its annotation releases are already under `treegrafter/19/annotations/`.
 - **The API reports one release per service.** `versions.read_versions()` builds one `DataVersion(service, panther)` per service from `DATA_VERSION`. `Versions.for_service` gives a job its service's entry. `main.DATA_CHECKS` runs one check per service. The request models have no release field. The refmap organism check (`jobs/refmap.py`, `_check_organism`) and the classification route (`routers/refmap.py`) check against the one `ORGANISM_CODES`.
 - **Reporting versions in every response** is API recommendation 3 in [tech-stack.md](../../../docs/design/tech-stack.md#api-api-agree-built-around-jobs). **The site moves to the JSON API** (recommendation 2), so the schema has two consumers, `frontend/` and `panther-site-java`.
+- **The website will name its release on every call** (review of #102): `"9"` for cSNP, and `"19"`, or `"20"` from the PANTHER 20 site, for the other three. The live API refuses `panther` on every job (`extra_forbidden` on `["body", "treegrafter", "input", "panther"]`), so the API must accept it before the website can send it. An unknown query parameter is ignored, so `GET /refmap/organisms?panther=19` already answers 200.
+- **PANTHER 20 isn't released.** Some of its files are on `data.pantherdb.org` early. The API must serve 20 before the release, so the PANTHER 20 website can be tested against it and go live on the day.
 - **What's published** on `data.pantherdb.org`, checked on 2026-12-08: TreeGrafter's `PANTHER20.0_data.tar.gz` (2026-12-03), and no `_trees_hmms_only` variant. No `hmm_scoring/20.0/`. `generic_mapping/` is still 2024-06-20 (19). `paint/` has `19.0/` only, and `paint/current/` is 19's 2026-08-28 release.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Serve releases 19 and 20 side by side from one API, with 20 the default.
+- Accept a release on every scoring job before any 20 data exists, so the website can name its release.
+- Serve releases 19 and 20 side by side from one API before PANTHER 20's release, with 20 the default from the release.
 - Keep the release a property of each service, so a later release can reach one service before the others.
 - Prove parity for 20 exactly as for 19, with goldens made by each reference on the 20 data.
 
 **Non-Goals:**
 
-- **csnp.** It stays on frozen PANTHER 9 data, with `DATA_VERSION` as it is. The API lists it as its one release, with `default` true.
+- **csnp's data and engine.** It stays on frozen PANTHER 9 data, with `DATA_VERSION` as it is. Its input accepts `"9"`, its only release, and the API lists it with `default` true.
 - **A server setting to choose or hide releases** (decision 2).
-- **Moving `panther-site-java` to 20.** Its own work, in that repository. It should name its release explicitly (Risks).
+- **The website's changes.** Sending its release, and the PANTHER 20 site, are its own work in that repository.
 - **Dropping 19.** It stays until the team decides otherwise. Dropping it is a change that removes its pins.
 - **Showing names for 20's GO terms, protein classes and subfamilies.** That's still `add-treegrafter-job`'s open question, unchanged by the release.
 
@@ -28,9 +31,10 @@
 
 ### 1. The release is a field of the input
 
-`input.panther` is an optional string on the `refmap`, `hmmscore` and `treegrafter` inputs (`scoring-input`, "PANTHER release of a refmap, hmmscore or treegrafter input").
+`input.panther` is an optional string on the `csnp`, `refmap`, `hmmscore` and `treegrafter` inputs (`scoring-input`, "PANTHER release of a scoring input"). The `tools` job reads no data, so its input doesn't take it.
 
 - **Why the input:** a job is the unit that reads data, and its `versions.data` already names what it read. A field keeps one job endpoint, one job store, one versions report and one address. Most of all, it keeps the cap shared by hmmscore and treegrafter, `PANTHER_API_HMM_LIBRARY_MAX_RUNNING`, covering both releases. Two 3.4 GB-plus library reads at once don't fit the server's memory (`add-treegrafter-job`, design.md, decision 6).
+- **Why csnp too:** the website names its release on every call, so one rule covers all four of its calls. cSNP accepts only `"9"` (decision 3).
 - **Why a string, `"19"`:** it's the form `DataVersion.panther` and the folder names already use. `"19.0"` and `19` are refused rather than coerced, so there's one spelling.
 - **Why `panther`:** it's the key the versions report and every job's `versions.data` already return, such as `{"service": "refmap", "panther": "19"}`, so a request and its job's entry use one name. Also considered:
   - `version`, as in pango's `?version=` (pango's site uses `?apiVersion=`); pango's values are dataset labels such as `pango-2`;
@@ -47,11 +51,11 @@
 
 ### 2. The releases and the default live in the engine, not in a setting
 
-Each of the three service packages exports `RELEASES` (ascending, `("19", "20")`) and `DEFAULT_RELEASE` (`"20"`), in place of `DATA_VERSION`. The API builds each input's `panther` as a `Literal` of that service's `RELEASES`, defaulting to `DEFAULT_RELEASE`, so the committed schema states both (`api/CLAUDE.md`, "A limit that's a setting is checked in the router": the schema can't hold a value read at startup).
+Each of the three service packages exports `RELEASES` (ascending: `("19",)` from step 1, `("19", "20")` once 20 is pinned) and `DEFAULT_RELEASE` (`"19"` until PANTHER 20's release, then `"20"`), in place of `DATA_VERSION`. The API builds each input's `panther` as a `Literal` of that service's `RELEASES`, defaulting to `DEFAULT_RELEASE`, so the committed schema states both (`api/CLAUDE.md`, "A limit that's a setting is checked in the router": the schema can't hold a value read at startup).
 
 - **No setting turns a release on or off.** The API serves every release the engine pins. Whether a release's data is installed is a startup log line and a per-job `500`, as missing data is today (`scoring-jobs`, "Startup check of each PANTHER release").
-- **Rejected: `PANTHER_API_<SERVICE>_RELEASES` and a default setting.** The schema's enum and default would then disagree with the server. And a server with 20 switched off would refuse every request that names no release, because the default is 20.
-- **Flipping a default, or dropping a release,** is a pull request that changes the engine's constants and pins. The schema, the frontend's types and the CI goldens move with it.
+- **Rejected: `PANTHER_API_<SERVICE>_RELEASES` and a default setting.** The schema's enum and default would then disagree with the server. And a server with 20 switched off would refuse every request that names no release, once the default is 20.
+- **Flipping a default, or dropping a release,** is a pull request that changes the engine's constants and pins. The schema, the frontend's types and the CI goldens move with it. Step 4 is such a pull request (decision 9).
 
 ### 3. The engine: one pin file per release, the release passed through
 
@@ -65,6 +69,7 @@ Each of the three service packages exports `RELEASES` (ascending, `("19", "20")`
 - **Every data and sample command takes `--panther`,** defaulting to `DEFAULT_RELEASE`. So the runbook's commands gain `--panther 19` wherever they mean 19. Scoring, mapping and parity commands take it too.
 - **treegrafter's PAINT pins move into each PANTHER release's file.** `RELEASE_URL` becomes `paint/{release}.0/{date}/...`. `current` resolves only among that release's pins, so once `paint/current/` holds 20's file, `fetch --panther 19` without `--annotations` fails as "moved on". Fetching 19 then needs `--annotations 2026-08-28`, and the runbook says so.
 - **csnp keeps `DATA_VERSION`.** The API lists it as `[{"service": "csnp", "panther": "9", "default": true}]`.
+- **csnp's field is the API's alone.** The API builds csnp's `panther` as a `Literal` of `(DATA_VERSION,)`, defaulting to it, and `run_csnp()` doesn't pass it on. The engine reads only release 9, so `CsnpInput` gains no field, and the csnp engine and its specs are unchanged. This is the one exception to the API's models mirroring the engine's dataclasses, and `api/CLAUDE.md` says so. If csnp ever gains a second release, it takes the three services' pattern.
 
 ### 4. The versions report: one entry per release, with `default`
 
@@ -84,12 +89,14 @@ Each of the three service packages exports `RELEASES` (ascending, `("19", "20")`
 
 ### 6. The frontend
 
-- **The choice:** each of the three forms reads the versions report it already loads (`features/versions/versionsApi.ts`) and shows the service's releases, newest first, starting on the entry marked `default`. A Mantine `SegmentedControl` labelled "PANTHER release" suits two or three options; that's the frontend developer's call within `frontend/CLAUDE.md`.
-- **The request always names the release shown,** the default included. A form loaded before a default flips still gets the release the user saw. When the report hasn't loaded, or failed, the form shows no choice and omits `panther`, so the job reads the default and the form still works (`scoring-ui`, "PANTHER release on the refmap, HMM scoring and TreeGrafter forms").
+- **The choice:** each of the three forms reads the versions report it already loads (`features/versions/versionsApi.ts`) and, when the service lists more than one release, shows them, newest first, starting on the entry marked `default`. With one release there's nothing to choose, so no choice is shown. A Mantine `SegmentedControl` labelled "PANTHER release" suits two or three options; that's the frontend developer's call within `frontend/CLAUDE.md`.
+- **The request always names the release the form uses,** the default included, and the service's only release when there's no choice. A form loaded before a default flips still gets the release the user saw. When the report hasn't loaded, or failed, the form shows no choice and omits `panther`, so the job reads the default and the form still works (`scoring-ui`, "PANTHER release on the refmap, HMM scoring and TreeGrafter forms").
 - **refmap's organisms:** the RTK Query endpoint for `/refmap/organisms` takes the release as its argument, so each release's list is fetched once and cached. Changing the release keeps an organism the new list has, and clears one it lacks, with a note.
 - **"Edit and resubmit":** `KEPT_FIELDS` and `formFields.ts` gain `panther` for the three services. Inputs kept before this change lack it, so their jobs offer no "Edit and resubmit", by the existing rule.
 - **The job page** shows "PANTHER 19" beside a refmap, hmmscore or treegrafter result, from `versions.data[0]`. **The footer** groups each service's releases and marks the default.
 - **The mocks** list both releases for the three services, and a mocked job echoes its request's release in `versions.data`.
+- **The cSNP form is unchanged.** It has one release, which a job reads without the field.
+- **When it ships:** step 1 only regenerates the types and adds `default` to the mocks, since each service lists one release. The choice and the rest ship in step 3, with 20. Whether our site should offer 20 before PANTHER 20's release is an open question (proposal).
 
 ### 7. Parity for 20: the same references, 20's data
 
@@ -108,24 +115,41 @@ The pins need stable URLs and bytes that never change:
 - **treegrafter's library:** `downloads/TreeGrafter/PANTHER20.0_data.tar.gz`, as published. The pin command's survey of it decides whether fetch's skip list needs its annotation file added. The data layout keeps only the library's files (`treegrafter-data`, "Data layout").
 - **treegrafter's PAINT release:** generated outside this repository, then published once at `paint/20.0/<date>/` with its `README`, whose second line is `GO release date: YYYY-MM-DD`. Before publishing, run `treegrafter data manifest --release <date> --panther 20` against the full 20 library: it prepares the file and refuses it if any tree node lacks an entry. A file fixed after it's pinned needs a new pin, and so a new date.
 
-### 9. Deployment: three services together the first time, separable after
+### 9. Deployment: four steps, 20 before PANTHER 20's release
 
-- **The first deployment moves all three to 20 together.** The image whose default is 20 goes live only once 20's data for all three services is on the server and verified. Otherwise any service without it would fail every job that names no release.
-- **The order:**
+The order follows the review of #102: accept the field first, then add 20.
+
+- **Step 1: accept the field.**
+  - **What ships:** the engine's release dimension, and the API's field, report, routes and checks.
+  - **The releases:** `RELEASES` `("19",)` and `DEFAULT_RELEASE` `"19"` for the three services, and `"9"` for csnp.
+  - **No data moves.** A caller that names no release, or names today's, gets the same answer as before.
+  - **Deploy** as any image update, and write the dated deployment record.
+- **Step 2: the website sends its release.** This is `panther-site-java`'s work, once step 1 is live. From then on, the API **must not roll back to an image from before step 1**: that image refuses `panther`, so every website call would get a `422`.
+- **Step 3: add 20, before PANTHER 20's release.** Each service's `RELEASES` gains `"20"` once its 20 is pinned and proven, and the default stays 19. The order:
   1. With the new image, while the old container keeps serving, fetch and verify 20 for each service into the server's data folder: `panther-engine <service> data fetch --panther 20` and `verify --panther 20`.
   2. Build refmap 20's classification JSON with `build-json --panther 20`.
   3. Check disk space before the hmmscore fetch: it needs about 67 GB, plus room to write while it unpacks.
 
-  The old image never reads `*/20/`, so this is safe while it serves.
-- **Then switch the container,** check the startup log for no missing release, run each service's example for each release, and write the dated deployment record with 20's timings beside 19's.
-- **Rollback** is the previous image. It reads only `*/19/`, which this change never touches, and clients that sent `panther` get a `422` from it, since it doesn't know the field.
+  The old image never reads `*/20/`, so this is safe while it serves. Then switch the container, check the startup log for no missing release, run each service's example for each release, and write the dated deployment record with 20's timings beside 19's. The PANTHER 20 website tests against it.
+
+  If one service's 20 data is late, such as treegrafter's PAINT release, 20 can be added for the others first. It isn't the default, so nothing changes for callers.
+- **Step 4: the default flips to 20, at PANTHER 20's release.**
+  - `DEFAULT_RELEASE` becomes `"20"` for all three together, so this step waits until all three have 20.
+  - The website isn't affected. Our forms start on 20, and callers that name no release get 20.
+  - The deployment record states the date.
+- **Rollback:**
+  - From step 4, roll back to step 3's image, whose default is 19.
+  - From step 3, roll back to step 1's image, which reads only `*/19/` and refuses `"20"`.
+  - Never roll back past step 1 once the website sends `panther`.
+  - The frontend works with any of these API images, since step 1's API already reports `default` and takes `?panther=`.
 - **Later releases are separable.** A 21 for one service is that service's pin, its `RELEASES` and maybe its `DEFAULT_RELEASE`. The others don't change.
 
 ### 10. Tests and CI
 
-- **API tests that use 19's data name release 19.** That covers `refmap_golden.py`'s made-up folder and the hmmscore and treegrafter real jobs on 19's sample and fixture. Without it they'd read the default, 20.
+- **API tests that use 19's data name release 19, from step 1.** That covers `refmap_golden.py`'s made-up folder and the hmmscore and treegrafter real jobs on 19's sample and fixture. Without it they'd read the default, 20, after step 4, and step 4 would have to change them.
 - **New API tests:**
   - the field: accepted values, the default, rejected values without echo, and the schema's enum and default;
+  - cSNP's field: `"9"` and no field give the same job, another release is refused, and `tools` still refuses the field;
   - the refmap routes' `?panther=`, with its `404`;
   - the report's shape, a job's entry, and the startup lines per release;
   - each beside a success test.
@@ -140,23 +164,32 @@ The pins need stable URLs and bytes that never change:
 
 ## Risks / Trade-offs
 
-- **[Clients that name no release switch to 20 at deploy]** → The proposal marks it. The deployment record states the date. `panther-site-java` should send `panther` explicitly before then, so its switch follows pantherdb.org's.
-- **[A 20 result links to pantherdb.org family pages that are still 19's]** → The job page names the release beside the result, so a mismatch is visible. When the site moves is a proposal open question.
+- **[Clients that name no release switch to 20 at step 4]** → Step 4 is at PANTHER 20's release, so the API's default moves with the site. The website names its release anyway. The proposal marks the change, and the deployment record states the date.
+- **[A 20 result links to pantherdb.org family pages that are still 19's]** → Before the release, only a request that names 20 gets one, such as the PANTHER 20 website's tests, or our site's choice if it offers 20 early (proposal, Open Questions). The job page names the release beside the result, so a mismatch is visible.
+- **[Rolling back past step 1 breaks the website]** → Once the website sends `panther`, an image from before step 1 refuses it. The runbook says so, and step 1's deployment record names the oldest image that's safe to roll back to.
 - **[Two releases' HMM libraries compete for the page cache]** → Each `binHmm` is about 4.9 GiB, and the server's cache is about 6 GB. The shared cap still runs one HMM-library job at a time, so at most one release's library is read at once. A cold read cost about 2.5 s in the [2026-11-20 record](../../../docs/deployment/2026-11-20-server.md), small beside a search. The deployment record measures it for 20.
-- **[20's TreeGrafter tarball doesn't match the layout 19's pin expects]** → Survey it first (task 1.1). Fetch's skip list may gain its annotation file. The data layout is unchanged.
+- **[20's TreeGrafter tarball doesn't match the layout 19's pin expects]** → Survey it first (task 4.3). Fetch's skip list may gain its annotation file. The data layout is unchanged.
 - **[20's PAINT file lacks an entry for some tree node]** → `prepare` refuses it before it's active. Check before publishing (decision 8), since a fixed file needs a new pin.
 - **[A refmap organism exists in 19 but not 20]** → Jobs and the classification route answer by release, and the form clears and says so. The form's ENDPU example is rechecked once 20 is pinned (proposal, Open Questions).
 - **[More disk on the server]** → About 72 GB for 20. Checked before the fetch, and recorded.
-- **[The change is large and spans all three areas]** → Group 1 (engine) can merge first, with 19 still the default, in a pull request of its own. Then group 2 (API and frontend) flips the default once group 1's 20 pins exist. Either way, the deployment waits for all three services' 20 data.
+- **[The change is large and spans all three areas]** → It ships in four steps, each in one or more pull requests of its own (decision 9). Step 1 needs no 20 data. Step 4 is a constant and the regenerated contract.
 
 ## Migration Plan
 
-1. Archive `add-treegrafter-job`, so its requirements are in `openspec/specs/`.
-2. Engine: the release dimension, with `RELEASES` `("19",)` and `DEFAULT_RELEASE` `"19"`, merged with 19's behaviour unchanged. `RELEASES` gains `"20"` as each service's 20 is pinned.
-3. Publish and pin 20 for hmmscore and refmap, then treegrafter's library, then its PAINT release. Add 20's goldens, sample and fixture.
-4. API and frontend: the field, the report, the routes, the choice, with `DEFAULT_RELEASE` flipped to `"20"` in the same pull request.
-5. Server: fetch and verify 20 for all three with the new image, then switch the container (decision 9).
-6. Rollback: the previous image, which ignores the 20 folders.
+1. Archive `add-treegrafter-job` (#99), so its requirements are in `openspec/specs/`.
+2. **Step 1:**
+   - the engine's release dimension, with `RELEASES` `("19",)` and `DEFAULT_RELEASE` `"19"`;
+   - the API's field on all four jobs, the report's `default`, the refmap routes and the per-release checks;
+   - the frontend's regenerated types.
+
+   Deploy it. Nothing changes for current callers.
+3. **Step 2:** the website sends its release on every call, in its own repository.
+4. **Step 3:** before PANTHER 20's release:
+   - publish and pin 20 per service, with its goldens, sample and fixture;
+   - the API's 20 jobs, and the frontend's release choice;
+   - fetch and verify 20 on the server with the new image, then switch the container.
+5. **Step 4:** at the release, flip `DEFAULT_RELEASE` to `"20"`, regenerate the contract, and deploy.
+6. **Rollback:** decision 9. Never past step 1 once the website sends `panther`.
 
 ## Open Questions
 

@@ -2,9 +2,9 @@
 
 ## ADDED Requirements
 
-### Requirement: PANTHER release of a refmap, hmmscore or treegrafter input
+### Requirement: PANTHER release of a scoring input
 
-A refmap, hmmscore or treegrafter input SHALL take an optional `panther`: a string naming one of the PANTHER releases the engine pins for that service, `"19"` or `"20"` today. Without it, the input SHALL mean the service's default release, `"20"`. Any other value MUST be rejected, with an error on `panther` that names the allowed releases and doesn't contain the value.
+A cSNP, refmap, hmmscore or treegrafter input SHALL take an optional `panther`: a string naming one of the PANTHER releases the engine has for that service, `"9"` for cSNP and `"19"` or `"20"` for the others. Without it, the input SHALL mean the service's default release: `"9"` for cSNP, and `"20"` for the others. Any other value MUST be rejected, with an error on `panther` that names the allowed releases and doesn't contain the value. A `tools` input, which reads no data, MUST NOT take it.
 
 #### Scenario: A pinned release
 
@@ -29,12 +29,22 @@ A refmap, hmmscore or treegrafter input SHALL take an optional `panther`: a stri
 #### Scenario: The releases in the schema
 
 - **WHEN** a client fetches `/api/v1/openapi.json`
-- **THEN** the refmap, hmmscore and treegrafter inputs each have an optional `panther` whose schema lists `"19"` and `"20"` as its only values, with the default `"20"`
+- **THEN** the refmap, hmmscore and treegrafter inputs each have an optional `panther` whose schema lists `"19"` and `"20"` as its only values, with the default `"20"`, and the cSNP input has an optional `panther` whose schema lists `"9"` as its only value, with the default `"9"`
 
-#### Scenario: cSNP takes no release
+#### Scenario: cSNP's one release
 
-- **WHEN** a cSNP input also has `"panther": "20"`
-- **THEN** it is rejected, with an error on `panther`, as for any field the cSNP input doesn't take
+- **WHEN** a cSNP input's `panther` is `"9"`, or it has no `panther`
+- **THEN** it is accepted, with the release `"9"`
+
+#### Scenario: cSNP refuses another release
+
+- **WHEN** a cSNP input's `panther` is `"19"` or `"20"`
+- **THEN** it is rejected, with one error on `panther` that names `9`, and the error doesn't contain the value
+
+#### Scenario: tools takes no release
+
+- **WHEN** a `tools` input has `"panther": "19"`
+- **THEN** it is rejected, with an error on `panther`, as for any field the `tools` input doesn't take
 
 ## MODIFIED Requirements
 

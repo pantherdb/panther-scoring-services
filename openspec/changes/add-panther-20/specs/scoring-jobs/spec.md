@@ -4,7 +4,12 @@
 
 ### Requirement: A job reads its PANTHER release
 
-A `refmap`, `hmmscore` or `treegrafter` job SHALL read the data of the release its input names, or of the service's default release when it names none, and no other release's data. A job of one release MUST NOT fail, or change its answer, because another release's data is missing.
+A `csnp`, `refmap`, `hmmscore` or `treegrafter` job SHALL read the data of the release its input names, or of the service's default release when it names none, and no other release's data. A job of one release MUST NOT fail, or change its answer, because another release's data is missing.
+
+#### Scenario: A cSNP job names its release
+
+- **WHEN** a client submits a `csnp` job with `"panther": "9"` for the form's example, and another without `panther`
+- **THEN** both are scored against the PANTHER 9 data with the same result, and each job's `versions.data` is `[{"service": "csnp", "panther": "9", "default": true}]`
 
 #### Scenario: A job for release 19
 

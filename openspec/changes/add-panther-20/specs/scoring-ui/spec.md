@@ -4,7 +4,7 @@
 
 ### Requirement: PANTHER release on the refmap, HMM scoring and TreeGrafter forms
 
-The refmap, HMM scoring and TreeGrafter forms SHALL each offer a labelled, keyboard-usable choice of the PANTHER releases the versions report lists for that service, newest first, starting on its default release, and send the chosen release as `panther`. When the report can't be loaded or lists no release for the service, the form MUST show no choice and send no `panther`.
+The refmap, HMM scoring and TreeGrafter forms SHALL each offer a labelled, keyboard-usable choice of the PANTHER releases the versions report lists for that service when it lists more than one, newest first, starting on its default release. Each form SHALL send the release it uses as `panther`: the chosen one, or the service's only release when there's no choice. When the report can't be loaded or lists no release for the service, the form MUST show no choice and send no `panther`.
 
 #### Scenario: The releases offered
 
@@ -20,6 +20,11 @@ The refmap, HMM scoring and TreeGrafter forms SHALL each offer a labelled, keybo
 
 - **WHEN** the user leaves the release on its default, PANTHER 20, and submits a valid HMM scoring request
 - **THEN** the request's `input.panther` is `"20"`
+
+#### Scenario: One release, no choice
+
+- **WHEN** the versions report lists only release 19 for refmap, and the user opens `/refmap` and submits valid IDs
+- **THEN** the form shows no release choice, and the request's `input.panther` is `"19"`
 
 #### Scenario: No release choice without the versions
 

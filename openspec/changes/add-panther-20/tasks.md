@@ -17,7 +17,7 @@ Groups 1 and 4 and task 7.1 are the engine developer's. Groups 2 and 5's API tas
 
 - [ ] 1.1 refmap (design.md, decision 3):
   - `data.json` and `organisms.json` become per-release pin files, with only 19 for now;
-  - `RELEASES` `("19",)` and `DEFAULT_RELEASE` `"19"`, with `DATA_VERSION` kept as an alias until 7.1;
+  - `RELEASES` `("19",)` and `DEFAULT_RELEASE` `"19"`, with `DATA_VERSION` kept as an alias until 7.1, and treegrafter's until 7.5;
   - `RefmapInput.panther`;
   - `panther=` on `check_data`, `classification_mappings`, `classification_json_file` and `check_classification_json`;
   - the organism lists keyed by release;
@@ -103,14 +103,14 @@ Groups 1 and 4 and task 7.1 are the engine developer's. Groups 2 and 5's API tas
 
 ## 4. Step 3, engine: pin and prove 20
 
-- [ ] 4.1 refmap 20, once it's published under `generic_mapping/archive/<date>/` (design.md, decision 8):
+- [ ] 4.1 refmap 20, published under `generic_mapping/archive/2026-12-15/` (design.md, decision 8):
   - `data manifest --panther 20` writes 20's manifest and organism list, and `RELEASES` gains `"20"`;
   - the reference image makes 20's goldens, under `engine/tests/golden/refmap/20/`, from 20's test list if the release has one, and from the hand-made and made-up cases;
   - `parity full --panther 20` reports no differences;
   - check whether ENDPU and the form's six example IDs are in 20, and what they map to, and record it in Notes for 5.6.
 
   Verify with `pytest`, with both releases' data required (spec: refmap-engine, "Parity with the reference")
-- [ ] 4.2 hmmscore 20, once `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz` is published:
+- [ ] 4.2 hmmscore 20, published at `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`:
   - `data manifest --panther 20` with the tarball's prefix, and `RELEASES` gains `"20"`;
   - build 20's data sample (spec: hmmscore-data, "A data sample for release 20"), publish it as a new release asset with its own manifest, and commit each architecture's `hmmscan` table;
   - the reference image (HMMER 3.1b2) makes 20's goldens on it, under `engine/tests/golden/hmmscore/20/`.
@@ -142,7 +142,7 @@ Groups 1 and 4 and task 7.1 are the engine developer's. Groups 2 and 5's API tas
 
 ## 5. Step 3, API and frontend: serve 20
 
-If one service's 20 is late, such as treegrafter's PAINT release, these tasks can go ahead for the others (design.md, decision 9).
+refmap's and hmmscore's parts go ahead before the release. treegrafter's follow once 4.3 and 4.4 are done, which may be after the release, since its PAINT file may not be vetted by then (design.md, decision 9, and 7.5).
 
 - [ ] 5.1 API: 20's real jobs, against 20's sample, fixture and refmap data, and CI's `api-image` job provides both releases. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
 - [ ] 5.2 API: regenerate `api/openapi.json`. Verify that `tests/test_openapi.py` passes, and that each enum gains `"20"` while the default stays `"19"`. Update `docs/testing/api.md` for both releases' data in `.data/`, and run the API checks of 2.10
@@ -184,22 +184,23 @@ If one service's 20 is late, such as treegrafter's PAINT release, these tasks ca
 
   Verify with `npx markdownlint-cli2`. Also run every new command, as written, against a local data folder with 19's data and 20's samples
 - [ ] 6.2 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden
-- [ ] 6.3 On the server, before PANTHER 20's release on 2026-12-15: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against
+- [ ] 6.3 On the server, before PANTHER 20's release on 2026-12-15: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against. If treegrafter's 20 isn't ready, deploy refmap's and hmmscore's without it, and tell the website's developer that treegrafter serves 19 only until 7.5
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
 
-- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap, hmmscore and treegrafter, and `DATA_VERSION` goes from all three. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's
+- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5
 - [ ] 7.2 Regenerate `api/openapi.json`, then `npm run api:types`. The mocks' default moves to 20. Verify that `tests/test_openapi.py` passes, that each enum's default is `"20"`, that CI's `frontend` job finds no difference, and that the API's and frontend's checks pass
 - [ ] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
-- [ ] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. Verify on the server that each service's example with no `panther` reads 20, and with `"panther": "19"` reads 19
-- [ ] 7.5 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
+- [ ] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. Verify on the server that refmap's and hmmscore's examples with no `panther` read 20, and with `"panther": "19"` read 19
+- [ ] 7.5 treegrafter's 20, once its PAINT file is vetted, which may be after the release: 4.3, 4.4 and treegrafter's parts of groups 5 and 6, with its `DEFAULT_RELEASE` `"20"` and its `DATA_VERSION` gone, in one deploy (design.md, decision 9). Regenerate the contract and types as in 7.2. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, that the deployment record states the date, and then tell the website's developer that treegrafter serves 20
+- [ ] 7.6 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
 
 ## Workflow follow-up
 
 - **Review:** the engine, API and frontend developers each approve the artifacts before code is written. The engine developer owns groups 1 and 4, 7.1 and the data steps.
 - **Publishing the data** is outside this repository: hmmscore's and refmap's 20 data, and treegrafter's 20 PAINT release, on `data.pantherdb.org` (design.md, decision 8).
-- **Step 2, the website:** once step 1 is live, `panther-site-java` sends its release on every call, `"9"` for cSNP and `"19"` for the rest, and the PANTHER 20 site sends `"20"`. This is in its own repository.
-- **After step 4's deploy,** archive with `/opsx:archive`. Before that, move into `CLAUDE.md` or `docs/` any lesson that applies beyond this change, such as how to add a PANTHER release.
+- **Step 2, the website:** once step 1 is live, `panther-site-java` sends its release on every call, `"9"` for cSNP and `"19"` for the rest, and the PANTHER 20 site sends `"20"`, for treegrafter only once 7.5 is deployed. This is in its own repository.
+- **After 7.5's deploy,** archive with `/opsx:archive`. Before that, move into `CLAUDE.md` or `docs/` any lesson that applies beyond this change, such as how to add a PANTHER release.
 
 ## Notes
 
@@ -210,8 +211,9 @@ Review of the artifacts by the engine, API and frontend developers, with the web
 ### Blockers
 
 - **Step 2** waits on step 1's deploy (3.4).
-- **Group 4** waits on the 20 data being published: hmmscore's and refmap's, expected 2026-12-08 or 2026-12-09. treegrafter's PAINT release is generated outside this repository and isn't published yet.
-- **Step 4 (group 7)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for all three services. It can slip past that day without affecting the website (design.md, Risks).
+- **Group 4:** hmmscore's and refmap's 20 data are published (2026-12-09 and 2026-12-10), so 4.1 and 4.2 can start once step 1's engine work is in. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
+- **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).
+- **7.5, treegrafter's 20,** waits on its PAINT file being vetted and published.
 
 ### Failed approaches
 

@@ -33,7 +33,7 @@ The engine SHALL pin each release of the refmap data it serves, 19 and 20, in a 
 #### Scenario: Release 20's pins
 
 - **WHEN** release 20's manifest is read
-- **THEN** it pins the PANTHER 20 release's tarball and `stats` at their `generic_mapping/archive/<date>/` URLs, and lists `stats` and one classification file per organism of release 20
+- **THEN** it pins the PANTHER 20 release's tarball and `stats` at their `generic_mapping/archive/2026-12-15/` URLs, and lists `stats` and one classification file per organism of release 20
 
 ### Requirement: Data layout
 

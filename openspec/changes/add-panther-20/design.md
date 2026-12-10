@@ -8,7 +8,11 @@
 - **Reporting versions in every response** is API recommendation 3 in [tech-stack.md](../../../docs/design/tech-stack.md#api-api-agree-built-around-jobs). **The site moves to the JSON API** (recommendation 2), so the schema has two consumers, `frontend/` and `panther-site-java`.
 - **The website will name its release on every call** (review of #102): `"9"` for cSNP, and `"19"`, or `"20"` from the PANTHER 20 site, for the other three. The live API refuses `panther` on every job (`extra_forbidden` on `["body", "treegrafter", "input", "panther"]`), so the API must accept it before the website can send it. An unknown query parameter is ignored, so `GET /refmap/organisms?panther=19` already answers 200.
 - **PANTHER 20 is released on 2026-12-15.** Its files are on `data.pantherdb.org` and accessible before then. The API must serve 20 before the release, so the PANTHER 20 website can be tested against it and go live on the day.
-- **What's published** on `data.pantherdb.org`, checked on 2026-12-08: TreeGrafter's `PANTHER20.0_data.tar.gz` (2026-12-03), and no `_trees_hmms_only` variant. No `hmm_scoring/20.0/`. `generic_mapping/` is still 2024-06-20 (19). `paint/` has `19.0/` only, and `paint/current/` is 19's 2026-08-28 release.
+- **What's published** on `data.pantherdb.org`, checked on 2026-12-10:
+  - TreeGrafter's `PANTHER20.0_data.tar.gz` (2026-12-03), and no `_trees_hmms_only` variant;
+  - `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`, 17 GB (2026-12-09);
+  - refmap's 20 in `generic_mapping/archive/2026-12-15/` (2026-12-10), whose README says `v.20.0`. Its `stats` lists 1,457 organisms to 19's 1,533: 1,390 codes are in both, 143 are only in 19 and 67 only in 20. ENDPU is in both. The top level is still 19's;
+  - `paint/` has `19.0/` only, and `paint/current/` is 19's 2026-08-28 release.
 
 ## Goals / Non-Goals
 
@@ -111,7 +115,7 @@ Each of the three service packages exports `RELEASES` (ascending: `("19",)` from
 The pins need stable URLs and bytes that never change:
 
 - **hmmscore:** `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`, beside `19.0/`, which stays.
-- **refmap:** a dated folder, `generic_mapping/archive/<date>/`, with `panther_classifications.tar.gz` and `stats`. 19's pin points at `archive/2024-06-20/`, so that folder must stay. The top-level files will move to 20, so neither release is pinned at the top level.
+- **refmap:** a dated folder, `generic_mapping/archive/2026-12-15/`, with `panther_classifications.tar.gz` and `stats`, published there before the release. On the release day the top level is linked to it. 19's pin points at `archive/2024-06-20/`, which holds the same files as today's top level, so that folder must stay. The top level moves with every release, so neither release is pinned there.
 - **treegrafter's library:** `downloads/TreeGrafter/PANTHER20.0_data.tar.gz`, as published. The pin command's survey of it decides whether fetch's skip list needs its annotation file added. The data layout keeps only the library's files (`treegrafter-data`, "Data layout").
 - **treegrafter's PAINT release:** generated outside this repository, then published once at `paint/20.0/<date>/` with its `README`, whose second line is `GO release date: YYYY-MM-DD`. Before publishing, run `treegrafter data manifest --release <date> --panther 20` against the full 20 library: it prepares the file and refuses it if any tree node lacks an entry. A file fixed after it's pinned needs a new pin, and so a new date.
 
@@ -132,11 +136,13 @@ The order follows the review of #102: accept the field first, then add 20.
 
   The old image never reads `*/20/`, so this is safe while it serves. Then switch the container, check the startup log for no missing release, run each service's example for each release, and write the dated deployment record with 20's timings beside 19's. The PANTHER 20 website tests against it.
 
-  If one service's 20 data is late, such as treegrafter's PAINT release, 20 can be added for the others first. It isn't the default, so nothing changes for callers.
+  refmap and hmmscore get 20 before the release. treegrafter's PAINT file is generated, but may not be vetted by then, so treegrafter's 20 may follow the release. It's added once the file is vetted, published and pinned (decision 8). Until then treegrafter serves only 19, and nothing changes for its callers.
 - **Step 4: the default flips to 20, at PANTHER 20's release.**
-  - `DEFAULT_RELEASE` becomes `"20"` for all three together, so this step waits until all three have 20.
-  - The website isn't affected. Our forms start on 20, and callers that name no release get 20.
-  - The deployment record states the date.
+  - `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore on the release day.
+  - treegrafter's becomes `"20"` in the pull request that adds its 20. The release is out by then, so treegrafter's steps 3 and 4 are one deploy.
+  - The website isn't affected, since it names its release. Our forms start on 20, and callers that name no release get 20.
+  - Until treegrafter serves 20, a call naming `"20"` for it gets a `422` naming 19. The PANTHER 20 website sends `"19"` for treegrafter, or holds grafting back, until then (proposal, Open Questions).
+  - The deployment record states the date of each service's flip.
 - **Rollback:**
   - From step 4, roll back to step 3's image, whose default is 19.
   - From step 3, roll back to step 1's image, which reads only `*/19/` and refuses `"20"`.
@@ -166,12 +172,13 @@ The order follows the review of #102: accept the field first, then add 20.
 
 - **[Clients that name no release switch to 20 at step 4]** → Step 4 is at PANTHER 20's release, so the API's default moves with the site. The website names its release anyway. The proposal marks the change, and the deployment record states the date.
 - **[A 20 result links to pantherdb.org family pages that are still 19's]** → Before the release, only a request that names 20 gets one: the PANTHER 20 website's tests, or a user of our site who chooses 20. The job page names the release beside the result, so a mismatch is visible.
-- **[Six days from this plan to the release]** → Step 1 needs no 20 data, so it goes first. In step 3, each service can get 20 as soon as its own data is pinned and proven. Step 4 can slip past 2026-12-15 without affecting the website, which names its release; only callers that name no release wait longer for 20. What can't slip is 20 being served for the PANTHER 20 website on the day.
+- **[Six days from this plan to the release]** → Step 1 needs no 20 data, so it goes first. In step 3, each service can get 20 as soon as its own data is pinned and proven. Step 4 can slip past 2026-12-15 without affecting the website, which names its release; only callers that name no release wait longer for 20. What can't slip is refmap's and hmmscore's 20 being served for the PANTHER 20 website on the day.
+- **[treegrafter's 20 follows the release]** → Its PAINT file may not be vetted by 2026-12-15, and a graft is only as good as the annotations it inherits, so it waits. Until then, the PANTHER 20 website's sequence search, which calls hmmscore and treegrafter, could show a family from 20 beside a graft into 19's tree, whose nodes link to pantherdb.org pages that are 20's after the release. The job page names each result's release. Whether the website shows 19 grafts meanwhile is its developer's call (proposal, Open Questions).
 - **[Rolling back past step 1 breaks the website]** → Once the website sends `panther`, an image from before step 1 refuses it. The runbook says so, and step 1's deployment record names the oldest image that's safe to roll back to.
 - **[Two releases' HMM libraries compete for the page cache]** → Each `binHmm` is about 4.9 GiB, and the server's cache is about 6 GB. The shared cap still runs one HMM-library job at a time, so at most one release's library is read at once. A cold read cost about 2.5 s in the [2026-11-20 record](../../../docs/deployment/2026-11-20-server.md), small beside a search. The deployment record measures it for 20.
 - **[20's TreeGrafter tarball doesn't match the layout 19's pin expects]** → Survey it first (task 4.3). Fetch's skip list may gain its annotation file. The data layout is unchanged.
 - **[20's PAINT file lacks an entry for some tree node]** → `prepare` refuses it before it's active. Check before publishing (decision 8), since a fixed file needs a new pin.
-- **[A refmap organism exists in 19 but not 20]** → Jobs and the classification route answer by release, and the form clears and says so. The form's ENDPU example is rechecked once 20 is pinned (proposal, Open Questions).
+- **[A refmap organism exists in 19 but not 20]** → 143 of 19's organism codes aren't in 20's `stats` (Context). Jobs and the classification route answer by release, and the form clears and says so. The form's ENDPU example is rechecked once 20 is pinned (proposal, Open Questions).
 - **[More disk on the server]** → About 72 GB for 20. Checked before the fetch, and recorded.
 - **[The change is large and spans all three areas]** → It ships in four steps, each in one or more pull requests of its own (decision 9). Step 1 needs no 20 data. Step 4 is a constant and the regenerated contract.
 
@@ -185,11 +192,11 @@ The order follows the review of #102: accept the field first, then add 20.
 
    Deploy it. Nothing changes for current callers.
 3. **Step 2:** the website sends its release on every call, in its own repository.
-4. **Step 3:** before PANTHER 20's release:
+4. **Step 3:** before PANTHER 20's release, for refmap and hmmscore, and for treegrafter once its PAINT file is vetted:
    - publish and pin 20 per service, with its goldens, sample and fixture;
    - the API's 20 jobs, and the frontend's release choice;
    - fetch and verify 20 on the server with the new image, then switch the container.
-5. **Step 4:** at the release, flip `DEFAULT_RELEASE` to `"20"`, regenerate the contract, and deploy.
+5. **Step 4:** at the release, flip refmap's and hmmscore's `DEFAULT_RELEASE` to `"20"`, regenerate the contract, and deploy. treegrafter's 20 and its flip follow in one deploy once its PAINT file is vetted.
 6. **Rollback:** decision 9. Never past step 1 once the website sends `panther`.
 
 ## Open Questions

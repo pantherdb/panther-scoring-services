@@ -6,31 +6,31 @@
 
 - **`add-treegrafter-job`, archived first.** Its spec deltas (the `treegrafter` job, the versions report's treegrafter entry, `Job shape`) aren't in `openspec/specs/` until it is archived, and this change modifies three of them.
 - **The PANTHER 20.0 data, published on `data.pantherdb.org`** before each service's pin can be written, for step 3 only (design.md, decisions 8 and 9):
-  - hmmscore: `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`, to be published on 2026-12-08 or 2026-12-09;
-  - refmap: a dated release under `generic_mapping/archive/<date>/`, published at the same time;
+  - hmmscore: `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`, published on 2026-12-09;
+  - refmap: `generic_mapping/archive/2026-12-15/`, published on 2026-12-10, and linked from the top level on the release day;
   - treegrafter's library: `downloads/TreeGrafter/PANTHER20.0_data.tar.gz`, published on 2026-12-03;
-  - treegrafter's PAINT annotations: generated outside this repository, then published under `paint/20.0/<date>/` with a README whose second line is `GO release date: YYYY-MM-DD`. Not published yet.
+  - treegrafter's PAINT annotations: generated outside this repository, then published under `paint/20.0/<date>/` with a README whose second line is `GO release date: YYYY-MM-DD`. Generated, but it may not be vetted by the release, so treegrafter's 20 may follow the release.
 
 ## Why
 
-PANTHER 20.0 is released on 2026-12-15. Its files are on `data.pantherdb.org` before then: TreeGrafter's library already, and the hmmscore and refmap data within days. The engine reads exactly one release per service: `VERSION = "19"` in `hmmscore/data.py`, `treegrafter/data.py` and `refmap/organisms.py`, one `data.json` and one organism list each. So copying `hmmscore/20/` onto the server changes nothing, and no client can ask for a release.
+PANTHER 20.0 is released on 2026-12-15. Its files are on `data.pantherdb.org` before then: TreeGrafter's library, and the hmmscore and refmap data, are there already, and only treegrafter's PAINT annotations are still to come. The engine reads exactly one release per service: `VERSION = "19"` in `hmmscore/data.py`, `treegrafter/data.py` and `refmap/organisms.py`, one `data.json` and one organism list each. So copying `hmmscore/20/` onto the server changes nothing, and no client can ask for a release.
 
 The PANTHER website (`panther-site-java`) will name its release on every call: `"9"` for cSNP, and `"19"`, or `"20"` from the PANTHER 20 site's code, for refmap, hmmscore and treegrafter. Then a change to the API's default never changes what pantherdb.org shows, and the 19 and 20 versions of the site both work on the day of the release. But the live API refuses `panther` on every job today (`extra_forbidden`), so the website can't start until the API accepts it.
 
-So the API serves releases side by side, every job can name one, and 19 stays until the team decides to drop it. **The deadline is 20 deployed before PANTHER 20's release on 2026-12-15,** so the PANTHER 20 website can be tested against it and go live on the day. The default becomes 20 at the release.
+So the API serves releases side by side, every job can name one, and 19 stays until the team decides to drop it. **The deadline is refmap's and hmmscore's 20 deployed before PANTHER 20's release on 2026-12-15,** so the PANTHER 20 website can be tested against it and go live on the day. Their default becomes 20 at the release. treegrafter's 20 follows once its PAINT annotations are vetted, which may be after the release.
 
 ## What Changes
 
 - **The work ships in four steps** (design.md, decision 9):
   1. The API accepts `panther` on all four job types, with only today's releases, and 19 stays the default. Nothing changes for current callers, and it needs no 20 data.
   2. The PANTHER 19 website starts sending its release, in its own repository.
-  3. 20 is added for refmap, hmmscore and treegrafter, with 19 still the default, and deployed before PANTHER 20's release on 2026-12-15. Our scoring site offers 20 from this step.
-  4. The default flips to 20 at PANTHER 20's release.
+  3. 20 is added for refmap and hmmscore, with 19 still the default, and deployed before PANTHER 20's release on 2026-12-15. Our scoring site offers 20 from this step. treegrafter's 20 is added once its PAINT annotations are vetted, which may be after the release.
+  4. The default flips to 20 at PANTHER 20's release for refmap and hmmscore, and for treegrafter when its 20 is added.
 - **A release on every scoring job:** an optional `input.panther`. For `refmap`, `hmmscore` and `treegrafter` it's `"19"` or `"20"`, and left out, the job reads the service's default release: `"19"` until step 4, then `"20"`. For `csnp` it's `"9"`, its only release. The schema lists the allowed values and the default, so clients learn them before a `422`. Any other value is a `422` on `panther`. `tools` inputs don't take it.
 - **Each job names the release it read:** its `versions.data` is that release's entry, as today, now with `"default": true` or `false`.
 - **The versions report lists every pinned release:** for each service, one entry per release it serves, in ascending order, each with `default`. **Changed shape:** every data entry gains `default`. For example: `{"service": "hmmscore", "panther": "19", "default": false}, {"service": "hmmscore", "panther": "20", "default": true}`.
 - **The refmap routes take a release:** `GET /api/v1/refmap/organisms?panther=19` and `GET /api/v1/refmap/organisms/{code}/classification?panther=19`. Without it, they answer for the default release. A release refmap doesn't serve is a `404`, like an organism it doesn't map for. An organism is checked against the chosen release's list, in a job and in the classification route.
-- **The default flips to 20 at PANTHER 20's release (step 4) for every client that names no release.** **This is a behaviour change** for those callers: a request that read 19 reads 20 after that deploy. The website isn't affected, since it names its release on every call. A client that must stay on 19 sends `"panther": "19"`.
+- **The default flips to 20 at PANTHER 20's release (step 4) for every client that names no release,** and treegrafter's when its 20 is added. **This is a behaviour change** for those callers: a request that read 19 reads 20 after that deploy. The website isn't affected, since it names its release on every call. A client that must stay on 19 sends `"panther": "19"`.
 - **No setting switches a release on or off.** The API serves every release the engine pins. Dropping 19 later is a change that removes its pins.
 - **Each release's data is checked at startup on its own,** and a missing release fails only its own jobs, with the generic `500`, as a missing service does today.
 - **The engine:**
@@ -39,7 +39,7 @@ So the API serves releases side by side, every job can name one, and 19 stays un
   - the release passed through scoring, mapping, the data checks and every data command (`--panther`);
   - treegrafter's PAINT releases pinned per PANTHER release, with the URL built from it (`paint/<release>.0/<date>/`), and `current` resolved only among that release's pins;
   - each release's active annotation release kept apart, under `treegrafter/<release>/annotations/`.
-- **Each service's releases are listed on their own,** so a later release can reach one service before the others. In step 3, 20 can reach one service before the others if its data is ready first. The default flips for all three together in step 4 (design.md, decision 9).
+- **Each service's releases are listed on their own,** so a later release can reach one service before the others. In step 3, refmap and hmmscore get 20 before the release, and treegrafter once its PAINT annotations are vetted. Each service's default flips to 20 once it serves 20 and PANTHER 20 is released (design.md, decision 9).
 - **The frontend:**
   - a release choice on the refmap, HMM scoring and TreeGrafter forms when the service lists more than one release, starting on the default, from the versions report, so the site offers 20 from step 3, before the release;
   - the refmap organism selector lists the chosen release's organisms;
@@ -99,7 +99,7 @@ This change needs **no divergence row.** A 20 golden that the engine can't match
   The data is fetched with the new image's engine before the container is switched, in step 3 (design.md, decision 9).
 - **Clients:**
   - The website names its release on every call from step 2, so the default's flip doesn't move it.
-  - Any other caller that names no release gets 20 from step 4.
+  - Any other caller that names no release gets 20 from step 4, or for treegrafter, once its 20 is added.
   - Once the website sends `panther`, the API can't roll back to an image from before step 1, which refuses the field.
 
 ## Open Questions
@@ -107,5 +107,6 @@ This change needs **no divergence row.** A 20 golden that the engine can't match
 - **The refmap example on 20.** The form's example is six `ENDPU` IDs. Whether ENDPU and those IDs are in 20's classification, and what they map to, is known only once 20 is pinned. The example may need to change.
 - **Samples and goldens for 20.** This change proposes a 20 hmmscore data sample and a 20 treegrafter fixture, cut the way 19's were, so CI proves parity for both releases. The engine developer may prefer to check 20's goldens by hand on the full data instead.
 - **treegrafter 20's tarball layout.** Only the full `PANTHER20.0_data.tar.gz` is published, not a `_trees_hmms_only` variant. For 19, the full tarball held the same library plus an older annotation file. Whether the pin command accepts 20's, or must learn to skip members, is known only once it's surveyed.
-- **The 20 PAINT file.** Its date, its GO release, and whether every node of 20's trees has an entry, which `prepare` requires, are known once it's generated.
+- **The 20 PAINT file.** It's generated, but may not be vetted by the release. Its date, its GO release, and whether every node of 20's trees has an entry, which `prepare` requires, are known once it's vetted and published.
+- **The PANTHER 20 website's tree grafting until treegrafter serves 20.** A call naming `"20"` for treegrafter gets a `422` naming 19 until then. The website sends `"19"` for treegrafter, or holds grafting back. This is the website developer's call.
 - **Server disk.** Whether the server has about 72 GB free for 20 beside 19 needs checking before the fetch.

@@ -1191,8 +1191,8 @@ A build with API mocking on MUST NOT also name an API URL, and the deployed site
 
 #### Scenario: The deployed build
 
-- **WHEN** the deploy workflow builds the site
-- **THEN** it fails, and deploys nothing, if any file in the build contains the API mocking library's worker or the mock data banner's text
+- **WHEN** `frontend/Dockerfile` builds the site's image
+- **THEN** the image build fails if any file in the build contains the API mocking library's worker or the mock data banner's text
 
 ### Requirement: TreeGrafter form
 

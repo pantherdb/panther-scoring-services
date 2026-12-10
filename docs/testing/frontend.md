@@ -159,7 +159,7 @@ Tag a spec with `test('...', { tag: '@api' }, async ({ page }) => { ... })`.
 
 ## Build Settings
 
-A build reads two settings from the environment, both empty by default. Our server's build leaves both empty; a build for another origin, such as GitHub Pages, would set both ([runbook-pages.md](../deployment/runbook-pages.md)).
+A build reads two settings from the environment. Our server's build uses their defaults, `VITE_API_BASE_URL` empty and `BASE_PATH` `/`, unless it passes `--build-arg`, as it does for `BASE_PATH` when the site is served under a path ([runbook-server.md](../deployment/runbook-server.md)). A build for another origin, such as GitHub Pages, would set both ([runbook-pages.md](../deployment/runbook-pages.md)).
 
 | Variable | Default | What it sets |
 | -------- | ------- | ------------ |

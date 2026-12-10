@@ -1,7 +1,7 @@
 // Fails if a build in dist/ contains the API mocking library or the mock data banner, so a
 // mocked build can't be published. MSW's worker and its start-up both name mockServiceWorker;
 // not a bare "msw", which a minified name could be by chance. Run after `npm run build`, by the
-// Pages workflow and by the Dockerfile: `npm run check:no-mocks`.
+// Dockerfile: `npm run check:no-mocks`.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

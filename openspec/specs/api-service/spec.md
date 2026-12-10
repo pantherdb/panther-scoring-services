@@ -145,7 +145,12 @@ The API SHALL answer `GET /api/v1/versions` with status 200 and a JSON body givi
 #### Scenario: hmmscore's data
 
 - **WHEN** a client sends `GET /api/v1/versions`, with or without the hmmscore data installed
-- **THEN** the body's `data` is `[{"service": "csnp", "panther": "9"}, {"service": "refmap", "panther": "19"}, {"service": "hmmscore", "panther": "19"}]`, in the order the services were ported, and an `hmmscore` job's `versions.data` is `[{"service": "hmmscore", "panther": "19"}]`
+- **THEN** the body's `data` lists `{"service": "hmmscore", "panther": "19"}` third, and an `hmmscore` job's `versions.data` is `[{"service": "hmmscore", "panther": "19"}]`
+
+#### Scenario: treegrafter's data
+
+- **WHEN** a client sends `GET /api/v1/versions`, with or without the treegrafter data installed
+- **THEN** the body's `data` is `[{"service": "csnp", "panther": "9"}, {"service": "refmap", "panther": "19"}, {"service": "hmmscore", "panther": "19"}, {"service": "treegrafter", "panther": "19"}]`, in the order the services were ported, and a `treegrafter` job's `versions.data` is `[{"service": "treegrafter", "panther": "19"}]`
 
 ### Requirement: Versions read once at startup
 

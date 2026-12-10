@@ -29,7 +29,7 @@ A cSNP, refmap, hmmscore or treegrafter input SHALL take an optional `panther`: 
 #### Scenario: The releases in the schema
 
 - **WHEN** a client fetches `/api/v1/openapi.json`
-- **THEN** the refmap, hmmscore and treegrafter inputs each have an optional `panther` whose schema lists `"19"` and `"20"` as its only values, with the default `"20"`, and the cSNP input has an optional `panther` whose schema lists `"9"` as its only value, with the default `"9"`
+- **THEN** the refmap, hmmscore and treegrafter inputs each have an optional `panther` whose schema lists `"19"` and `"20"` as its only values, with the default `"20"`, and the cSNP input has an optional `panther` whose schema allows only `"9"`, as a `const`, with the default `"9"`
 
 #### Scenario: cSNP's one release
 

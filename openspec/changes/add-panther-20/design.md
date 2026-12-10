@@ -154,7 +154,7 @@ The order follows the review of #102: accept the field first, then add 20.
 
 - **API tests that use 19's data name release 19, from step 1.** That covers `refmap_golden.py`'s made-up folder and the hmmscore and treegrafter real jobs on 19's sample and fixture. Without it they'd read the default, 20, after step 4, and step 4 would have to change them.
 - **New API tests:**
-  - the field: accepted values, the default, rejected values without echo, and the schema's enum and default;
+  - the field: accepted values, the default, rejected values without echo, and the schema's values and default: a `const` while a service has one release, an `enum` once it has two;
   - cSNP's field: `"9"` and no field give the same job, another release is refused, and `tools` still refuses the field;
   - the refmap routes' `?panther=`, with its `404`;
   - the report's shape, a job's entry, and the startup lines per release;

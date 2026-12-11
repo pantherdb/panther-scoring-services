@@ -48,42 +48,42 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
 ## 2. Step 1, API: accept the release on every scoring job
 
-- [ ] 2.1 `jobs/refmap.py`, `jobs/hmmscore.py` and `jobs/treegrafter.py`:
+- [x] 2.1 `jobs/refmap.py`, `jobs/hmmscore.py` and `jobs/treegrafter.py`:
   - `panther` is a `Literal` of the engine's `RELEASES`, defaulting to `DEFAULT_RELEASE`, so `"19"` alone for now;
   - its message names the releases, through `problems.py`, and never echoes the value;
   - refmap's organism check moves to a model validator after `panther`, with a shape check left on the field (design.md, decision 5).
 
   Verify in the input tests, with a distinctive invalid value asserted absent from each body (spec: scoring-input, "PANTHER release of a scoring input"; "refmap organism is an organism code", with each of its scenarios). Each failure test sits beside a success test
-- [ ] 2.2 `jobs/csnp.py`: `panther` is a `Literal` of `(DATA_VERSION,)`, defaulting to it, and `run_csnp()` doesn't pass it on (design.md, decision 3). Verify that `"9"` and no field give the same job, that `"19"` is refused with an error naming 9 and not the value, and that a `tools` input still refuses the field (specs: scoring-input, "cSNP's one release", "cSNP refuses another release", "tools takes no release"; scoring-jobs, "A cSNP job names its release")
-- [ ] 2.3 `jobs/work.py` and each `run_<service>`:
+- [x] 2.2 `jobs/csnp.py`: `panther` is a `Literal` of `(DATA_VERSION,)`, defaulting to it, and `run_csnp()` doesn't pass it on (design.md, decision 3). Verify that `"9"` and no field give the same job, that `"19"` is refused with an error naming 9 and not the value, and that a `tools` input still refuses the field (specs: scoring-input, "cSNP's one release", "cSNP refuses another release", "tools takes no release"; scoring-jobs, "A cSNP job names its release")
+- [x] 2.3 `jobs/work.py` and each `run_<service>`:
   - the engine's input gets `panther`, for refmap, hmmscore and treegrafter;
   - `log_summary()` names the release, as in `PANTHER 19, 317 residues`.
 
   Verify with a stand-in `run_job` that the worker receives the release, and in `tests/test_job_logs.py` that the line names it and still holds no sequence or ID
-- [ ] 2.4 `versions.py`:
+- [x] 2.4 `versions.py`:
   - `DataVersion.default`;
   - `read_versions()` lists each service's `RELEASES` in ascending order, csnp's `DATA_VERSION` as its one release;
   - `for_job(service, panther)` gives a job its release's entry, and the store uses it.
 
   Verify in `tests/test_versions.py` and the job tests (specs: api-service, "Versions report"; scoring-jobs, "Job shape", "A job reads its PANTHER release")
-- [ ] 2.5 `main.py`:
+- [x] 2.5 `main.py`:
   - the startup check runs per release in `RELEASES`, one line per missing release, naming it;
   - the classification JSON check runs per refmap release whose data is in place.
 
   Verify with patched checks and two made-up releases that a missing one logs one error naming it and none for the other, and that health is 200 (specs: scoring-jobs, "Startup check of each PANTHER release"; api-service, "refmap classification without its file")
-- [ ] 2.6 `routers/refmap.py`:
+- [x] 2.6 `routers/refmap.py`:
   - `?panther=` on both routes, checked by hand against `RELEASES` before the code and before any path;
   - a `404` naming the releases, without the value;
   - the organism list and the classification file for the release.
 
   Verify in the route tests, including `..%2F19`, and, with two made-up releases patched in, an organism listed in only one. Also verify that the schema has the parameter on both routes and no `422` on either (spec: api-service, "refmap routes take a PANTHER release")
 - [ ] 2.7 Tests that use 19's data name `"panther": "19"`: `refmap_golden.py`'s folder and jobs, and the hmmscore and treegrafter real jobs. Then step 4's flip changes no test but the defaults' (design.md, decision 10). Verify that they run, not skip, in the pull request's CI logs, on both architectures
-- [ ] 2.8 Regenerate `api/openapi.json` with `uv run python -m panther_api.openapi`. Verify that `tests/test_openapi.py` passes. In `git diff --ignore-cr-at-eol api/openapi.json`, check:
+- [x] 2.8 Regenerate `api/openapi.json` with `uv run python -m panther_api.openapi`. Verify that `tests/test_openapi.py` passes. In `git diff --ignore-cr-at-eol api/openapi.json`, check:
   - the csnp input gains an optional `panther` with a `const` of `"9"` and default `"9"`. Pydantic writes a `const`, not an `enum`, for a one-value `Literal`;
   - the refmap, hmmscore and treegrafter inputs gain one with a `const` of `"19"` and default `"19"`;
   - `DataVersion` gains a required `default`;
   - the refmap routes gain `panther`.
-- [ ] 2.9 Docs:
+- [x] 2.9 Docs:
   - `docs/testing/api.md`: the release in example requests, cSNP's included;
   - `api/README.md`;
   - `api/CLAUDE.md`:
@@ -96,9 +96,9 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
 ## 3. Step 1: the frontend's contract, and the deploy
 
-- [ ] 3.1 `npm run api:types` regenerates `src/app/api/schema.d.ts` from 2.8's schema. Verify that CI's `frontend` job finds no difference, and that `npm run typecheck` passes
-- [ ] 3.2 MSW mocks: each versions entry gains `default`. Verify that the dev server in mock mode still works, that the mock-data banner is still shown, and that the footer's unit tests pass unchanged
-- [ ] 3.3 `docs/deployment/runbook-server.md`'s rollback: once the website sends `panther`, never roll back to an image from before step 1. Verify with `npx markdownlint-cli2`
+- [x] 3.1 `npm run api:types` regenerates `src/app/api/schema.d.ts` from 2.8's schema. Verify that CI's `frontend` job finds no difference, and that `npm run type-check` passes
+- [x] 3.2 MSW mocks: each versions entry gains `default`. Verify that the dev server in mock mode still works, that the mock-data banner is still shown, and that the footer's unit tests pass unchanged
+- [x] 3.3 `docs/deployment/runbook-server.md`'s rollback: once the website sends `panther`, never roll back to an image from before step 1. Verify with `npx markdownlint-cli2`
 - [ ] 3.4 Deploy step 1 on the server and write its dated deployment record, naming the oldest image that's safe to roll back to. This is the engine developer's. Verify on the server that a csnp job with `"panther": "9"` and an hmmscore job with `"panther": "19"` succeed, and that `"20"` gets a `422` naming 19. Then tell the website's developer that the API accepts `panther`
 
 ## 4. Step 3, engine: pin and prove 20
@@ -215,13 +215,15 @@ refmap's and hmmscore's parts go ahead before the release. treegrafter's follow 
 
 ### Next action
 
+**Step 1, groups 2 and 3 (2026-12-11),** is on `feat/add-panther-20-step-1`. 2.1 to 2.6, 2.8, 2.9 and 3.1 to 3.3 are done: the API's checks pass natively (`ruff`, `basedpyright`, 803 tests), and the frontend's lint, type check and 627 unit tests. 2.7 and 2.10 are ticked once the pull request's CI shows the real jobs run, not skip, in the API image on both architectures. **Next:** review and merge it, then 3.4, the engine developer's deploy, so the website can send `panther` before 2026-12-15.
+
 Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. #102 merged on 2026-12-11, with the artifacts approved and 0.1 done. Group 2 is the API developer's.
 
 Group 4 is on `feat/add-panther-20-group-4`. 4.1, refmap 20, is done (2026-12-10). 4.0, pinned isn't served, is done (2026-12-11): refmap and hmmscore pin 19 and 20, and serve 19 alone. The engine's 2,228 tests and the API's 682 pass natively; the engine image's run is the pull request's CI.
 
 4.2, hmmscore 20, is done (2026-12-11). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. `hmmscore-sample-2` is published as a pre-release (2026-12-11), and a fetch from GitHub into an empty folder matches its manifest. #104's CI passed on `f032599`: the engine image ran 2,320 tests on amd64 and on arm64, none skipped, with data required. Its first run had failed before the upload, on the sample's 404, and on the secret scan: `.gitleaks.toml` allowed refmap's `APICC` and `APIME` checksums only in `refmap/data.json`, the manifest's name before group 1, so its allowlist now names `refmap/pins/<release>.json`.
 
-**Next:** review and merge #104. Then 4.3, treegrafter 20's library, which can merge to `main` as it's ready.
+Group 4: #104 merged on 2026-12-11. **Next for group 4:** 4.3, treegrafter 20's library, which can merge to `main` as it's ready.
 
 Done so far toward later tasks, for refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file, and #104's logs show no test needing either release's data skipped) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
 
@@ -270,6 +272,13 @@ From the reviews on #102, which merged on 2026-12-11:
 - **The fallback for step 3** (design.md, decision 7). If refmap's or hmmscore's 20 sample or goldens aren't ready by 2026-12-13, that service's 20 is served on a full-library parity run with no differences, and its sample, goldens and CI follow before its default flips. refmap's goldens are done. hmmscore's wait only on publishing its sample.
 - **Tree grafting on the PANTHER 20 site** (the website developer, on #102): held back until 7.5.
 - **Step 1's date:** the API developer aims for step 1 live on 2026-12-12. The website then needs a few days to send `panther` before 2026-12-15.
+
+### Decisions (groups 2 and 3, 2026-12-11)
+
+- **`panther` isn't a `Literal` built from `RELEASES`** (2.1, 2.2). basedpyright refuses a type built at runtime as an annotation, and the tests patch in two made-up releases, which a `Literal` fixed at import wouldn't see. `jobs/release.py` has two pieces of metadata instead: `release_check`, a `BeforeValidator` that reads the releases on every check, and `release_schema`, which puts into the schema what the `Literal` would have: a `const` for one release, an `enum` for more, the default, and a description. The committed schema is the one decision 5 describes.
+- **refmap's organism check is a field validator that reads `panther` from `info.data`,** not a model validator (2.1). `panther` is declared before `organism`, so it's checked first. When it's refused, only the organism's shape is checked, so the input gets one error, on `panther`. The error's `loc` stays `organism`, as a model validator's wouldn't by default.
+- **The refmap routes' organism list is cached per release** (`organisms_json(panther)`), and both routes check the release before the code.
+- **The frontend's types leave `panther` optional** (3.1). openapi-typescript makes a field that has a default required, so the request types demanded `panther`, though the forms leave it out in step 1 and whenever the versions report hasn't loaded (decision 6). `api:types` now passes `--default-non-nullable false`. `Problem.type` and `ValidationProblem.type` become optional too; nothing reads them.
 
 ### Failed approaches
 

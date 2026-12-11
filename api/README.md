@@ -29,12 +29,13 @@ Everything is under `/api/v1`. The current, complete list is the schema in [`ope
 | `GET /api/v1/versions` | The API, engine, external tool and data versions, read once at startup |
 | `POST /api/v1/jobs` | Starts a job (`{"service": ..., "input": {...}}`). Returns `202`, the job, and its path in `Location` |
 | `GET /api/v1/jobs/{job_id}` | The job: `queued`, `running`, `succeeded` with its `result`, or `failed` with an `error` |
+| `GET /api/v1/refmap/organisms`, `GET /api/v1/refmap/organisms/{code}/classification` | refmap's organisms, and one organism's whole classification, for the release `?panther=` names, the default without it |
 | `GET /api/v1/csnp/species` | The 85 species a `csnp` job's `species` may name, each `{"code", "name"}`, such as `{"code": "HUMAN", "name": "Homo sapiens"}`, in the engine's order. Read from the engine, so it needs no data; cacheable for an hour |
 | `/api/v1/docs`, `/api/v1/openapi.json` | The interactive docs and the schema |
 
 Every error is an RFC 9457 problem-details body (`application/problem+json`).
 
-Two limits protect a public API: a request body over 16 MiB gets a `413` before it's parsed, and a job that would wait behind 50 others gets a `503` with `Retry-After`. Both are settings. A frontend on another origin, such as GitHub Pages, needs `PANTHER_API_CORS_ORIGINS`, empty by default, which adds no CORS. At startup, the API logs an error for each service whose data is missing, `csnp` or `refmap`, and starts anyway.
+Two limits protect a public API: a request body over 16 MiB gets a `413` before it's parsed, and a job that would wait behind 50 others gets a `503` with `Retry-After`. Both are settings. A frontend on another origin, such as GitHub Pages, needs `PANTHER_API_CORS_ORIGINS`, empty by default, which adds no CORS. At startup, the API logs an error for each service and PANTHER release whose data is missing, and starts anyway.
 
 The log goes to standard error, one line per record with a UTC timestamp, at the level `PANTHER_API_LOG_LEVEL` sets, `INFO` by default. Each job gets one line when it finishes, with its size, status and times, never what was submitted. Health checks, successful polls and accepted submissions are left out of the request log below `DEBUG`.
 
@@ -46,7 +47,9 @@ Jobs run in a pool of worker processes and are kept in memory, so a restart lose
 - **`treegrafter`** (`{"sequence"}`) grafts one protein onto its PANTHER family's tree with EBI's `treegrafter`, which the engine adopts: `hmmsearch` against PANTHER 19's TreeGrafter library, then EPA-ng, and the graft node's PAINT annotations. It needs HMMER, EPA-ng and the TreeGrafter data in the same folder, the engine's three-family fixture in development. A sequence may hold only letters, `.`, `_` and `*`, and at most `PANTHER_API_TREEGRAFTER_MAX_RESIDUES` residues (10,000 by default); at most `PANTHER_API_TREEGRAFTER_MAX_RUNNING` jobs run at once (1 by default), and at most `PANTHER_API_HMM_LIBRARY_MAX_RUNNING` `hmmscore` and `treegrafter` jobs together; each graft has a time limit that grows with its length.
 - **`tools`**, built in, reports the external tools' versions from a worker.
 
-To try them, and to get the data sample, see "Try the Jobs by Hand" in [docs/testing/api.md](../docs/testing/api.md). The settings (`PANTHER_API_*`) are listed there too. `GET /api/v1/versions` and every job also name the PANTHER release each service's data comes from: PANTHER 9 for `csnp`, and PANTHER 19 for `refmap`, `hmmscore` and `treegrafter`.
+Every scoring input but `tools` takes an optional `panther`, the PANTHER release whose data the job reads: `"9"` for `csnp`, its frozen data, and the releases the engine serves for `refmap`, `hmmscore` and `treegrafter`, `"19"` for now. Left out, a job reads the service's default release. The refmap routes take it as `?panther=`.
+
+To try them, and to get the data sample, see "Try the Jobs by Hand" in [docs/testing/api.md](../docs/testing/api.md). The settings (`PANTHER_API_*`) are listed there too. `GET /api/v1/versions` lists every release each service serves, marking its default, and every job names the release it read.
 
 ## Layout
 
@@ -63,11 +66,12 @@ src/panther_api/
   cors.py        CORS for the origins in PANTHER_API_CORS_ORIGINS, or none
   problems.py    problem-details errors, and how the schema documents them. A 422 lists at
                  most the first 100 field errors
-  versions.py    the Versions model, read from the engine
+  versions.py    the Versions model, read from the engine: every release of each service
   jobs/          the job models, the in-memory store, the worker-pool runner, and work.py:
                  what the workers run. A scoring service joins by adding its request,
                  result and case there, and JobOptions carries the settings a worker
-                 needs. fields.py holds the input shapes more than one service checks
+                 needs. fields.py holds the input shapes more than one service checks, and
+                 release.py the panther field every scoring input takes
   openapi.py     writes openapi.json: uv run python -m panther_api.openapi
   routers/       one module per area; each is one include_router line in create_app(). csnp.py
                  holds cSNP's species list, and refmap.py refmap's organism list

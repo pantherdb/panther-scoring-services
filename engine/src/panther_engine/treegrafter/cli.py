@@ -32,7 +32,7 @@ from panther_engine.treegrafter.scoring import (
 
 
 def add_release(parser: argparse.ArgumentParser) -> None:
-    release.add_release(parser, data.SERVICE, data.RELEASES, data.DEFAULT_RELEASE)
+    release.add_release(parser, data.SERVICE, data.PINNED, data.DEFAULT_RELEASE)
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -125,7 +125,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
         description="Without --release: write the library's part of the PANTHER release's pin "
         "file from its tarball, reading it once as a stream, without unpacking it, and keep the "
         "annotation releases it already pins; every other release's pin file is left alone. "
-        "--panther may name a release that isn't served yet: this is how one is pinned. The same "
+        "--panther may name a release that isn't pinned yet: this is how one is pinned. The same "
         "tarball gives the same bytes. Writes nothing, and names each "
         "problem, if a member is outside the prefix or isn't in the library's layout, or a family "
         "lacks one of its three tree files. With --release DATE: pin that release from its "

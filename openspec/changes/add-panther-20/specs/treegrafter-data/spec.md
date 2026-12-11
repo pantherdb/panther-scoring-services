@@ -4,7 +4,7 @@
 
 ### Requirement: The release a command acts on
 
-Every `panther-engine treegrafter data` command SHALL take `--panther <release>`, naming one of the PANTHER releases the engine pins, and act on that release's library and annotation releases alone, or on the default release, `20`, without it. A PANTHER release the engine doesn't pin MUST be refused before anything is read or written, naming the pinned releases.
+Every `panther-engine treegrafter data` command SHALL take `--panther <release>`, naming one of the PANTHER releases the engine pins, whether or not it serves it yet, and act on that release's library and annotation releases alone, or on the default release, `20`, without it. A PANTHER release the engine doesn't pin MUST be refused before anything is read or written, naming the pinned releases.
 
 #### Scenario: The default release
 
@@ -16,7 +16,12 @@ Every `panther-engine treegrafter data` command SHALL take `--panther <release>`
 - **WHEN** a user runs `panther-engine treegrafter data fetch --panther 18`
 - **THEN** nothing is downloaded or written, and the command exits with a non-zero status naming the releases 19 and 20
 
-### Requirement: Pinning a release that isn't served yet
+#### Scenario: A pinned release that isn't served yet
+
+- **WHEN** a release is pinned, but isn't in treegrafter's `RELEASES` yet, and a user runs `panther-engine treegrafter data fetch --panther` naming it
+- **THEN** it fetches that release into `treegrafter/<release>/`, as for a served release
+
+### Requirement: Pinning a new release
 
 `panther-engine treegrafter data manifest`, which pins a release's library and its annotation releases, SHALL take a PANTHER release the engine doesn't pin yet. It MUST refuse a value that can't name a release, such as `..` or `019`, before anything is read or written.
 
@@ -29,7 +34,7 @@ Every `panther-engine treegrafter data` command SHALL take `--panther <release>`
 
 ### Requirement: The pinned library
 
-The engine SHALL pin each treegrafter library it serves, releases 19 and 20, in a committed manifest of its own. Each gives the tarball by URL, size and sha256, its member prefix, its number of families, and the sha256 of `library.sha256`. `library.sha256` MUST list the sha256 of every file the data layout keeps, sorted by path, in `sha256sum`'s format, with paths relative to `treegrafter/<release>/`.
+The engine SHALL pin each treegrafter library, releases 19 and 20, in a committed manifest of its own, before it serves it. Each gives the tarball by URL, size and sha256, its member prefix, its number of families, and the sha256 of `library.sha256`. `library.sha256` MUST list the sha256 of every file the data layout keeps, sorted by path, in `sha256sum`'s format, with paths relative to `treegrafter/<release>/`.
 
 #### Scenario: Pins
 

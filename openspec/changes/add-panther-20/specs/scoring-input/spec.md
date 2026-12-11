@@ -4,9 +4,9 @@
 
 ### Requirement: PANTHER release of a scoring input
 
-A cSNP, refmap, hmmscore or treegrafter input SHALL take an optional `panther`: a string naming one of the PANTHER releases the engine has for that service, `"9"` for cSNP and `"19"` or `"20"` for the others. Without it, the input SHALL mean the service's default release: `"9"` for cSNP, and `"20"` for the others. Any other value MUST be rejected, with an error on `panther` that names the allowed releases and doesn't contain the value. A `tools` input, which reads no data, MUST NOT take it.
+A cSNP, refmap, hmmscore or treegrafter input SHALL take an optional `panther`: a string naming one of the PANTHER releases that service serves, `"9"` for cSNP and `"19"` or `"20"` for the others. Without it, the input SHALL mean the service's default release: `"9"` for cSNP, and `"20"` for the others. Any other value MUST be rejected, with an error on `panther` that names the allowed releases and doesn't contain the value. A `tools` input, which reads no data, MUST NOT take it.
 
-#### Scenario: A pinned release
+#### Scenario: A served release
 
 - **WHEN** an hmmscore input's `panther` is `"19"` or `"20"`
 - **THEN** it is accepted, with that release
@@ -16,9 +16,9 @@ A cSNP, refmap, hmmscore or treegrafter input SHALL take an optional `panther`: 
 - **WHEN** a treegrafter input has no `panther`
 - **THEN** it is accepted, with the release `"20"`
 
-#### Scenario: A release the engine doesn't pin
+#### Scenario: A release the service doesn't serve
 
-- **WHEN** a refmap input's `panther` is `"18"`, `"21"`, `"19.0"`, `"PANTHER19"`, `"../19"` or an empty string
+- **WHEN** a refmap input's `panther` is `"18"`, `"21"`, a release the engine pins but refmap doesn't serve yet, `"19.0"`, `"PANTHER19"`, `"../19"` or an empty string
 - **THEN** it is rejected, with one error on `panther` that names `19` and `20`, and the error doesn't contain the value
 
 #### Scenario: Not a string

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from hmmscore_fixtures import FAMILY_MODEL, FIXTURES, NAMES, PRESSED, SF1_MODEL, SF2_MODEL
 
-from panther_engine.hmmscore import HmmscoreInput, HmmscoreResult, score
+from panther_engine.hmmscore import HmmscoreInput, HmmscoreResult, parity, score
 
 INPUTS = Path(__file__).parent / "golden" / "hmmscore" / "parity" / "inputs"
 APOE = (INPUTS / "apoe.txt").read_text(encoding="ascii")
@@ -72,6 +72,21 @@ def test_a_result_doesnt_depend_on_what_was_scored_before(sample: Path) -> None:
     score(HmmscoreInput(TEST), data_dir=sample)
 
     assert score(HmmscoreInput(APOE), data_dir=sample) == first
+
+
+@pytest.mark.tools("hmmscan", "hmmsearch")
+@pytest.mark.data("hmmscore", panther="19")
+@pytest.mark.data("hmmscore", panther="20")
+def test_scoring_in_19_then_20_then_19_again(data_dir: Path) -> None:
+    first = score(HmmscoreInput(APOE, "19"), data_dir=data_dir)
+    in_20 = score(HmmscoreInput(APOE, "20"), data_dir=data_dir)
+    again = score(HmmscoreInput(APOE, "19"), data_dir=data_dir)
+
+    golden_20 = parity.golden_folder("20")
+    (apoe,) = [case for case in parity.read_cases(golden_20) if case.name == "apoe"]
+    assert again == first
+    assert parity.compare("apoe", parity.expected_result(apoe, golden_20, "sample"), in_20) == []
+    assert in_20 != first
 
 
 @pytest.mark.tools("hmmscan", "hmmsearch")

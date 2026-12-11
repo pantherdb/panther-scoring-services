@@ -1,0 +1,61 @@
+# hmmsearch :: search profile(s) against a sequence database
+# HMMER 3.1b2 (February 2015); http://hmmer.org/
+# Copyright (C) 2015 Howard Hughes Medical Institute.
+# Freely distributed under the GNU General Public License (GPLv3).
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# query HMM file:                  /data/hmmscore/20/books/PTHR18976/SF2/hmmer.hmm
+# target sequence database:        query.fasta
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+Query:       PTHR18976.SF2.pir  [M=317]
+Scores for complete sequences (score includes all domains):
+   --- full sequence ---   --- best 1 domain ---    -#dom-
+    E-value  score  bias    E-value  score  bias    exp  N  Sequence Description
+    ------- ------ -----    ------- ------ -----   ---- --  -------- -----------
+   7.2e-143  461.8  22.8   8.1e-143  461.6  22.8    1.0  1  sequence  
+
+
+Domain annotation for each sequence (and alignments):
+>> sequence  
+   #    score  bias  c-Evalue  i-Evalue hmmfrom  hmm to    alifrom  ali to    envfrom  env to     acc
+ ---   ------ ----- --------- --------- ------- -------    ------- -------    ------- -------    ----
+   1 !  461.6  22.8  8.1e-143  8.1e-143       1     317 []       1     320 []       1     320 [] 0.95
+
+  Alignments for each domain:
+  == domain 1  score: 461.6 bits;  conditional E-value: 8.1e-143
+  PTHR18976.SF2.pir   1 mkvlavllllalLagcqaellke...eaepexxxxxxxxqgaprakweealgrfwdyvrwletladqveeevlnsqvtqeLtv.LmeetmkE 88 
+                        mkvl+++ll+++Lagcqa+++++   e+epe++      +g+   +we algrfwdy+rw++tl++qv+ee+l+sqvtqeL++ Lm+etmkE
+           sequence   1 MKVLWAALLVTFLAGCQAKVEQAvetEPEPELRQQTEWQSGQ---RWELALGRFWDYLRWVQTLSEQVQEELLSSQVTQELRA-LMDETMKE 88 
+                        9******************98865333333333333334444...6********************************************** PP
+
+  PTHR18976.SF2.pir  89 lkaYkeeLeeqLgPmaeetqarlakelqaaqarLgsdmedvrnrlaqYrsevqamlgqsaeelrgrlashlr.kLrKRllrDaedlkkrlav 179
+                        lkaYk+eLeeqL+P+aeet+arl+kelqaaqarLg+dmedv  rl+qYr+evqamlgqs+eelr rlashlr kLrKRllrDa+dl+krlav
+           sequence  89 LKAYKSELEEQLTPVAEETRARLSKELQAAQARLGADMEDVCGRLVQYRGEVQAMLGQSTEELRVRLASHLR-KLRKRLLRDADDLQKRLAV 179
+                        ******************************************************************************************** PP
+
+  PTHR18976.SF2.pir 180 YragvregaersvssirerlePlvexxxxxxxxxxxxxxxplreraealgqqlrgrleeqg.eevrdrLdevreqveevrakveeqadqlrq 270
+                        Y+ag+regaer++s+irerl+Plve  + +++   +++  pl+era+a+g++lr+r+ee+g +++rdrLdev+eqv+evrak+eeqa+q+r 
+           sequence 180 YQAGAREGAERGLSAIRERLGPLVEQGRVRAATVGSLAGQPLQERAQAWGERLRARMEEMG-SRTRDRLDEVKEQVAEVRAKLEEQAQQIRL 270
+                        ******************************************************************************************** PP
+
+  PTHR18976.SF2.pir 271 qaeafqarLkswfePlvedlqrqwaglveklqaavatspttapvekq 317
+                        qaeafqarLkswfePlved+qrqwaglvek+qaav+ts++++p++++
+           sequence 271 QAEAFQARLKSWFEPLVEDMQRQWAGLVEKVQAAVGTSAAPVPSDNH 317
+                        ********************************************986 PP
+
+
+
+Internal pipeline statistics summary:
+-------------------------------------
+Query model(s):                              1  (317 nodes)
+Target sequences:                            1  (320 residues searched)
+Passed MSV filter:                         1  (1); expected 0.0 (0.02)
+Passed bias filter:                        1  (1); expected 0.0 (0.02)
+Passed Vit filter:                         1  (1); expected 0.0 (0.001)
+Passed Fwd filter:                         1  (1); expected 0.0 (1e-05)
+Initial search space (Z):                  1  [actual number of targets]
+Domain search space  (domZ):               1  [number of targets reported over threshold]
+# CPU time: 0.02u 0.01s 00:00:00.03 Elapsed: 00:00:00.03
+# Mc/sec: 3.38
+//
+[ok]

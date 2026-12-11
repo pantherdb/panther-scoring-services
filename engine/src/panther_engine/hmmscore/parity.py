@@ -84,10 +84,10 @@ CGI_HIT = re.compile(
 BEST_FIELDS = 6
 # A Perl run on the full library, titin's 10,000 residues included, takes minutes.
 TIMEOUT = 3600.0
-# The self-check: the example on the sample and the full library (the survey, and
-# tests/golden/hmmscore/sample-hmmscan/amd64/apoe.domtblout).
+# The self-check: the example's best hit in each release, on the sample and the full library (the
+# survey, and each release's sample-hmmscan/amd64/apoe.domtblout).
 SELF_CHECK_CASE = "apoe"
-SELF_CHECK_HIT = ("PTHR18976:SF2", "439.0")
+SELF_CHECK_HITS = {"19": ("PTHR18976:SF2", "439.0"), "20": ("PTHR18976:SF2", "482.9")}
 
 
 class ParityError(Exception):
@@ -286,7 +286,7 @@ class CaseCheck:
 def golden_folder(panther: str, golden: Path = GOLDEN) -> Path:
     """A release's golden folder: `golden` for release 19, and `<release>/parity/` beside its
     folder for a later one, such as `tests/golden/hmmscore/20/parity/`. Raises ValueError for a
-    release hmmscore doesn't serve."""
+    release hmmscore doesn't pin."""
     check_release(panther)
     return golden if panther == FIRST_RELEASE else golden.parent / panther / golden.name
 
@@ -420,15 +420,18 @@ def score_arguments(*, library: Path, query: Path, out: Path, hmmer: Path) -> li
     ]
 
 
-def self_check_problem(best: str) -> str | None:
-    """What's wrong with the example's `best.tsv`, or None: it must be one line,
-    `PTHR18976:SF2` at 439.0 bits."""
+def self_check_problem(best: str, *, panther: str = DEFAULT_RELEASE) -> str | None:
+    """What's wrong with the example's `best.tsv` in release `panther`, or None: it must be one
+    line, the release's hit in SELF_CHECK_HITS, such as `PTHR18976:SF2` at 439.0 bits in 19."""
+    expected = SELF_CHECK_HITS.get(panther)
+    if expected is None:
+        return f"the self-check has no expected hit for PANTHER {panther}"
     lines = best.splitlines()
     if len(lines) != 1:
         return f"the example gave {len(lines)} best lines, not 1"
     fields = lines[0].split("\t")
-    if len(fields) != BEST_FIELDS or (fields[1], fields[4]) != SELF_CHECK_HIT:
-        return f"the example gave {lines[0]!r}, not {SELF_CHECK_HIT[0]} at {SELF_CHECK_HIT[1]} bits"
+    if len(fields) != BEST_FIELDS or (fields[1], fields[4]) != expected:
+        return f"the example gave {lines[0]!r}, not {expected[0]} at {expected[1]} bits"
     return None
 
 
@@ -597,7 +600,7 @@ def run_reference(
             library=library_folder,
             out=check / BEST,
         )
-        problem = self_check_problem((check / BEST).read_text(encoding=ENCODING))
+        problem = self_check_problem((check / BEST).read_text(encoding=ENCODING), panther=panther)
         if problem is not None:
             raise ParityError(f"the self-check failed: {problem}")
         for case in cases:

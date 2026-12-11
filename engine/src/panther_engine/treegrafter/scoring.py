@@ -1,6 +1,6 @@
 """`score()`: one protein grafted onto its best family's tree, as EBI's `treegrafter.sh search`
 grafts it, and the rest of the interface the API calls: `check_data()`, `annotations()`,
-`RELEASES` and `DEFAULT_RELEASE`.
+`PINNED`, `RELEASES` and `DEFAULT_RELEASE`.
 
 The interface follows hmmscore's (adopt-treegrafter, design.md, decision 1): frozen dataclasses,
 one protein per call, the sequence already normalised by the API, one deadline for the whole graft,
@@ -39,6 +39,7 @@ from panther_engine.core.data import MissingDataError, data_root, service_folder
 from panther_engine.treegrafter import data, ebi
 from panther_engine.treegrafter.ebi import TreegrafterError
 
+PINNED = data.PINNED
 RELEASES = data.RELEASES
 DEFAULT_RELEASE = data.DEFAULT_RELEASE
 # The default release, as it was named before treegrafter served more than one. Goes once the API
@@ -92,7 +93,7 @@ class TimeLimitError(Exception):
 class TreegrafterInput:
     """One protein, as the API normalised it: no header or whitespace, upper-cased, and holding
     only letters, `.`, `_` and `*`, grafted in one PANTHER release, such as `"19"`: one of
-    `RELEASES`, the default release unless named."""
+    `PINNED`, the default release unless named."""
 
     sequence: str
     panther: str = DEFAULT_RELEASE
@@ -157,7 +158,7 @@ def score(
     that, and it's checked after each of EBI's steps, which can't be stopped. None sets no limit.
 
     Raises ValueError, before anything runs or any path is read, for a release treegrafter doesn't
-    serve or a sequence the API never sends. Then raises MissingDataError if the data folder lacks
+    pin or a sequence the API never sends. Then raises MissingDataError if the data folder lacks
     the release's library or an active annotation release (`check_data`).
     Raises TimeLimitError, with TIME_LIMIT_MESSAGE, past the time limit, once the running tool is
     killed. Raises TreegrafterError when a tool fails or writes nothing, or EBI's code exits or
@@ -362,7 +363,7 @@ def hit_from_row(row: Sequence[str], point: str | None) -> TreegrafterHit:
 def check_data(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> None:
     """Check that the data folder holds what every graft in a PANTHER release needs, under
     `treegrafter/<release>/`: `famhmm/binHmm`, `Tree_MSF/`, and an active annotation release with
-    its folder. Raises ValueError for a release treegrafter doesn't serve, and MissingDataError,
+    its folder. Raises ValueError for a release treegrafter doesn't pin, and MissingDataError,
     naming the release, the folder and each missing part, if it doesn't hold them.
 
     It's cheap: a few `stat`s, and the date in `annotations/active`. No library or release file is
@@ -403,7 +404,7 @@ def annotations(
 ) -> AnnotationRelease:
     """A PANTHER release's active annotation release in the data folder, `PANTHER_DATA_DIR` by
     default, and the GO release its pin states: that release's pin file's, unless `manifest` is
-    given. Raises ValueError for a release treegrafter doesn't serve, and MissingDataError, naming
+    given. Raises ValueError for a release treegrafter doesn't pin, and MissingDataError, naming
     the release, when no annotation release is active for it, or the active one isn't pinned."""
     data.check_release(panther)
     root = service_folder(data.SERVICE, panther, data_dir).parent.parent

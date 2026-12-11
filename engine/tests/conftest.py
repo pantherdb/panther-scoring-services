@@ -8,19 +8,28 @@ import pytest
 
 from panther_engine.core.manifest import checksums, read_manifest
 from panther_engine.csnp import sample
-from panther_engine.hmmscore import sample as hmmscore_sample
+from panther_engine.hmmscore import data as hmmscore_data_module
 from panther_engine.hmmscore.sample import HMMER_VERSION, SampleError, hmmer_version
 from panther_engine.refmap import organisms as refmap_organisms
-from panther_engine.refmap.data import MANIFEST as REFMAP_MANIFEST
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# Each service's data, by the manifest that lists its files: the cSNP and hmmscore data samples,
-# and the whole refmap release.
-DATA_MANIFESTS = {
-    "csnp": sample.MANIFEST,
-    "hmmscore": hmmscore_sample.MANIFEST,
-    "refmap": REFMAP_MANIFEST,
-}
+# The release a `data` marker without `panther=` reads, for each service: named here, not taken
+# from each service's DEFAULT_RELEASE, so a test reads the same data when the default moves on.
+DATA_RELEASES = {"csnp": "9", "hmmscore": "19", "refmap": "19"}
+
+
+def data_manifest(service: str, release: str) -> Path:
+    """The manifest that lists a service's data files in a release: the cSNP and hmmscore data
+    samples, and the whole refmap release."""
+    if service == "csnp" and release == sample.VERSION:
+        return sample.MANIFEST
+    if service == "hmmscore":
+        return hmmscore_data_module.sample_path(release)
+    if service == "refmap":
+        return refmap_organisms.manifest_path(release)
+    raise ValueError(f"no {service} data for PANTHER {release}")
+
+
 # HMMER programs count only at the image's version: tests compare with what it gives, so a
 # developer's own HMMER, such as 3.1b2, is as good as missing.
 HMMER_PROGRAMS = frozenset({"hmmbuild", "hmmconvert", "hmmpress", "hmmscan", "hmmsearch"})
@@ -60,18 +69,30 @@ def data_folder() -> Path:
     return Path(os.environ.get("PANTHER_DATA_DIR") or REPO_ROOT / ".data")
 
 
-def missing_data(item: pytest.Item) -> list[str]:
-    """The services named by the test's `data` markers whose data files aren't all there.
+def marked_data(item: pytest.Item) -> list[tuple[str, str]]:
+    """Each service the test's `data` markers name, with the release: `panther=`, or the one in
+    DATA_RELEASES."""
+    return [
+        (str(name), str(marker.kwargs.get("panther", DATA_RELEASES.get(str(name), ""))))
+        for marker in item.iter_markers("data")
+        for name in marker.args
+    ]
 
-    Only presence is checked here. One test hashes every file against the manifest.
+
+def missing_data(item: pytest.Item) -> list[str]:
+    """The data the test's `data` markers name whose files aren't all there, such as `the refmap
+    data for PANTHER 20`.
+
+    Only presence is checked here. One test for each release hashes every file against the
+    manifest.
     """
-    names = [str(name) for marker in item.iter_markers("data") for name in marker.args]
     folder = data_folder()
     return [
-        name
-        for name in names
+        f"the {service} data for PANTHER {release}"
+        for service, release in marked_data(item)
         if not all(
-            (folder / path).is_file() for path in checksums(read_manifest(DATA_MANIFESTS[name]))
+            (folder / path).is_file()
+            for path in checksums(read_manifest(data_manifest(service, release)))
         )
     ]
 
@@ -88,7 +109,7 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     missing = missing_data(item)
     if missing and not data_required():
         pytest.skip(
-            f"needs the {', '.join(missing)} data, not found in {data_folder()} "
+            f"needs {', '.join(missing)}, not found in {data_folder()} "
             "(set PANTHER_DATA_DIR, or fetch it: docs/testing/engine.md)"
         )
 
@@ -105,8 +126,7 @@ def pytest_runtest_call(item: pytest.Item) -> None:
     missing = missing_data(item)
     if missing and data_required():
         pytest.fail(
-            f"needs the {', '.join(missing)} data, not found in {data_folder()} "
-            "(PANTHER_REQUIRE_DATA=1)",
+            f"needs {', '.join(missing)}, not found in {data_folder()} (PANTHER_REQUIRE_DATA=1)",
             pytrace=False,
         )
 
@@ -118,15 +138,21 @@ def csnp_data() -> Path:
 
 
 @pytest.fixture
+def data_dir() -> Path:
+    """The data folder, holding each service's releases."""
+    return data_folder()
+
+
+@pytest.fixture
 def refmap_data() -> Path:
-    """refmap's data folder, `refmap/19/` in the data folder."""
-    return data_folder() / refmap_organisms.FOLDER
+    """refmap's data folder for release 19, `refmap/19/` in the data folder."""
+    return data_folder() / refmap_organisms.folder(DATA_RELEASES["refmap"])
 
 
 @pytest.fixture
 def hmmscore_data() -> Path:
-    """hmmscore's data folder, `hmmscore/19/` in the data folder."""
-    return data_folder() / hmmscore_sample.FOLDER
+    """hmmscore's data folder for release 19, `hmmscore/19/` in the data folder."""
+    return data_folder() / hmmscore_data_module.folder(DATA_RELEASES["hmmscore"])
 
 
 @pytest.fixture

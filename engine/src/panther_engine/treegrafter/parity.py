@@ -80,7 +80,7 @@ class ParityError(Exception):
 
 def golden_folder(panther: str, golden: Path = GOLDEN) -> Path:
     """A PANTHER release's golden folder: `golden` for release 19, and `golden/<release>` for a
-    later one. Raises ValueError for a release treegrafter doesn't serve."""
+    later one. Raises ValueError for a release treegrafter doesn't pin."""
     data.check_release(panther)
     return golden if panther == data.FIRST_RELEASE else golden / panther
 

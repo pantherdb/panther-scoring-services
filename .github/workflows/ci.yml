@@ -209,22 +209,34 @@ jobs:
           key: csnp-sample-${{ hashFiles('engine/src/panther_engine/csnp/sample.json') }}
       # Always runs: on a cache hit it only checks the files, so a corrupted cache can't pass.
       - run: uv run panther-engine csnp sample fetch --data-dir ../.data
-      # The refmap data, PANTHER 19's whole release from data.pantherdb.org, keyed on its manifest
-      # and shared with both engine-image legs, as the sample is. A miss downloads 157 MB.
+      # The refmap data, each PANTHER release's whole release from data.pantherdb.org, each keyed
+      # on its own manifest, so pinning one release doesn't download the other, and shared with
+      # both engine-image legs, as the sample is. A miss downloads 157 MB for 19, 149 MB for 20.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .data/refmap
-          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
-      # Always runs, and on a cache hit only checks the files.
-      - run: uv run panther-engine refmap data fetch --data-dir ../.data
-      # The hmmscore data sample, keyed on its manifest and shared with both engine-image legs, as
-      # the cSNP sample is. Its pressed files are made once and read on both architectures.
+          path: .data/refmap/19
+          key: refmap-data-19-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .data/hmmscore
-          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
+          path: .data/refmap/20
+          key: refmap-data-20-${{ hashFiles('engine/src/panther_engine/refmap/pins/20.json') }}
       # Always runs, and on a cache hit only checks the files.
-      - run: uv run panther-engine hmmscore sample fetch --data-dir ../.data
+      - run: uv run panther-engine refmap data fetch --panther 19 --data-dir ../.data
+      - run: uv run panther-engine refmap data fetch --panther 20 --data-dir ../.data
+      # Each release's hmmscore data sample, keyed on its own manifest and shared with both
+      # engine-image legs, as the cSNP sample is. Its pressed files are made once and read on both
+      # architectures.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .data/hmmscore/19
+          key: hmmscore-sample-19-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .data/hmmscore/20
+          key: hmmscore-sample-20-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/20-sample.json') }}
+      # Always runs, and on a cache hit only checks the files.
+      - run: uv run panther-engine hmmscore sample fetch --panther 19 --data-dir ../.data
+      - run: uv run panther-engine hmmscore sample fetch --panther 20 --data-dir ../.data
       # The tests marked `tools` skip here; engine-image runs them with the tools. The tests marked
       # `data` fail if their data is missing.
       - run: uv run pytest
@@ -276,20 +288,36 @@ jobs:
           panther-engine csnp sample fetch --data-dir /fetch
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .data/refmap
-          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
-      - name: refmap data
-        run: >-
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
-          panther-engine refmap data fetch --data-dir /fetch
+          path: .data/refmap/19
+          key: refmap-data-19-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .data/hmmscore
-          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
-      - name: hmmscore data sample
+          path: .data/refmap/20
+          key: refmap-data-20-${{ hashFiles('engine/src/panther_engine/refmap/pins/20.json') }}
+      - name: refmap data, PANTHER 19
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
-          panther-engine hmmscore sample fetch --data-dir /fetch
+          panther-engine refmap data fetch --panther 19 --data-dir /fetch
+      - name: refmap data, PANTHER 20
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
+          panther-engine refmap data fetch --panther 20 --data-dir /fetch
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .data/hmmscore/19
+          key: hmmscore-sample-19-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .data/hmmscore/20
+          key: hmmscore-sample-20-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/20-sample.json') }}
+      - name: hmmscore data sample, PANTHER 19
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
+          panther-engine hmmscore sample fetch --panther 19 --data-dir /fetch
+      - name: hmmscore data sample, PANTHER 20
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
+          panther-engine hmmscore sample fetch --panther 20 --data-dir /fetch
       - name: Tests, with the tools and the data required
         run: >-
           docker run --rm -v "$PWD/.data:/data:ro" -e PANTHER_DATA_DIR=/data
@@ -337,26 +365,26 @@ jobs:
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-api:ci
           panther-engine csnp sample fetch --data-dir /fetch
-      # The refmap data, from the cache the engine jobs fill. The fetch runs on every run: on a
-      # hit it downloads nothing and checks the cached files against the manifest, which the
-      # engine jobs do only when engine/ changes.
+      # Release 19's refmap data, from the cache the engine jobs fill. The fetch runs on every
+      # run: on a hit it downloads nothing and checks the cached files against the manifest, which
+      # the engine jobs do only when engine/ changes.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .data/refmap
-          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
+          path: .data/refmap/19
+          key: refmap-data-19-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
       - name: refmap data
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-api:ci
-          panther-engine refmap data fetch --data-dir /fetch
+          panther-engine refmap data fetch --panther 19 --data-dir /fetch
       # The hmmscore data sample, from the cache the engine jobs fill, as for the refmap data.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .data/hmmscore
-          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
+          path: .data/hmmscore/19
+          key: hmmscore-sample-19-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
       - name: hmmscore data sample
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-api:ci
-          panther-engine hmmscore sample fetch --data-dir /fetch
+          panther-engine hmmscore sample fetch --panther 19 --data-dir /fetch
       # Only the tests marked data("refmap"), with the data required: the example and a job of
       # 100,000 IDs against the release. The test of every organism's classification needs the
       # classification JSON (refmap data build-json), which isn't built here, so it's skipped; the

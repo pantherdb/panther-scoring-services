@@ -38,7 +38,7 @@ NAMED = 5
 @dataclass(frozen=True)
 class RefmapInput:
     """IDs to map for one organism, given by its code, such as `ENDPU`, in one PANTHER release,
-    such as `"19"`: one of `RELEASES`, the default release unless named."""
+    such as `"19"`: one of `PINNED`, the default release unless named."""
 
     organism: str
     ids: tuple[str, ...]
@@ -63,7 +63,7 @@ class RefmapResult:
 
 
 def check_organism(organism: str, panther: str) -> None:
-    """Raise ValueError for a release refmap doesn't serve, or an organism it doesn't map for in
+    """Raise ValueError for a release refmap doesn't pin, or an organism it doesn't map for in
     that release, naming it. The release is checked first."""
     check_release(panther)
     if organism not in organism_codes(panther):
@@ -86,7 +86,7 @@ def check_input(request: RefmapInput) -> None:
 
 def release_folder(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> Path:
     """A release's refmap folder, `refmap/<release>/` in the data folder (`PANTHER_DATA_DIR` by
-    default). Raises ValueError for a release refmap doesn't serve, before any path is built."""
+    default). Raises ValueError for a release refmap doesn't pin, before any path is built."""
     return service_folder(SERVICE, check_release(panther), data_dir)
 
 
@@ -105,7 +105,7 @@ def classification_json_file(
     classification file: `refmap/<release>/classification_json/<code>.json.gz` in the data folder
     (`PANTHER_DATA_DIR` by default). It holds `{"organism": <code>, "mappings": [{"id",
     "panther_id"}, ...]}`, one mapping per line of the file (`classification_mappings`). Raises
-    ValueError for a release refmap doesn't serve."""
+    ValueError for a release refmap doesn't pin."""
     folder = release_folder(data_dir, panther=panther) / CLASSIFICATION_JSON
     return folder / (organism + JSON_SUFFIX)
 
@@ -140,7 +140,7 @@ def classification_mappings(
     `map_ids`, which gives the last line's value for a repeated ID, every line is kept, so the
     mappings rebuild the file.
 
-    Raises ValueError for a release refmap doesn't serve, or an organism it doesn't map for in
+    Raises ValueError for a release refmap doesn't pin, or an organism it doesn't map for in
     that release, before reading anything; DataFolderError if no data folder is given or set; and
     MissingDataError, naming the file, if it is missing or can't be read.
     """
@@ -168,7 +168,7 @@ def check_classification_json(
     panther: str = DEFAULT_RELEASE,
 ) -> None:
     """Check that the data folder holds the classification JSON of every organism in a release,
-    or of `organisms`. Raises ValueError for a release refmap doesn't serve, and MissingDataError,
+    or of `organisms`. Raises ValueError for a release refmap doesn't pin, and MissingDataError,
     naming the folder, how many files are missing and the first few, if it doesn't. One `stat` a
     file; no file is read."""
     folder = release_folder(data_dir, panther=panther) / CLASSIFICATION_JSON
@@ -191,7 +191,7 @@ def map_ids(request: RefmapInput, *, data_dir: Path | str | None = None) -> Refm
     """Map each ID for the request's organism, as `map_panther.pl` does: exactly as given, in
     order, a repeated ID each time.
 
-    Raises ValueError for a request the API would reject, such as a release refmap doesn't serve,
+    Raises ValueError for a request the API would reject, such as a release refmap doesn't pin,
     before reading anything;
     DataFolderError if no data folder is given or set; and MissingDataError, naming the file, if
     the organism's file is missing or can't be read (divergence 9: the Perl answered `NOHIT` for
@@ -211,7 +211,7 @@ def map_ids(request: RefmapInput, *, data_dir: Path | str | None = None) -> Refm
 
 def check_data(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> None:
     """Check that the data folder holds a release's refmap data: `stats` and the classification
-    file of every organism in that release. Raises ValueError for a release refmap doesn't serve,
+    file of every organism in that release. Raises ValueError for a release refmap doesn't pin,
     and MissingDataError, naming the release, the folder, how many files are missing and the
     first few, if it doesn't.
 

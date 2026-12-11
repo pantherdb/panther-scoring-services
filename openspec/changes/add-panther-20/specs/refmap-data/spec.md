@@ -4,7 +4,7 @@
 
 ### Requirement: The release a command acts on
 
-Every `panther-engine refmap data` command SHALL take `--panther <release>`, naming one of the releases the engine pins, and act on that release alone, or on the default release, `20`, without it. A release the engine doesn't pin MUST be refused before anything is read or written, naming the pinned releases.
+Every `panther-engine refmap data` command SHALL take `--panther <release>`, naming one of the releases the engine pins, whether or not it serves it yet, and act on that release alone, or on the default release, `20`, without it. A release the engine doesn't pin MUST be refused before anything is read or written, naming the pinned releases.
 
 #### Scenario: The default release
 
@@ -16,7 +16,12 @@ Every `panther-engine refmap data` command SHALL take `--panther <release>`, nam
 - **WHEN** a user runs `panther-engine refmap data fetch --panther 18`
 - **THEN** nothing is downloaded or written, and the command exits with a non-zero status naming the releases 19 and 20
 
-### Requirement: Pinning a release that isn't served yet
+#### Scenario: A pinned release that isn't served yet
+
+- **WHEN** a release is pinned, but isn't in refmap's `RELEASES` yet, and a user runs `panther-engine refmap data fetch --panther` naming it
+- **THEN** it fetches that release into `refmap/<release>/`, as for a served release
+
+### Requirement: Pinning a new release
 
 `panther-engine refmap data manifest`, which pins a release, SHALL take a release the engine doesn't pin yet. It MUST refuse a value that can't name a release, such as `..` or `019`, before anything is read or written.
 
@@ -29,7 +34,7 @@ Every `panther-engine refmap data` command SHALL take `--panther <release>`, nam
 
 ### Requirement: The pinned release
 
-The engine SHALL pin each release of the refmap data it serves, 19 and 20, in a committed manifest of its own. Each manifest gives:
+The engine SHALL pin each release of the refmap data, 19 and 20, in a committed manifest of its own, before it serves it. Each manifest gives:
 
 - the release's tarball and its `stats` on `data.pantherdb.org`, under `generic_mapping/archive/<date>/`, each by URL, size and sha256;
 - the sha256 of each file as laid out in the data folder.
@@ -42,7 +47,7 @@ The engine SHALL pin each release of the refmap data it serves, 19 and 20, in a 
 #### Scenario: Release 20's pins
 
 - **WHEN** release 20's manifest is read
-- **THEN** it pins the PANTHER 20 release's tarball and `stats` at their `generic_mapping/archive/2026-12-15/` URLs, and lists `stats` and one classification file per organism of release 20
+- **THEN** it pins the 2026-12-15 release at its `generic_mapping/archive/2026-12-15/` URLs: the tarball's sha256 is `f3cca96f3ee831db2e102df6f8fa6389e68c901cddbde9ed9ebf4424d15f7b3e`, `stats`'s is `945bb04356a3f4608eb0f5abd6500ef3922b80080b999ced7265533d60fe7cbe`, and it lists 1,458 files: `stats`, and one classification file per organism
 
 ### Requirement: Data layout
 

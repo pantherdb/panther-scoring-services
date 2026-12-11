@@ -87,7 +87,7 @@ class TimeLimitError(Exception):
 class HmmscoreInput:
     """One protein, as the API normalised it: no header or whitespace, upper-cased, and holding
     only letters, `.`, `_`, `~` and `*`; and the PANTHER release whose library it's scored
-    against, such as `"19"`: one of `RELEASES`, the default release unless named."""
+    against, such as `"19"`: one of `PINNED`, the default release unless named."""
 
     sequence: str
     panther: str = DEFAULT_RELEASE
@@ -128,7 +128,7 @@ def score(
     left of it, then `hmmsearch` what's left after that. None sets no limit.
 
     Raises ValueError, before anything runs or any path is read, for a release hmmscore doesn't
-    serve, or a sequence the API never sends. Then raises MissingDataError if the data folder
+    pin, or a sequence the API never sends. Then raises MissingDataError if the data folder
     lacks the release's library (`check_data`). Raises TimeLimitError,
     with TIME_LIMIT_MESSAGE, past the time limit, once the running tool is killed. Raises
     HmmscoreError when a tool fails or the hit's model file is missing, and LibraryFormatError for
@@ -188,7 +188,7 @@ def check_sequence(sequence: str) -> None:
 def check_data(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> None:
     """Check that the data folder holds what every search in a release needs, under
     `hmmscore/<release>/`: `globals/names.tab`, the four pressed files of `globals/binHmm` and the
-    `books/` folder. Raises ValueError for a release hmmscore doesn't serve, and
+    `books/` folder. Raises ValueError for a release hmmscore doesn't pin, and
     MissingDataError, naming the release, the folder and each missing part, if it doesn't.
 
     It's cheap: a few `stat`s, and no file is read. `hmmscore data verify` checks the contents.

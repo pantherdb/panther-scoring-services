@@ -39,6 +39,21 @@ def test_survey_prints_the_sha256_the_size_and_each_check(
     assert "binhmm-differs: not checked" in out
 
 
+def test_survey_reads_a_release_with_another_prefix(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    prefix = "scratch2/panther_build/famlib/rel/PANTHER20.0_altVersion/hmmscoring/PANTHER20.0/"
+    tarball = library_tarball(tmp_path / "library.tgz", clean_library(), prefix=prefix)
+
+    assert main(["hmmscore", "survey", str(tarball)]) == 0
+    assert "outside-prefix: 0 members" not in capsys.readouterr().out
+
+    assert main(["hmmscore", "survey", str(tarball), "--prefix", prefix]) == 0
+    out = capsys.readouterr().out
+    assert "outside-prefix: 0 members" in out
+    assert "model-legacy-id: 1 files" in out
+
+
 def test_survey_exits_0_whatever_the_checks_found(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

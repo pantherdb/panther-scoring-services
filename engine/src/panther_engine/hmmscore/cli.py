@@ -31,11 +31,11 @@ FOLDER_HELP = f"the data folder, holding hmmscore/<release>/ (default: ${DATA_DI
 
 
 def add_release(parser: argparse.ArgumentParser) -> None:
-    release.add_release(parser, data.SERVICE, data.RELEASES, data.DEFAULT_RELEASE)
+    release.add_release(parser, data.SERVICE, data.PINNED, data.DEFAULT_RELEASE)
 
 
 def add_new_release(parser: argparse.ArgumentParser, what: str) -> None:
-    """`--panther` for a command that pins a release, which needn't be served yet."""
+    """`--panther` for a command that pins a release, which needn't be pinned yet."""
     parser.add_argument(
         "--panther",
         type=release.new_release,
@@ -137,7 +137,13 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "whatever the checks found.",
     )
     survey_parser.add_argument(
-        "tarball", type=Path, metavar="TARBALL", help="PANTHER19.0_hmmscoring.tgz"
+        "tarball", type=Path, metavar="TARBALL", help="such as PANTHER19.0_hmmscoring.tgz"
+    )
+    survey_parser.add_argument(
+        "--prefix",
+        default=PREFIX,
+        metavar="PREFIX",
+        help=f"the folder every member is below (default: PANTHER 19's, {PREFIX})",
     )
     survey_parser.add_argument(
         "--json", type=Path, metavar="FILE", help="also write the report to FILE as JSON"
@@ -162,7 +168,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "stream, without unpacking it, and leave every other release's alone. The same tarball "
         "gives the same bytes. Writes nothing, and names each problem, if a member is outside "
         "the prefix or isn't in the library's layout, or if a model file doesn't read. --panther "
-        "may name a release that isn't served yet: this is how one is pinned.",
+        "may name a release that isn't pinned yet: this is how one is pinned.",
     )
     manifest.add_argument(
         "tarball", type=Path, metavar="TARBALL", help="PANTHER19.0_hmmscoring.tgz"
@@ -337,7 +343,7 @@ def run(args: argparse.Namespace) -> int:
         case "parity":
             return run_parity(args)
         case "survey":
-            return run_survey(args.tarball, args.json)
+            return run_survey(args.tarball, args.json, args.prefix)
         case "data":
             return run_data(args)
         case "sample":
@@ -549,12 +555,12 @@ def run_data(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_survey(tarball: Path, json_path: Path | None) -> int:
+def run_survey(tarball: Path, json_path: Path | None, prefix: str = PREFIX) -> int:
     def progress(members: int, size: int) -> None:
         print(f"read {members:,} members, {size / 1e6:,.0f} MB", file=sys.stderr, flush=True)
 
     try:
-        report = survey(tarball, progress=progress)
+        report = survey(tarball, prefix=prefix, progress=progress)
     except (SurveyError, OSError) as error:
         print(f"panther-engine hmmscore survey: {error}", file=sys.stderr)
         return 1

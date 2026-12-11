@@ -185,7 +185,7 @@ The port refuses these, where the reference answered. Each case names the error 
 
 ### The refmap Full Run
 
-**M1's acceptance for refmap's engine.** On 2026-11-06, `panther-engine refmap parity full` ran in the `refmap-reference` image on an Apple Silicon Mac, on the pinned release (`engine/src/panther_engine/refmap/data.json`), with the seed `port-refmap` ([golden-setup.md](golden-setup.md#the-refmap-full-run)):
+**M1's acceptance for refmap's engine.** On 2026-11-06, `panther-engine refmap parity full` ran in the `refmap-reference` image on an Apple Silicon Mac, on the pinned release (`engine/src/panther_engine/refmap/pins/19.json`, then `refmap/data.json`), with the seed `port-refmap` ([golden-setup.md](golden-setup.md#the-refmap-full-run)):
 
 - **Organisms:** 1,533, every one in the release.
 - **IDs compared:** 23,114,501. That's the release's 22,961,201, each organism's in file order, and 100 extras for each organism.

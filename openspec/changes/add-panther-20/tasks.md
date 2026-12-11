@@ -11,7 +11,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
 ## 0. Before starting
 
-- [ ] 0.1 Archive `add-treegrafter-job` (#99), so `openspec/specs/` holds its treegrafter requirements. Verify that `npx openspec validate add-panther-20 --strict` no longer reports that `treegrafter job grafts with the engine` is not found
+- [x] 0.1 Archive `add-treegrafter-job` (#99), so `openspec/specs/` holds its treegrafter requirements. Verify that `npx openspec validate add-panther-20 --strict` no longer reports that `treegrafter job grafts with the engine` is not found
 
 ## 1. Step 1, engine: the release dimension, with 19 the only release
 
@@ -206,11 +206,10 @@ refmap's and hmmscore's parts go ahead before the release. treegrafter's follow 
 
 ### Next action
 
-Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. The API and frontend owners approved the artifacts on #102 (2026-12-10, as of bcecdf8), and #99 merged on 2026-12-10. Next: merge `main` into this branch for 0.1, then group 2. Before group 4, settle the artifact updates under "Decisions to review".
+Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. The API and frontend owners approved the artifacts on #102 (2026-12-10, as of bcecdf8), and #99 merged on 2026-12-10 and is merged into this branch, so 0.1 is done. Next: group 2. Before group 4, settle the artifact updates under "Decisions to review".
 
 ### Blockers
 
-- **0.1:** #99 merged on 2026-12-10. Its archived specs reach this branch when `main` is merged in.
 - **Step 2** waits on step 1's deploy (3.4).
 - **Group 4:** hmmscore's and refmap's 20 data are published (2026-12-09 and 2026-12-10), so 4.1 and 4.2 can start once step 1's engine work is in. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
 - **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).

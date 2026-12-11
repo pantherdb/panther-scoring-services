@@ -1,6 +1,6 @@
 # refmap Golden Files
 
-The reference outputs the `refmap` port must match, and the inputs that produced them. The reference is RefProteomeMapper's `map_panther.pl` at `4fc6a09`, run in the `refmap-reference` image against the pinned PANTHER 19 release (`src/panther_engine/refmap/data.json`). How they are made, and why each case is in the set, is in [docs/parity/](../../../../docs/parity/README.md): `golden-setup.md` and `inputs.md`.
+The reference outputs the `refmap` port must match, and the inputs that produced them. The reference is RefProteomeMapper's `map_panther.pl` at `4fc6a09`, run in the `refmap-reference` image against the pinned PANTHER 19 release (`src/panther_engine/refmap/pins/19.json`). How they are made, and why each case is in the set, is in [docs/parity/](../../../../docs/parity/README.md): `golden-setup.md` and `inputs.md`.
 
 Every file here is stored byte for byte (`-text` in `.gitattributes`). `cases/crlf.classification` and `cases/list-endings.list` carry carriage returns on purpose, and `cases/non-ascii-id.list` a Latin-1 byte.
 

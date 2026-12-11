@@ -202,7 +202,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:
   --annotations 2026-08-28 --annotation-file /release/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
 ```
 
-`--annotations` names the pinned release to make active, here 2026-08-28; `data.json` lists the pinned releases. On the server, this took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)). The downloaded copies can be deleted afterwards. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
+`--annotations` names the pinned release to make active, here 2026-08-28; release 19's pin file, `treegrafter/pins/19.json`, lists the pinned releases. On the server, this took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)). The downloaded copies can be deleted afterwards. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
 
 ### The API's Settings
 

@@ -18,7 +18,7 @@ const reported: Versions = {
     { name: 'hmmsearch', version: '3.4' },
     { name: 'epa-ng', version: '0.3.8' },
   ],
-  data: [{ service: 'csnp', panther: '9' }],
+  data: [{ service: 'csnp', panther: '9', default: true }],
 }
 
 const BUILD_DETAILS = /localhost|:\d{4,5}\b|VITE_|API_PROXY|npm |npx |\/usr\/|\/opt\/|[A-Z]:\\/
@@ -57,8 +57,8 @@ describe('versions on every page', () => {
     reportVersions({
       ...reported,
       data: [
-        { service: 'csnp', panther: '10' },
-        { service: 'hmmscore', panther: '19' },
+        { service: 'csnp', panther: '10', default: true },
+        { service: 'hmmscore', panther: '19', default: true },
       ],
     })
     renderRoute('/')

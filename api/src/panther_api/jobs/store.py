@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pydantic_core import to_json
 
 from panther_api.jobs.models import JobStatus
-from panther_api.jobs.work import JobRequest, JobResult, SerializedResult
+from panther_api.jobs.work import JobRequest, JobResult, SerializedResult, job_release
 from panther_api.problems import Problem
 from panther_api.versions import Versions
 
@@ -63,7 +63,8 @@ class JobStore:
     finishing job itself is always kept, even when its result alone is over the budget, so its
     user can read it.
 
-    Each job carries the versions with only its own service's data (`Versions.for_service`).
+    Each job carries the versions with only the data it reads: its release's entry
+    (`Versions.for_job`).
     """
 
     def __init__(self, expiry: timedelta, *, results_budget: int) -> None:
@@ -84,14 +85,14 @@ class JobStore:
 
     def add(self, request: JobRequest, versions: Versions) -> JobRecord:
         """Store a new job for `request`, keeping its service and its input's log summary, and
-        `versions` with only its service's data."""
+        `versions` with only the release it reads."""
         # The number of jobs only grows here, so sweeping here bounds it without a background task.
         for job_id in [job.id for job in self._jobs.values() if job.expired(self._expiry)]:
             self._drop(job_id)
         job = JobRecord(
             service=request.service,
             summary=request.input.log_summary(),
-            versions=versions.for_service(request.service),
+            versions=versions.for_job(request.service, job_release(request)),
         )
         self._jobs[job.id] = job
         return job

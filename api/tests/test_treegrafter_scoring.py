@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from markers import REPO_ROOT
-from panther_engine.treegrafter import TimeLimitError, TreegrafterHit
+from panther_engine.treegrafter import DEFAULT_RELEASE, TimeLimitError, TreegrafterHit
 from panther_engine.treegrafter.parity import (
     data_folder,
     differences,
@@ -34,6 +34,9 @@ from panther_api.main import create_app
 pytestmark = pytest.mark.tools("hmmsearch", "epa-ng")
 
 GOLDEN = REPO_ROOT / "engine" / "tests" / "golden" / "treegrafter"
+RELEASE = "19"
+"""The PANTHER release the goldens are from. Each job names it, so a change of the default release
+changes no test but the defaults' (openspec add-panther-20, design.md, decision 10)."""
 FIXTURE = REPO_ROOT / "engine" / "tests" / "fixtures" / "treegrafter"
 # The goldens made on the fixture, the same on both architectures (#90).
 RESULTS = GOLDEN / "parity" / "fixture"
@@ -65,7 +68,10 @@ def run(client: TestClient, name: str) -> dict[str, Any]:
     assert name in CASES
     response = client.post(
         "/api/v1/jobs",
-        json={"service": "treegrafter", "input": {"sequence": sequence_of(GOLDEN, name)}},
+        json={
+            "service": "treegrafter",
+            "input": {"sequence": sequence_of(GOLDEN, name), "panther": RELEASE},
+        },
     )
     assert response.status_code == 202, response.text
     job = poll(client, response.json()["id"], timeout=POLL_TIMEOUT, interval=0.2)[-1]
@@ -95,7 +101,9 @@ def test_the_forms_example_grafts_as_its_golden(client: TestClient) -> None:
     assert (hit["panther_id"], hit["node_id"]) == ("PTHR18976:SF2", "AN163")
     # EBI's row has no graft point, so it's checked on its own.
     assert hit["graft_point"] == "PTN002498710"
-    assert job["versions"]["data"] == [{"service": "treegrafter", "panther": "19"}]
+    assert job["versions"]["data"] == [
+        {"service": "treegrafter", "panther": RELEASE, "default": RELEASE == DEFAULT_RELEASE}
+    ]
 
 
 def test_a_family_that_cant_be_placed_keeps_the_family_alone(client: TestClient) -> None:
@@ -125,7 +133,9 @@ def test_a_graft_past_its_time_limit_raises_the_engines_timeout_error(
     # In this process, with a millisecond: the setting is whole seconds, at least 1, and a graft
     # on the fixture finishes in a few, so a job can't be made to reach its limit reliably.
     monkeypatch.setenv("PANTHER_DATA_DIR", str(fixture_data))
-    request = TreegrafterInput.model_validate({"sequence": sequence_of(GOLDEN, "apoe")})
+    request = TreegrafterInput.model_validate(
+        {"sequence": sequence_of(GOLDEN, "apoe"), "panther": RELEASE}
+    )
 
     with pytest.raises(TimeLimitError):
         run_treegrafter(request, timeout=0.001)

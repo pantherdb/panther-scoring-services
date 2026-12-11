@@ -17,7 +17,7 @@ from markers import data_folder
 from panther_engine import refmap as engine
 from polling import submit_and_wait
 from pydantic_core import to_json
-from refmap_golden import EXAMPLE_IDS, EXAMPLE_PANTHER_IDS, ORGANISM
+from refmap_golden import EXAMPLE_IDS, EXAMPLE_PANTHER_IDS, ORGANISM, RELEASE
 
 from panther_api.jobs.models import JOB_ADAPTER, RefmapJob
 from panther_api.jobs.refmap import MOST_IDS
@@ -48,13 +48,16 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 
 def first_ids(organism: str, number: int) -> list[str]:
     """The first `number` IDs of the organism's classification file, in its order."""
-    folder = data_folder() / "refmap" / engine.DATA_VERSION / "panther_classification"
+    folder = data_folder() / "refmap" / RELEASE / "panther_classification"
     with (folder / organism).open(encoding="latin-1", newline="\n") as lines:
         return [line.partition("\t")[0] for _, line in zip(range(number), lines, strict=False)]
 
 
 def test_the_example_maps_as_map_panther_pl_gave_it(client: TestClient) -> None:
-    body = {"service": "refmap", "input": {"organism": ORGANISM, "ids": list(EXAMPLE_IDS)}}
+    body = {
+        "service": "refmap",
+        "input": {"organism": ORGANISM, "ids": list(EXAMPLE_IDS), "panther": RELEASE},
+    }
 
     job = submit_and_wait(client, body)
 
@@ -72,11 +75,14 @@ def test_a_job_of_100000_ids_is_kept_small_and_polls_fast(client: TestClient) ->
     ids = first_ids(LARGEST, MOST_IDS)
     assert len(ids) == MOST_IDS
     expected = engine.map_ids(
-        engine.RefmapInput(organism=LARGEST, ids=tuple(ids)), data_dir=data_folder()
+        engine.RefmapInput(organism=LARGEST, ids=tuple(ids), panther=RELEASE),
+        data_dir=data_folder(),
     )
 
     job = submit_and_wait(
-        client, {"service": "refmap", "input": {"organism": LARGEST, "ids": ids}}, timeout=300.0
+        client,
+        {"service": "refmap", "input": {"organism": LARGEST, "ids": ids, "panther": RELEASE}},
+        timeout=300.0,
     )
     start = time.perf_counter()
     polled = client.get(f"/api/v1/jobs/{job['id']}")
@@ -98,7 +104,7 @@ def test_a_job_of_100000_ids_is_kept_small_and_polls_fast(client: TestClient) ->
 
 
 @pytest.mark.skipif(
-    not engine.classification_json_file(ORGANISM, data_folder()).is_file(),
+    not engine.classification_json_file(ORGANISM, data_folder(), panther=RELEASE).is_file(),
     reason="needs the classification JSON: panther-engine refmap data build-json",
 )
 def test_every_organisms_classification_is_its_file_as_the_engine_reads_it(
@@ -108,20 +114,23 @@ def test_every_organisms_classification_is_its_file_as_the_engine_reads_it(
     not: its mappings are the engine's `classification_mappings` of the organism's file, which
     the engine's release tests check rebuild the published file byte for byte (openspec
     api-service, refmap organism classification)."""
-    for code in sorted(engine.ORGANISM_CODES):
-        response = client.get(f"/api/v1/refmap/organisms/{code}/classification")
+    for code in sorted(engine.organism_codes(RELEASE)):
+        response = client.get(
+            f"/api/v1/refmap/organisms/{code}/classification", params={"panther": RELEASE}
+        )
         assert response.status_code == 200, code
         assert response.headers["content-encoding"] == "gzip", code
         assert response.json() == {
             "organism": code,
             "mappings": [
                 {"id": item.id, "panther_id": item.panther_id}
-                for item in engine.classification_mappings(code, data_folder())
+                for item in engine.classification_mappings(code, data_folder(), panther=RELEASE)
             ],
         }, code
     plain = client.get(
         f"/api/v1/refmap/organisms/{ORGANISM}/classification",
+        params={"panther": RELEASE},
         headers={"Accept-Encoding": "identity"},
     )
     assert "content-encoding" not in plain.headers
-    assert len(plain.json()["mappings"]) == engine.ORGANISM_GENES[ORGANISM].genes
+    assert len(plain.json()["mappings"]) == engine.organism_genes(RELEASE)[ORGANISM].genes

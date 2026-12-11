@@ -18,7 +18,7 @@ from panther_engine.refmap import classification_json_file
 
 from panther_api.main import create_app
 from panther_api.routers import refmap
-from panther_api.routers.refmap import ORGANISM_NOT_FOUND, accepts_gzip
+from panther_api.routers.refmap import accepts_gzip, organism_not_found
 
 PATH = "/api/v1/refmap/organisms/{}/classification"
 RESULT = {
@@ -71,7 +71,7 @@ def test_a_file_replaced_after_opening_is_sent_as_it_was(
     original = path.read_bytes()
     longer = gzip.compress(json.dumps(RESULT | {"organism": "REPLACED" * 100}).encode())
 
-    def replaced_on_open(_code: str) -> ReplacedOnOpen:
+    def replaced_on_open(_code: str, **_kwargs: object) -> ReplacedOnOpen:
         return ReplacedOnOpen(path, longer)
 
     monkeypatch.setattr(refmap, "classification_json_file", replaced_on_open)
@@ -149,7 +149,7 @@ def test_accept_encoding(header: str | None, accepted: bool) -> None:
 def test_a_code_refmap_doesnt_map_for_is_a_404_and_reads_nothing(
     data_client: TestClient, monkeypatch: pytest.MonkeyPatch, code: str
 ) -> None:
-    def no_path(*_args: object) -> Path:
+    def no_path(*_args: object, **_kwargs: object) -> Path:
         raise AssertionError("a path was built for an unlisted code")
 
     monkeypatch.setattr(refmap, "classification_json_file", no_path)
@@ -157,7 +157,7 @@ def test_a_code_refmap_doesnt_map_for_is_a_404_and_reads_nothing(
 
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
-    assert response.json()["detail"] == ORGANISM_NOT_FOUND
+    assert response.json()["detail"] == organism_not_found("19")
 
 
 def test_a_listed_organism_without_its_json_fails_with_the_generic_500_logged_once(
@@ -200,3 +200,79 @@ def test_the_route_is_in_the_schema_with_its_404_problem_and_no_422(
     assert not_found == {"$ref": "#/components/schemas/Problem"}
     assert "422" not in entry["responses"]
     assert "x-no-validation-problem" not in entry
+
+
+# The release (openspec add-panther-20: api-service, refmap routes take a PANTHER release).
+
+
+def test_release_19_is_its_classification(data_client: TestClient) -> None:
+    response = data_client.get(PATH.format("ENDPU"), params={"panther": "19"})
+
+    assert response.status_code == 200
+    assert response.json() == RESULT
+
+
+# Each reaches the route's check, as its 404's detail shows. `..%2F19` is decoded to `../19`.
+@pytest.mark.parametrize("panther", ["18", "21", "19.0", "PANTHER19", "..%2F19", "", "X9X9X"])
+def test_a_release_refmap_doesnt_serve_is_a_404_and_reads_nothing(
+    data_client: TestClient, monkeypatch: pytest.MonkeyPatch, panther: str
+) -> None:
+    def no_path(*_args: object, **_kwargs: object) -> Path:
+        raise AssertionError("a path was built for a release refmap doesn't serve")
+
+    monkeypatch.setattr(refmap, "classification_json_file", no_path)
+    response = data_client.get(f"{PATH.format('ENDPU')}?panther={panther}")
+
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/problem+json"
+    detail = response.json()["detail"]
+    assert detail == "refmap doesn't serve that PANTHER release. It serves 19."
+    if panther:
+        assert panther not in detail.removesuffix("It serves 19.")
+    assert "X9X9X" not in response.text
+
+
+@pytest.fixture
+def two_releases(monkeypatch: pytest.MonkeyPatch) -> None:
+    """refmap serving made-up releases 19 and 20, with 20 the default; ENDPU only in 19."""
+    codes = {"19": frozenset({"ENDPU", "ABSGL"}), "20": frozenset({"ABSGL"})}
+    monkeypatch.setattr("panther_engine.refmap.RELEASES", ("19", "20"))
+    monkeypatch.setattr("panther_engine.refmap.DEFAULT_RELEASE", "20")
+
+    def organism_codes(panther: str) -> frozenset[str]:
+        return codes[panther]
+
+    monkeypatch.setattr(refmap, "organism_codes", organism_codes)
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_an_organism_of_another_release(data_client: TestClient) -> None:
+    named = data_client.get(PATH.format("ENDPU"), params={"panther": "19"})
+    default = data_client.get(PATH.format("ENDPU"))
+
+    assert named.status_code == 200
+    assert named.json() == RESULT
+    assert default.status_code == 404
+    assert default.json()["detail"] == organism_not_found("20")
+    assert "PANTHER 20" in default.json()["detail"]
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_the_404_names_every_release(data_client: TestClient) -> None:
+    response = data_client.get(PATH.format("ABSGL"), params={"panther": "18"})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == (
+        "refmap doesn't serve that PANTHER release. It serves 19 or 20."
+    )
+
+
+def test_the_release_is_in_the_routes_schema(data_client: TestClient) -> None:
+    schema = data_client.get("/api/v1/openapi.json").json()
+    entry = schema["paths"]["/api/v1/refmap/organisms/{code}/classification"]["get"]
+
+    (parameter,) = [item for item in entry["parameters"] if item["name"] == "panther"]
+    assert parameter["in"] == "query"
+    assert parameter["required"] is False
+    assert "19" in parameter["description"]
+    assert "422" not in entry["responses"]

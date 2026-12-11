@@ -280,8 +280,8 @@ def main_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     return [record for record in caplog.records if record.name == "panther_api.main"]
 
 
-def complete(_data_dir: object = None) -> None:
-    """A data check that passes."""
+def complete(_data_dir: object = None, *, panther: str | None = None) -> None:
+    """A data check that passes, for any release."""
 
 
 def write_hmmscore_parts(data_dir: Path) -> None:
@@ -315,10 +315,16 @@ def test_missing_data_is_logged_for_each_service_and_the_api_starts(
     records = (csnp, refmap, hmmscore, treegrafter)
     assert {record.levelno for record in records} == {logging.ERROR}
     assert "csnp jobs will fail until the cSNP data is in place" in csnp.getMessage()
-    assert "refmap jobs will fail until the refmap data is in place" in refmap.getMessage()
-    assert "hmmscore jobs will fail until the hmmscore data is in place" in hmmscore.getMessage()
     assert (
-        "treegrafter jobs will fail until the treegrafter data is in place"
+        "refmap jobs for PANTHER 19 will fail until the refmap data is in place"
+        in refmap.getMessage()
+    )
+    assert (
+        "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place"
+        in hmmscore.getMessage()
+    )
+    assert (
+        "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place"
         in treegrafter.getMessage()
     )
     for record in records:
@@ -340,7 +346,7 @@ def test_csnp_and_refmap_data_without_hmmscore_data_logs_only_hmmscores_error(
     [record] = main_records(caplog)
     assert record.levelno == logging.ERROR
     assert record.getMessage().startswith(
-        "hmmscore jobs will fail until the hmmscore data is in place: "
+        "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place: "
     )
     # The engine's message: the folder, and each part that's missing.
     assert str(tmp_path / "hmmscore" / "19") in record.getMessage()
@@ -362,7 +368,7 @@ def test_the_other_services_data_without_treegrafters_logs_only_treegrafters_err
     [record] = main_records(caplog)
     assert record.levelno == logging.ERROR
     assert record.getMessage().startswith(
-        "treegrafter jobs will fail until the treegrafter data is in place: "
+        "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place: "
     )
     # The engine's message: the folder, and what's missing.
     assert str(tmp_path / "treegrafter" / "19") in record.getMessage()
@@ -396,7 +402,7 @@ def test_csnp_data_without_refmap_data_logs_only_refmaps_error(
     [record] = main_records(caplog)
     assert record.levelno == logging.ERROR
     assert record.getMessage().startswith(
-        "refmap jobs will fail until the refmap data is in place: "
+        "refmap jobs for PANTHER 19 will fail until the refmap data is in place: "
     )
     # The engine's message: the folder, and how many files are missing.
     assert str(tmp_path) in record.getMessage()
@@ -432,8 +438,8 @@ def test_refmap_data_without_its_classification_json_logs_only_that(
     [record] = main_records(caplog)
     assert record.levelno == logging.ERROR
     assert record.getMessage().startswith(
-        "refmap classifications will fail until the classification JSON is built "
-        "(panther-engine refmap data build-json): "
+        "refmap classifications for PANTHER 19 will fail until the classification JSON is "
+        "built (panther-engine refmap data build-json --panther 19): "
     )
     assert "lacks 1,533 of 1,533 files" in record.getMessage()
 
@@ -459,22 +465,115 @@ def test_an_unset_data_folder_is_logged_and_the_api_starts(
 def test_complete_data_logs_nothing(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    calls: list[str] = []
-    monkeypatch.setattr("panther_engine.csnp.check_data", lambda: calls.append("csnp"))
-    monkeypatch.setattr("panther_engine.refmap.check_data", lambda: calls.append("refmap"))
-    monkeypatch.setattr("panther_engine.hmmscore.check_data", lambda: calls.append("hmmscore"))
-    monkeypatch.setattr(
-        "panther_engine.treegrafter.check_data", lambda: calls.append("treegrafter")
-    )
-    monkeypatch.setattr(
-        "panther_engine.refmap.check_classification_json", lambda: calls.append("json")
-    )
+    calls: list[tuple[str, str | None]] = []
+
+    def check(name: str) -> object:
+        def checked(*, panther: str | None = None) -> None:
+            calls.append((name, panther))
+
+        return checked
+
+    for service in ("csnp", "refmap", "hmmscore", "treegrafter"):
+        monkeypatch.setattr(f"panther_engine.{service}.check_data", check(service))
+    monkeypatch.setattr("panther_engine.refmap.check_classification_json", check("json"))
 
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    assert calls == ["csnp", "refmap", "hmmscore", "treegrafter", "json"]
+    # cSNP's one release is checked without naming it; each other service's by name.
+    assert calls == [
+        ("csnp", None),
+        ("refmap", "19"),
+        ("hmmscore", "19"),
+        ("treegrafter", "19"),
+        ("json", "19"),
+    ]
     assert main_records(caplog) == []
+
+
+# Each release on its own (openspec add-panther-20: scoring-jobs, "Startup check of each PANTHER
+# release"; api-service, "refmap classification without its file"), with two made-up releases.
+
+
+def missing_in(*releases: str) -> object:
+    """A data check that fails for `releases`, and passes for any other."""
+
+    def check(_data_dir: object = None, *, panther: str | None = None) -> None:
+        if panther in releases:
+            raise FileNotFoundError(f"release {panther}'s files are missing")
+
+    return check
+
+
+@pytest.fixture
+def two_releases(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every service's data in place, and refmap and hmmscore serving releases 19 and 20."""
+    for service in ("csnp", "refmap", "hmmscore", "treegrafter"):
+        monkeypatch.setattr(f"panther_engine.{service}.check_data", complete)
+    monkeypatch.setattr("panther_engine.refmap.check_classification_json", complete)
+    for service in ("refmap", "hmmscore"):
+        monkeypatch.setattr(f"panther_engine.{service}.RELEASES", ("19", "20"))
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_one_missing_release_logs_one_error_naming_it(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr("panther_engine.hmmscore.check_data", missing_in("19"))
+
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").status_code == 200
+
+    [record] = main_records(caplog)
+    assert record.levelno == logging.ERROR
+    assert record.getMessage() == (
+        "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place: "
+        "release 19's files are missing"
+    )
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_both_releases_in_place_log_nothing(caplog: pytest.LogCaptureFixture) -> None:
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").status_code == 200
+
+    assert main_records(caplog) == []
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_a_missing_classification_json_is_logged_for_its_release_alone(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr("panther_engine.refmap.check_classification_json", missing_in("20"))
+
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").status_code == 200
+
+    [record] = main_records(caplog)
+    assert record.getMessage().startswith(
+        "refmap classifications for PANTHER 20 will fail until the classification JSON is "
+        "built (panther-engine refmap data build-json --panther 20): "
+    )
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_a_releases_classification_json_isnt_checked_without_its_data(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    checked: list[str | None] = []
+
+    def classification_json(_data_dir: object = None, *, panther: str | None = None) -> None:
+        checked.append(panther)
+
+    monkeypatch.setattr("panther_engine.refmap.check_data", missing_in("20"))
+    monkeypatch.setattr("panther_engine.refmap.check_classification_json", classification_json)
+
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").status_code == 200
+
+    assert checked == ["19"]
+    [record] = main_records(caplog)
+    assert record.getMessage().startswith("refmap jobs for PANTHER 20 will fail")
 
 
 # The schema.

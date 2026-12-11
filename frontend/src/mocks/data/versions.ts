@@ -15,10 +15,10 @@ export const versions: Versions = {
     { name: 'epa-ng', version: '0.3.8' },
   ],
   data: [
-    { service: 'csnp', panther: '9' },
-    { service: 'refmap', panther: '19' },
-    { service: 'hmmscore', panther: '19' },
-    { service: 'treegrafter', panther: '19' },
+    { service: 'csnp', panther: '9', default: true },
+    { service: 'refmap', panther: '19', default: true },
+    { service: 'hmmscore', panther: '19', default: true },
+    { service: 'treegrafter', panther: '19', default: true },
   ],
 }
 

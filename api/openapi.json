@@ -391,27 +391,47 @@
           "refmap"
         ],
         "summary": "The organisms refmap maps for",
-        "description": "Every organism a `refmap` job's `organism` may name, with its name and gene counts, in the\nengine's order.\n\nNeeds no data folder. The response may be cached for an hour.",
+        "description": "Every organism a `refmap` job's `organism` may name in the PANTHER release, with its name\nand gene counts, in the engine's order.\n\nNeeds no data folder. The response may be cached for an hour.",
         "operationId": "refmap_organisms_api_v1_refmap_organisms_get",
+        "parameters": [
+          {
+            "name": "panther",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404.",
+              "title": "Panther"
+            },
+            "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Every organism, in the engine's order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RefmapOrganism"
+                  },
+                  "title": "Response Refmap Organisms Api V1 Refmap Organisms Get"
+                }
+              }
+            },
             "headers": {
               "Cache-Control": {
                 "description": "`public, max-age=3600`",
                 "schema": {
                   "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/RefmapOrganism"
-                  },
-                  "type": "array",
-                  "title": "Response Refmap Organisms Api V1 Refmap Organisms Get"
                 }
               }
             }
@@ -435,6 +455,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "refmap doesn't serve the PANTHER release asked for.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -445,7 +475,7 @@
           "refmap"
         ],
         "summary": "Every gene of an organism, with its PANTHER ID",
-        "description": "Every gene of the organism and its PANTHER ID, one mapping per line of its classification\nfile, in the file's order, in the shape of a `refmap` job's result. For clients that need the\nwhole organism rather than some IDs: the PANTHER website uses it as the reference list of a\ngene list analysis, where it read data.pantherdb.org's\n`generic_mapping/panther_classification/<long name>`.\n\nThe response is built ahead of time (`panther-engine refmap data build-json`) and sent from\ndisk as it is, a piece at a time: nothing is built or kept in memory, and no cache header or\nETag is sent. The code is checked against the engine's organisms before any path is built\nfrom it. Without the built file, the request fails with the generic 500.",
+        "description": "Every gene of the organism and its PANTHER ID, one mapping per line of its classification\nfile, in the file's order, in the shape of a `refmap` job's result. For clients that need the\nwhole organism rather than some IDs: the PANTHER website uses it as the reference list of a\ngene list analysis, where it read data.pantherdb.org's\n`generic_mapping/panther_classification/<long name>`.\n\nThe response is built ahead of time (`panther-engine refmap data build-json`) and sent from\ndisk as it is, a piece at a time: nothing is built or kept in memory, and no cache header or\nETag is sent. The release, then the code, is checked against the engine's before any path is\nbuilt from either. Without the built file, the request fails with the generic 500.",
         "operationId": "refmap_classification_api_v1_refmap_organisms__code__classification_get",
         "parameters": [
           {
@@ -460,6 +490,24 @@
               "title": "Code"
             },
             "description": "The organism's UniProt species code, such as `ENDPU`."
+          },
+          {
+            "name": "panther",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404.",
+              "title": "Panther"
+            },
+            "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404."
           }
         ],
         "responses": {
@@ -494,7 +542,7 @@
             }
           },
           "404": {
-            "description": "No organism refmap maps for has that code.",
+            "description": "No organism refmap maps for in the PANTHER release has that code, or refmap doesn't serve the release.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -530,6 +578,13 @@
           "species": {
             "type": "string",
             "title": "Species"
+          },
+          "panther": {
+            "type": "string",
+            "const": "9",
+            "title": "Panther",
+            "description": "The PANTHER release whose data the job reads: 9. Left out, it's 9.",
+            "default": "9"
           }
         },
         "additionalProperties": false,
@@ -540,7 +595,7 @@
           "species"
         ],
         "title": "CsnpInput",
-        "description": "One protein, the substitutions to score in it, and its species.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and\nthe header are removed and letters upper-cased before scoring. `substitutions` are tokens such\nas `L46P`, positions counted from 1 in this sequence; each is upper-cased and must be a\nresidue letter, a position and a residue letter. One that can't be mapped onto the sequence,\nsuch as a wrong wild-type residue, is reported in the result, not rejected. `species` is a\nPANTHER species code such as `HUMAN`, one of the species in cSNP's data."
+        "description": "One protein, the substitutions to score in it, and its species.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and\nthe header are removed and letters upper-cased before scoring. `substitutions` are tokens such\nas `L46P`, positions counted from 1 in this sequence; each is upper-cased and must be a\nresidue letter, a position and a residue letter. One that can't be mapped onto the sequence,\nsuch as a wrong wild-type residue, is reported in the result, not rejected. `species` is a\nPANTHER species code such as `HUMAN`, one of the species in cSNP's data. `panther` is the\nrelease, `\"9\"`, cSNP's only one, whether given or left out."
       },
       "CsnpJob": {
         "properties": {
@@ -701,15 +756,20 @@
           "panther": {
             "type": "string",
             "title": "Panther"
+          },
+          "default": {
+            "type": "boolean",
+            "title": "Default"
           }
         },
         "type": "object",
         "required": [
           "service",
-          "panther"
+          "panther",
+          "default"
         ],
         "title": "DataVersion",
-        "description": "The PANTHER release whose data a scoring service reads, such as \"9\" for cSNP's frozen\nPANTHER 9 data, or \"19\" for refmap's, hmmscore's and treegrafter's. It names the release the\nengine reads, not whether the data is installed."
+        "description": "A PANTHER release a scoring service serves, such as \"9\" for cSNP's frozen PANTHER 9 data,\nor \"19\" for refmap's, hmmscore's and treegrafter's. `default` is true for the release a\nrequest that names none reads, one per service. It names a release the engine serves, not\nwhether its data is installed."
       },
       "Health": {
         "properties": {
@@ -765,6 +825,13 @@
             "type": "string",
             "maxLength": 1000000,
             "title": "Sequence"
+          },
+          "panther": {
+            "type": "string",
+            "const": "19",
+            "title": "Panther",
+            "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+            "default": "19"
           }
         },
         "additionalProperties": false,
@@ -773,7 +840,7 @@
           "sequence"
         ],
         "title": "HmmscoreInput",
-        "description": "One protein to score against PANTHER's HMM library.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the\nheader are removed and letters upper-cased before scoring. It may hold only the letters A to\nZ, `.`, `_`, `~` and `*`, and at least one letter. It may have at most as many residues as the\nAPI is configured to take, 10,000 by default and never more. Residues here are the positions\n`hmmscan` reads: every character but a final `*`, so `.`, `_`, `~` and an inner `*` count. A\nlonger sequence is a 422 naming the limit."
+        "description": "One protein to score against PANTHER's HMM library.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the\nheader are removed and letters upper-cased before scoring. It may hold only the letters A to\nZ, `.`, `_`, `~` and `*`, and at least one letter. `panther` is the release whose library\nscores it, hmmscore's default release when left out. It may have at most as many residues as the\nAPI is configured to take, 10,000 by default and never more. Residues here are the positions\n`hmmscan` reads: every character but a final `*`, so `.`, `_`, `~` and an inner `*` count. A\nlonger sequence is a 422 naming the limit."
       },
       "HmmscoreJob": {
         "properties": {
@@ -965,6 +1032,13 @@
       },
       "RefmapInput": {
         "properties": {
+          "panther": {
+            "type": "string",
+            "const": "19",
+            "title": "Panther",
+            "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+            "default": "19"
+          },
           "organism": {
             "type": "string",
             "maxLength": 5,
@@ -991,7 +1065,7 @@
           "ids"
         ],
         "title": "RefmapInput",
-        "description": "One organism, and the IDs to map to PANTHER IDs in it.\n\n`organism` is the code of an organism refmap maps for, such as `ENDPU`. `ids` are the protein\nIDs, such as UniProt accessions, each looked up exactly as given: not trimmed, not\nupper-cased, and repeated IDs each get their own mapping, in order."
+        "description": "One organism, and the IDs to map to PANTHER IDs in it, in one PANTHER release.\n\n`panther` is the release whose data the job reads, refmap's default release when left out.\n`organism` is the code of an organism refmap maps for in that release, such as `ENDPU`. `ids`\nare the protein IDs, such as UniProt accessions, each looked up exactly as given: not trimmed,\nnot upper-cased, and repeated IDs each get their own mapping, in order."
       },
       "RefmapJob": {
         "properties": {
@@ -1455,6 +1529,13 @@
             "type": "string",
             "maxLength": 1000000,
             "title": "Sequence"
+          },
+          "panther": {
+            "type": "string",
+            "const": "19",
+            "title": "Panther",
+            "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+            "default": "19"
           }
         },
         "additionalProperties": false,
@@ -1463,7 +1544,7 @@
           "sequence"
         ],
         "title": "TreegrafterInput",
-        "description": "One protein to graft onto its PANTHER family's tree.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the\nheader are removed and letters upper-cased before grafting. It may hold only the letters A to\nZ, `.`, `_` and `*`, and at least one letter: `~` and `-` are refused. It may have at most as\nmany residues as the API is configured to take, 10,000 by default and never more. Residues are\nevery character but a final `*`, as for hmmscore. A longer sequence is a 422 naming the limit."
+        "description": "One protein to graft onto its PANTHER family's tree.\n\n`sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the\nheader are removed and letters upper-cased before grafting. It may hold only the letters A to\nZ, `.`, `_` and `*`, and at least one letter: `~` and `-` are refused. It may have at most as\nmany residues as the API is configured to take, 10,000 by default and never more. Residues are\nevery character but a final `*`, as for hmmscore. A longer sequence is a 422 naming the limit.\n`panther` is the release whose library and trees graft it, treegrafter's default release when\nleft out."
       },
       "TreegrafterJob": {
         "properties": {
@@ -1625,7 +1706,7 @@
           "data"
         ],
         "title": "Versions",
-        "description": "The API, engine, tool and data versions. Never includes where a tool or data was found.\n\nThe versions report lists every ported service's data. A job's `versions` list only its own\nservice's, and none for a `tools` job, which reads no data."
+        "description": "The API, engine, tool and data versions. Never includes where a tool or data was found.\n\nThe versions report lists every release of every ported service's data. A job's `versions`\nlist only the one it read, and none for a `tools` job, which reads no data."
       },
       "FieldError": {
         "description": "One field that failed validation. The submitted value is never included.",

@@ -615,7 +615,7 @@ def test_a_csnp_job_succeeds_with_the_engines_scores(
     # The versions report's, with only cSNP's data.
     assert job["versions"] == {
         **client.get("/api/v1/versions").json(),
-        "data": [{"service": "csnp", "panther": "9"}],
+        "data": [{"service": "csnp", "panther": "9", "default": True}],
     }
 
 
@@ -839,7 +839,7 @@ def test_an_hmmscore_job_names_only_its_own_data(client: TestClient) -> None:
 
     assert job["versions"] == {
         **client.get("/api/v1/versions").json(),
-        "data": [{"service": "hmmscore", "panther": "19"}],
+        "data": [{"service": "hmmscore", "panther": "19", "default": True}],
     }
 
 

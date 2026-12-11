@@ -10,6 +10,9 @@ The result mirrors the engine's `panther_engine.refmap.RefmapResult`, field for 
 keep its imports light. Its import-time state is the engine's organism list and what checks the
 input: the compiled patterns and `ProteinId`'s `TypeAdapter`. None of it depends on the
 environment.
+
+The input names its PANTHER release (`panther`, openspec add-panther-20), and the organism is
+checked against that release's organisms.
 """
 
 import re
@@ -24,6 +27,7 @@ from pydantic import (
     StringConstraints,
     TypeAdapter,
     ValidationError,
+    ValidationInfo,
     ValidatorFunctionWrapHandler,
     WrapValidator,
 )
@@ -38,6 +42,7 @@ from panther_api.jobs.fields import (
     count,
     schema_pattern,
 )
+from panther_api.jobs.release import release_check, release_schema
 
 MOST_IDS = 100_000
 """The website's limit on a mapping's lines (`ListAnalysisConstants.maxNumLinesAllowed`)."""
@@ -45,12 +50,22 @@ MOST_IDS = 100_000
 LONGEST_ID = 64
 
 
-def _check_organism(value: str) -> str:
-    """One of the engine's organisms: the UniProt species mnemonic ending its long name. The shape
-    is checked first, so no other value is looked up."""
-    if not SPECIES_CODE.fullmatch(value) or value not in engine.ORGANISM_CODES:
+def _check_organism(value: str, info: ValidationInfo) -> str:
+    """One of the engine's organisms in the input's release: the UniProt species mnemonic ending
+    its long name. The shape is checked first, so no other value is looked up.
+
+    `panther` is declared before `organism`, so it's checked first. When it was refused, it isn't
+    in `info.data`, and only the shape is checked: the input gets one error, on `panther`.
+    """
+    if not SPECIES_CODE.fullmatch(value):
         raise ValueError(
             "The organism must be the code of an organism refmap maps for, such as ENDPU."
+        )
+    panther = info.data.get("panther")
+    if isinstance(panther, str) and value not in engine.organism_codes(panther):
+        raise ValueError(
+            f"The organism must be the code of an organism refmap maps for in PANTHER {panther}, "
+            "such as ENDPU."
         )
     return value
 
@@ -146,15 +161,22 @@ Organism = Annotated[
 
 
 class RefmapInput(BaseModel):
-    """One organism, and the IDs to map to PANTHER IDs in it.
+    """One organism, and the IDs to map to PANTHER IDs in it, in one PANTHER release.
 
-    `organism` is the code of an organism refmap maps for, such as `ENDPU`. `ids` are the protein
-    IDs, such as UniProt accessions, each looked up exactly as given: not trimmed, not
-    upper-cased, and repeated IDs each get their own mapping, in order.
+    `panther` is the release whose data the job reads, refmap's default release when left out.
+    `organism` is the code of an organism refmap maps for in that release, such as `ENDPU`. `ids`
+    are the protein IDs, such as UniProt accessions, each looked up exactly as given: not trimmed,
+    not upper-cased, and repeated IDs each get their own mapping, in order.
     """
 
     model_config = ConfigDict(extra="forbid")
 
+    # Before `organism`, whose check reads it (`_check_organism`).
+    panther: Annotated[
+        str,
+        release_check("refmap", lambda: engine.RELEASES),
+        release_schema(engine.RELEASES, engine.DEFAULT_RELEASE),
+    ] = engine.DEFAULT_RELEASE
     organism: Organism
     # The schema comes from `list[ProteinId]`; _check_ids checks it faster, with the same errors.
     ids: Annotated[
@@ -162,8 +184,8 @@ class RefmapInput(BaseModel):
     ]
 
     def log_summary(self) -> str:
-        """The input's size for the log: the organism and a count, never the IDs."""
-        return f"{self.organism}, {count(len(self.ids), 'ID')}"
+        """The input's size for the log: the organism, the release and a count, never the IDs."""
+        return f"{self.organism}, PANTHER {self.panther}, {count(len(self.ids), 'ID')}"
 
 
 class IdMapping(BaseModel):
@@ -200,5 +222,9 @@ def run_refmap(request: RefmapInput) -> bytes:
     bug, and it, a missing data file (`MissingDataError`) and an unset `PANTHER_DATA_DIR`
     (`DataFolderError`) fail the job with the generic 500.
     """
-    result = engine.map_ids(engine.RefmapInput(organism=request.organism, ids=tuple(request.ids)))
+    result = engine.map_ids(
+        engine.RefmapInput(
+            organism=request.organism, ids=tuple(request.ids), panther=request.panther
+        )
+    )
     return to_json(result)

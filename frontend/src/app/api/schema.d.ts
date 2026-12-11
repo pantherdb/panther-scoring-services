@@ -120,8 +120,8 @@ export interface paths {
         };
         /**
          * The organisms refmap maps for
-         * @description Every organism a `refmap` job's `organism` may name, with its name and gene counts, in the
-         *     engine's order.
+         * @description Every organism a `refmap` job's `organism` may name in the PANTHER release, with its name
+         *     and gene counts, in the engine's order.
          *
          *     Needs no data folder. The response may be cached for an hour.
          */
@@ -151,8 +151,8 @@ export interface paths {
          *
          *     The response is built ahead of time (`panther-engine refmap data build-json`) and sent from
          *     disk as it is, a piece at a time: nothing is built or kept in memory, and no cache header or
-         *     ETag is sent. The code is checked against the engine's organisms before any path is built
-         *     from it. Without the built file, the request fails with the generic 500.
+         *     ETag is sent. The release, then the code, is checked against the engine's before any path is
+         *     built from either. Without the built file, the request fails with the generic 500.
          */
         get: operations["refmap_classification_api_v1_refmap_organisms__code__classification_get"];
         put?: never;
@@ -176,7 +176,8 @@ export interface components {
          *     as `L46P`, positions counted from 1 in this sequence; each is upper-cased and must be a
          *     residue letter, a position and a residue letter. One that can't be mapped onto the sequence,
          *     such as a wrong wild-type residue, is reported in the result, not rejected. `species` is a
-         *     PANTHER species code such as `HUMAN`, one of the species in cSNP's data.
+         *     PANTHER species code such as `HUMAN`, one of the species in cSNP's data. `panther` is the
+         *     release, `"9"`, cSNP's only one, whether given or left out.
          */
         CsnpInput: {
             /** Sequence */
@@ -185,6 +186,13 @@ export interface components {
             substitutions: string[];
             /** Species */
             species: string;
+            /**
+             * Panther
+             * @description The PANTHER release whose data the job reads: 9. Left out, it's 9.
+             * @default 9
+             * @constant
+             */
+            panther?: "9";
         };
         /**
          * CsnpJob
@@ -253,15 +261,18 @@ export interface components {
         };
         /**
          * DataVersion
-         * @description The PANTHER release whose data a scoring service reads, such as "9" for cSNP's frozen
-         *     PANTHER 9 data, or "19" for refmap's, hmmscore's and treegrafter's. It names the release the
-         *     engine reads, not whether the data is installed.
+         * @description A PANTHER release a scoring service serves, such as "9" for cSNP's frozen PANTHER 9 data,
+         *     or "19" for refmap's, hmmscore's and treegrafter's. `default` is true for the release a
+         *     request that names none reads, one per service. It names a release the engine serves, not
+         *     whether its data is installed.
          */
         DataVersion: {
             /** Service */
             service: string;
             /** Panther */
             panther: string;
+            /** Default */
+            default: boolean;
         };
         /** Health */
         Health: {
@@ -298,7 +309,8 @@ export interface components {
          *
          *     `sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the
          *     header are removed and letters upper-cased before scoring. It may hold only the letters A to
-         *     Z, `.`, `_`, `~` and `*`, and at least one letter. It may have at most as many residues as the
+         *     Z, `.`, `_`, `~` and `*`, and at least one letter. `panther` is the release whose library
+         *     scores it, hmmscore's default release when left out. It may have at most as many residues as the
          *     API is configured to take, 10,000 by default and never more. Residues here are the positions
          *     `hmmscan` reads: every character but a final `*`, so `.`, `_`, `~` and an inner `*` count. A
          *     longer sequence is a 422 naming the limit.
@@ -306,6 +318,13 @@ export interface components {
         HmmscoreInput: {
             /** Sequence */
             sequence: string;
+            /**
+             * Panther
+             * @description The PANTHER release whose data the job reads: 19. Left out, it's 19.
+             * @default 19
+             * @constant
+             */
+            panther?: "19";
         };
         /**
          * HmmscoreJob
@@ -388,7 +407,7 @@ export interface components {
              * Type
              * @default about:blank
              */
-            type: string;
+            type?: string;
             /** Title */
             title: string;
             /** Status */
@@ -398,13 +417,21 @@ export interface components {
         };
         /**
          * RefmapInput
-         * @description One organism, and the IDs to map to PANTHER IDs in it.
+         * @description One organism, and the IDs to map to PANTHER IDs in it, in one PANTHER release.
          *
-         *     `organism` is the code of an organism refmap maps for, such as `ENDPU`. `ids` are the protein
-         *     IDs, such as UniProt accessions, each looked up exactly as given: not trimmed, not
-         *     upper-cased, and repeated IDs each get their own mapping, in order.
+         *     `panther` is the release whose data the job reads, refmap's default release when left out.
+         *     `organism` is the code of an organism refmap maps for in that release, such as `ENDPU`. `ids`
+         *     are the protein IDs, such as UniProt accessions, each looked up exactly as given: not trimmed,
+         *     not upper-cased, and repeated IDs each get their own mapping, in order.
          */
         RefmapInput: {
+            /**
+             * Panther
+             * @description The PANTHER release whose data the job reads: 19. Left out, it's 19.
+             * @default 19
+             * @constant
+             */
+            panther?: "19";
             /** Organism */
             organism: string;
             /** Ids */
@@ -623,10 +650,19 @@ export interface components {
          *     Z, `.`, `_` and `*`, and at least one letter: `~` and `-` are refused. It may have at most as
          *     many residues as the API is configured to take, 10,000 by default and never more. Residues are
          *     every character but a final `*`, as for hmmscore. A longer sequence is a 422 naming the limit.
+         *     `panther` is the release whose library and trees graft it, treegrafter's default release when
+         *     left out.
          */
         TreegrafterInput: {
             /** Sequence */
             sequence: string;
+            /**
+             * Panther
+             * @description The PANTHER release whose data the job reads: 19. Left out, it's 19.
+             * @default 19
+             * @constant
+             */
+            panther?: "19";
         };
         /**
          * TreegrafterJob
@@ -688,8 +724,8 @@ export interface components {
          * Versions
          * @description The API, engine, tool and data versions. Never includes where a tool or data was found.
          *
-         *     The versions report lists every ported service's data. A job's `versions` list only its own
-         *     service's, and none for a `tools` job, which reads no data.
+         *     The versions report lists every release of every ported service's data. A job's `versions`
+         *     list only the one it read, and none for a `tools` job, which reads no data.
          */
         Versions: {
             /** Api */
@@ -722,7 +758,7 @@ export interface components {
              * Type
              * @default about:blank
              */
-            type: string;
+            type?: string;
             /** Title */
             title: string;
             /** Status */
@@ -981,7 +1017,10 @@ export interface operations {
     };
     refmap_organisms_api_v1_refmap_organisms_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404. */
+                panther?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -997,6 +1036,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefmapOrganism"][];
+                };
+            };
+            /** @description refmap doesn't serve the PANTHER release asked for. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Unexpected error */
@@ -1021,7 +1069,10 @@ export interface operations {
     };
     refmap_classification_api_v1_refmap_organisms__code__classification_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404. */
+                panther?: string | null;
+            };
             header?: never;
             path: {
                 /** @description The organism's UniProt species code, such as `ENDPU`. */
@@ -1040,7 +1091,7 @@ export interface operations {
                     "application/json": components["schemas"]["RefmapResult"];
                 };
             };
-            /** @description No organism refmap maps for has that code. */
+            /** @description No organism refmap maps for in the PANTHER release has that code, or refmap doesn't serve the release. */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from markers import REPO_ROOT, data_folder
-from panther_engine.hmmscore import TimeLimitError
+from panther_engine.hmmscore import DEFAULT_RELEASE, TimeLimitError
 from panther_engine.hmmscore.parity import Case, expected_result, read_cases
 from polling import poll
 
@@ -26,6 +26,9 @@ from panther_api.main import create_app
 pytestmark = [pytest.mark.tools("hmmscan", "hmmsearch"), pytest.mark.data("hmmscore")]
 
 GOLDEN = REPO_ROOT / "engine" / "tests" / "golden" / "hmmscore" / "parity"
+RELEASE = "19"
+"""The PANTHER release the goldens are from. Each job names it, so a change of the default release
+changes no test but the defaults' (openspec add-panther-20, design.md, decision 10)."""
 # The goldens made on the data sample.
 GOLDENS = "sample"
 # A search of the sample takes about a second; the first job also starts a worker.
@@ -51,7 +54,10 @@ def expected(case: Case) -> dict[str, Any]:
 def run(client: TestClient, case: Case) -> dict[str, Any]:
     response = client.post(
         "/api/v1/jobs",
-        json={"service": "hmmscore", "input": {"sequence": case.sequence(GOLDEN)}},
+        json={
+            "service": "hmmscore",
+            "input": {"sequence": case.sequence(GOLDEN), "panther": RELEASE},
+        },
     )
     assert response.status_code == 202, response.text
     return poll(client, response.json()["id"], timeout=POLL_TIMEOUT, interval=0.2)[-1]
@@ -66,7 +72,9 @@ def test_the_forms_example_gets_its_golden_hit(client: TestClient) -> None:
     assert job["result"] == expected(case)
     assert job["result"]["hit"]["panther_id"] == "PTHR18976:SF2"
     assert job["result"]["hit"]["name"] == "APOLIPOPROTEIN E"
-    assert job["versions"]["data"] == [{"service": "hmmscore", "panther": "19"}]
+    assert job["versions"]["data"] == [
+        {"service": "hmmscore", "panther": RELEASE, "default": RELEASE == DEFAULT_RELEASE}
+    ]
 
 
 def test_a_sequence_that_matches_no_family_has_no_hit(client: TestClient) -> None:
@@ -94,7 +102,9 @@ def test_a_search_past_its_time_limit_raises_the_engines_timeout_error(
     # In this process, with a millisecond: the setting is whole seconds, at least 1, and a search
     # of the sample finishes within one, so a job can't be made to reach its limit.
     monkeypatch.setenv("PANTHER_DATA_DIR", str(data_folder()))
-    request = HmmscoreInput.model_validate({"sequence": CASES["apoe"].sequence(GOLDEN)})
+    request = HmmscoreInput.model_validate(
+        {"sequence": CASES["apoe"].sequence(GOLDEN), "panther": RELEASE}
+    )
 
     with pytest.raises(TimeLimitError):
         run_hmmscore(request, cpu=0, timeout=0.001)

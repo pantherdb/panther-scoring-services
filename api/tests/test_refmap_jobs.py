@@ -21,6 +21,7 @@ from refmap_golden import (
     EXAMPLE_IDS,
     EXAMPLE_PANTHER_IDS,
     ORGANISM,
+    RELEASE,
     golden_mappings,
     write_endpu_folder,
 )
@@ -33,7 +34,10 @@ from panther_api.main import create_app
 
 
 def refmap_job(ids: list[str] | tuple[str, ...]) -> dict[str, object]:
-    return {"service": "refmap", "input": {"organism": ORGANISM, "ids": list(ids)}}
+    return {
+        "service": "refmap",
+        "input": {"organism": ORGANISM, "ids": list(ids), "panther": RELEASE},
+    }
 
 
 @pytest.fixture
@@ -60,8 +64,9 @@ def test_the_example_maps_to_the_goldens_values(endpu_client: TestClient) -> Non
         ],
     }
     # Traced to refmap's own data, not cSNP's.
-    assert job["versions"]["data"] == [{"service": "refmap", "panther": engine.DATA_VERSION}]
-    assert engine.DATA_VERSION == "19"
+    assert job["versions"]["data"] == [
+        {"service": "refmap", "panther": RELEASE, "default": RELEASE == engine.DEFAULT_RELEASE}
+    ]
 
 
 def test_repeated_and_unknown_ids_each_get_a_mapping_in_order(endpu_client: TestClient) -> None:
@@ -130,7 +135,7 @@ def test_run_job_returns_the_refmap_result_serialised(
 ) -> None:
     write_endpu_folder(tmp_path)
     monkeypatch.setenv("PANTHER_DATA_DIR", str(tmp_path))
-    request = RefmapInput(organism=ORGANISM, ids=list(EXAMPLE_IDS))
+    request = RefmapInput(organism=ORGANISM, ids=list(EXAMPLE_IDS), panther=RELEASE)
 
     result = run_job(RefmapJobRequest(service="refmap", input=request), DEFAULT_OPTIONS)
 
@@ -146,9 +151,11 @@ def test_the_engines_result_serialises_as_the_models_would(
     # the ones RefmapResult would give, for every golden ID.
     write_endpu_folder(tmp_path)
     monkeypatch.setenv("PANTHER_DATA_DIR", str(tmp_path))
-    request = RefmapInput(organism=ORGANISM, ids=[*golden_mappings(), "P04217"])
+    request = RefmapInput(organism=ORGANISM, ids=[*golden_mappings(), "P04217"], panther=RELEASE)
 
-    engines = engine.map_ids(engine.RefmapInput(organism=ORGANISM, ids=tuple(request.ids)))
+    engines = engine.map_ids(
+        engine.RefmapInput(organism=ORGANISM, ids=tuple(request.ids), panther=RELEASE)
+    )
 
     assert run_refmap(request) == (
         RefmapResult.model_validate(engines, from_attributes=True).model_dump_json().encode()
@@ -191,7 +198,7 @@ def test_a_finished_job_keeps_its_result_as_json_and_its_log_line(
         for r in caplog.records
         if r.name == "panther_api.jobs.runner" and r.levelno == logging.INFO
     ]
-    assert f"refmap, {ORGANISM}, 6 IDs: succeeded" in line
+    assert f"refmap, {ORGANISM}, PANTHER {RELEASE}, 6 IDs: succeeded" in line
     for an_id in EXAMPLE_IDS:
         assert an_id not in line
 

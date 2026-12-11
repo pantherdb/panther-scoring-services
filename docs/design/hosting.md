@@ -1,6 +1,6 @@
 # Hosting
 
-**Status:** Proposed, 2026-10-30. Revised 2026-12-04: the frontend isn't deployed to GitHub Pages. It's served from our server beside the API, at one address, so its calls need no CORS ([runbook-server.md](../deployment/runbook-server.md)). The Pages setup below exists in the code, unused.
+**Status:** Proposed, 2026-10-30. Revised 2026-12-04: the frontend isn't deployed to GitHub Pages. It's served from our server beside the API, at one address, so its calls need no CORS ([runbook-server.md](../deployment/runbook-server.md)). Of the Pages setup below, the workflow was removed on 2026-12-08, so Pages would need it restored first ([runbook-pages.md](../deployment/runbook-pages.md)). The `404.html` and the API's CORS setting remain in the code, unused.
 
 ## Proposal
 
@@ -69,7 +69,7 @@ The OpenSpec change `deploy-frontend-to-pages` (#39) adds these. Every value the
 The server can also serve the frontend, beside the API at one address: `frontend/Dockerfile` builds it with Docker, as a `web` container or as files for the server's own web server ([runbook-server.md](../deployment/runbook-server.md)).
 
 - **One origin:** the site calls the relative `/api/v1`, so no CORS, and no mixed content while the API has no trusted HTTPS certificate.
-- **The same build as Pages:** which one users get is a team decision. Both can exist.
+- **The same build as Pages:** the server's build is the one users get. Pages would need its workflow restored first ([runbook-pages.md](../deployment/runbook-pages.md)).
 - **The same routine as the API:** built on the server from the repository, with no Node there, and the server's CA certificate.
 
 ## A Public API
@@ -79,7 +79,7 @@ The server can also serve the frontend, beside the API at one address: `frontend
 
 ## Records
 
-Deployments are recorded in `docs/deployment/`: [runbook-pages.md](../deployment/runbook-pages.md) for the frontend, a `runbook-deploy.md` for the API, and a dated record for each deployment, as [its README](../deployment/README.md) says. This repository is public, so they hold no secrets, IP addresses or private hostnames.
+Deployments are recorded in `docs/deployment/`: [runbook-server.md](../deployment/runbook-server.md) for the API and the frontend, and a dated record for each deployment, as [its README](../deployment/README.md) says. This repository is public, so they hold no secrets, IP addresses or private hostnames.
 
 ## Open Questions
 

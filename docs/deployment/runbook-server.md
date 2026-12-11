@@ -1,6 +1,6 @@
 # Runbook: the Frontend on Our Server
 
-How to build the site on the server with Docker, and serve it beside the API at one address, so its calls to `/api/v1` need no CORS. It's an alternative to [GitHub Pages](runbook-pages.md), using the same build. The image is `frontend/Dockerfile`; the change that added it is `add-frontend-image`.
+How to build the site on the server with Docker, and serve it beside the API at one address, so its calls to `/api/v1` need no CORS. It's how the frontend is served; [GitHub Pages](runbook-pages.md), which takes the same build, isn't used. The image is `frontend/Dockerfile`; the change that added it is `add-frontend-image`.
 
 The server needs Docker and a checkout of this repository, but no Node. HTTPS, the hostname and which ports are open are the server's front end, as [hosting.md](../design/hosting.md) says; this runbook covers what runs behind it, and what the front end must pass on.
 

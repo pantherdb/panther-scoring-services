@@ -1,12 +1,14 @@
 # Runbook: the Frontend on GitHub Pages
 
-**Not used.** Since 2026-12-04, the frontend is served from our server beside the API ([runbook-server.md](runbook-server.md)). This runbook stays in case that changes.
+**Not used.** Since 2026-12-04, the frontend is served from our server beside the API ([runbook-server.md](runbook-server.md)). Its workflow, `.github/workflows/pages.yml`, was removed on 2026-12-08, since it built nothing while `PANTHER_API_URL` was empty. This runbook stays in case that changes: restore the workflow from `1c948de` first.
 
-How the frontend gets to GitHub Pages, calling the API on another origin ([hosting.md](../design/hosting.md)). The workflow is `.github/workflows/pages.yml`; the change that added it is `deploy-frontend-to-pages`.
+How the frontend would get to GitHub Pages, calling the API on another origin ([hosting.md](../design/hosting.md)). The workflow was `.github/workflows/pages.yml`; the change that added it is `deploy-frontend-to-pages`.
 
-Going live is setting values, never changing code: one GitHub setting, two repository variables, and one setting on the API's server. No secrets are involved: the API's URL is in the built site for anyone to read.
+Going live means restoring the workflow, then setting values: one GitHub setting, two repository variables, and one setting on the API's server. No secrets are involved: the API's URL is in the built site for anyone to read.
 
 ## How It Runs
+
+What the workflow does once restored:
 
 - **When:** on every push to `main` that touches `frontend/**` or the workflow, and by hand (Actions → Pages → Run workflow).
 - **What:** `npm ci` and `npm run build` in `frontend/`, the production build, with the API's URL and the base path from the repository variables. It fails if the build contains the API mocking library or the mock data banner. Then it deploys `frontend/dist/` with GitHub's Pages actions.
@@ -14,13 +16,21 @@ Going live is setting values, never changing code: one GitHub setting, two repos
 
 ## One-Time Setup
 
-### 1. Turn on Pages (a repository admin)
+### 1. Restore the workflow
+
+Restore `.github/workflows/pages.yml` from `1c948de`, in a pull request, and bring its pinned actions up to date:
+
+```bash
+git checkout 1c948de -- .github/workflows/pages.yml
+```
+
+### 2. Turn on Pages (a repository admin)
 
 Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 
 Until this is done, the `deploy` job fails at `configure-pages`.
 
-### 2. Set the repository variables
+### 3. Set the repository variables
 
 Settings → Secrets and variables → Actions → **Variables** tab → New repository variable. Variables, not secrets.
 
@@ -31,7 +41,7 @@ Settings → Secrets and variables → Actions → **Variables** tab → New rep
 
 The example values are placeholders: the real API hostname is decided in #34.
 
-### 3. Allow the Pages origin on the API's server
+### 4. Allow the Pages origin on the API's server
 
 Set `PANTHER_API_CORS_ORIGINS` in the API container's environment to the Pages site's **origin**, and restart the API:
 
@@ -43,7 +53,7 @@ PANTHER_API_CORS_ORIGINS=https://pantherdb.github.io
 - For more than one origin, such as a custom domain as well, separate them with commas.
 - The setting is in [api.md's settings](../testing/api.md#settings).
 
-### 4. Deploy
+### 5. Deploy
 
 Actions → Pages → Run workflow, on `main`. Later pushes to `frontend/` deploy on their own.
 

@@ -176,7 +176,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:
   panther-engine hmmscore data fetch --data-dir /fetch --tarball /release/PANTHER19.0_hmmscoring.tgz
 ```
 
-`-C -` resumes a download that stopped. `fetch` checks the tarball's size and sha256 against the pin in the engine (`hmmscore/data.json`), keeps only what scoring reads, and checks every file it writes, in a temporary folder inside the data folder, before moving any into place: the data folder needs room for the library while it's written, and the user `fetch` runs as must be able to write to the data folder itself, not only `hmmscore/`. On the server, the data folder belonged to root, and `fetch` stopped with `Permission denied` until `chown` gave its top level to that user ([2026-11-20-server.md](2026-11-20-server.md)). It writes nothing under `hmmscore/19/` unless every file matches, and run again, it only checks the files. `panther-engine hmmscore data verify --data-dir /fetch`, in the same `docker run`, checks a folder already in place. The tarball can be deleted afterwards. The API reads the library when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. [engine.md, The hmmscore Full Library](../testing/engine.md#the-hmmscore-full-library) has the details.
+`-C -` resumes a download that stopped. `fetch` checks the tarball's size and sha256 against release 19's pin in the engine (`hmmscore/pins/19.json`), keeps only what scoring reads, and checks every file it writes, in a temporary folder inside the data folder, before moving any into place: the data folder needs room for the library while it's written, and the user `fetch` runs as must be able to write to the data folder itself, not only `hmmscore/`. On the server, the data folder belonged to root, and `fetch` stopped with `Permission denied` until `chown` gave its top level to that user ([2026-11-20-server.md](2026-11-20-server.md)). It writes nothing under `hmmscore/19/` unless every file matches, and run again, it only checks the files. `panther-engine hmmscore data verify --data-dir /fetch`, in the same `docker run`, checks a folder already in place. The tarball can be deleted afterwards. The API reads the library when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. [engine.md, The hmmscore Full Library](../testing/engine.md#the-hmmscore-full-library) has the details.
 
 ### The TreeGrafter Data
 
@@ -189,7 +189,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API 
   panther-engine treegrafter data fetch --data-dir /fetch
 ```
 
-`fetch` downloads the library and the current annotation release, checks both against the pins in the engine (`treegrafter/data.json`), prepares the release and makes it active. Preparing a release takes about 1.4 GB of memory.
+`fetch` downloads the library and the current annotation release, checks both against release 19's pins in the engine (`treegrafter/pins/19.json`), prepares the release and makes it active. Preparing a release takes about 1.4 GB of memory.
 
 On our server, the container can't download through the proxy, so download the library and the release on the host, as for the HMM library, and hand `fetch` the local copies. From a new, empty folder with room for the 3.07 GB tarball:
 
@@ -202,7 +202,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:
   --annotations 2026-08-28 --annotation-file /release/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
 ```
 
-`--annotations` names the pinned release to make active, here 2026-08-28; `data.json` lists the pinned releases. On the server, this took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)). The downloaded copies can be deleted afterwards. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
+`--annotations` names the pinned release to make active, here 2026-08-28; release 19's pin file, `treegrafter/pins/19.json`, lists the pinned releases. On the server, this took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)). The downloaded copies can be deleted afterwards. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
 
 ### The API's Settings
 

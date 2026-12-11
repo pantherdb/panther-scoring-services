@@ -141,7 +141,7 @@ The reference is `map_panther.pl` at `pantherdb/RefProteomeMapper` `4fc6a09`. It
 | ----- | ------- |
 | The script | `4fc6a09`, pinned by sha256 in the root `Dockerfile` |
 | Perl | 5.40.1, Debian trixie's `perl` package `5.40.1-6+deb13u1`, as for `csnp` |
-| The data | The PANTHER 19 release of 2024-06-20, pinned by `engine/src/panther_engine/refmap/data.json` ([engine.md](../testing/engine.md#the-refmap-data)) |
+| The data | The PANTHER 19 release of 2024-06-20, pinned by `engine/src/panther_engine/refmap/pins/19.json` ([engine.md](../testing/engine.md#the-refmap-data)) |
 
 ### The refmap Reference Image
 
@@ -196,7 +196,7 @@ The reference is `pantherdb/pantherScoring` at `89ea0ae`: `scoreAlignXml.cgi`, w
 | The scripts | `scoreAlignXml.cgi`, `pantherScore.pl` and `lib/` at `89ea0ae`, each pinned by sha256 in the root `Dockerfile` |
 | Perl | 5.40.1, Debian trixie's `perl` package, as for `csnp`, with `libyaml-libyaml-perl` for YAML::XS, which the CGI reads its `config.yaml` with |
 | HMMER | 3.1b2, Bioconda's `quay.io/biocontainers/hmmer:3.1b2--3` at digest `sha256:e7b1a7a131b7acd6546a6a77cfffc3007fc80f74f7b40b5c660fe29fda122158`, the survey's: `hmmscan`, `hmmsearch`, `hmmpress` and `hmmconvert`, in `/opt/hmmer-3.1b2/bin` |
-| The data | The data sample `hmmscore-sample-1` for `sample/`; the full library, pinned by `engine/src/panther_engine/hmmscore/data.json`, for `full/` ([engine.md](../testing/engine.md#the-hmmscore-data-sample)) |
+| The data | The data sample `hmmscore-sample-1` for `sample/`; the full library, pinned by `engine/src/panther_engine/hmmscore/pins/19.json`, for `full/` ([engine.md](../testing/engine.md#the-hmmscore-data-sample)) |
 
 ### The hmmscore Reference Image
 
@@ -341,7 +341,7 @@ The reference is EBI's `treegrafter` at the commit `engine/pyproject.toml` pins,
 | EBI's code | `ebi-pf-team/treegrafter` at `5ef350f`, with the `pyproject.toml` of [ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9), pinned in `engine/pyproject.toml` by EBI's merge of it, `086e7fb`, and in `engine/uv.lock` by its archive's sha256. Its `treegrafter.py` has sha256 `9741da411ef4ae7c2cf5bf80b133391ee45b78149bc8aa0e2c9143ddd55de44c`, which a test checks |
 | Python packages | Biopython 1.88 and NumPy 2.5.5, through `engine/uv.lock` |
 | HMMER and EPA-ng | 3.4 and 0.3.8, the engine image's ([tech-stack.md](../design/tech-stack.md)). EBI's own Dockerfile builds 3.3.1 and 0.3.7 |
-| The data | The committed fixture, `engine/tests/fixtures/treegrafter/`, for `fixture/`; the full library and release 2026-08-28, pinned by `engine/src/panther_engine/treegrafter/data.json`, for `full/` ([engine.md](../testing/engine.md#the-treegrafter-data)) |
+| The data | The committed fixture, `engine/tests/fixtures/treegrafter/`, for `fixture/`; the full library and release 2026-08-28, pinned by `engine/src/panther_engine/treegrafter/pins/19.json`, for `full/` ([engine.md](../testing/engine.md#the-treegrafter-data)) |
 
 ### Regenerating the treegrafter Goldens
 

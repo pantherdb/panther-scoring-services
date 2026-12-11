@@ -1,5 +1,6 @@
 """The `panther-engine hmmscore` subcommands: scoring one protein, the survey of the HMM library's
-tarball, the pinned library, and the data sample."""
+tarball, the pinned library, and the data sample. Each command that reads or writes a release's
+data acts on one PANTHER release, `--panther`, the default release without it."""
 
 import argparse
 import dataclasses
@@ -8,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+from panther_engine.core import release
 from panther_engine.core.data import DATA_DIR_VARIABLE, DataFolderError, MissingDataError
 from panther_engine.core.download import DownloadError
 from panther_engine.core.errors import InputError
@@ -24,6 +26,23 @@ from panther_engine.hmmscore.scoring import (
     score,
 )
 from panther_engine.hmmscore.survey import SurveyError, report_json, report_text, survey
+
+FOLDER_HELP = f"the data folder, holding hmmscore/<release>/ (default: ${DATA_DIR_VARIABLE})"
+
+
+def add_release(parser: argparse.ArgumentParser) -> None:
+    release.add_release(parser, data.SERVICE, data.RELEASES, data.DEFAULT_RELEASE)
+
+
+def add_new_release(parser: argparse.ArgumentParser, what: str) -> None:
+    """`--panther` for a command that pins a release, which needn't be served yet."""
+    parser.add_argument(
+        "--panther",
+        type=release.new_release,
+        default=data.DEFAULT_RELEASE,
+        metavar="RELEASE",
+        help=f"the PANTHER release {what}, such as 20 (default: {data.DEFAULT_RELEASE})",
+    )
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -60,12 +79,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
         metavar="S",
         help="a time limit in seconds for the whole search (default: none)",
     )
-    score_parser.add_argument(
-        "--data-dir",
-        type=Path,
-        metavar="DIR",
-        help=f"the data folder, holding hmmscore/19/ (default: ${DATA_DIR_VARIABLE})",
-    )
+    score_parser.add_argument("--data-dir", type=Path, metavar="DIR", help=FOLDER_HELP)
+    add_release(score_parser)
     score_parser.add_argument(
         "--json", action="store_true", help="print the result as JSON, as score() returns it"
     )
@@ -131,10 +146,11 @@ def configure(parser: argparse.ArgumentParser) -> None:
     data_parser = commands.add_parser(
         "data",
         help="pin the HMM library",
-        description="The hmmscore data: PANTHER 19's HMM library, one tarball on "
-        "data.pantherdb.org. The engine's data.json pins the tarball, its member prefix, and the "
-        "sha256 of the README, each globals/ file and books.sha256, which lists every model "
-        "file's sha256.",
+        description="The hmmscore data: each PANTHER release's HMM library, one tarball on "
+        "data.pantherdb.org. The engine's pins/<release>.json pins the tarball, its member "
+        "prefix, and the sha256 of the README, each globals/ file and books.sha256, which lists "
+        "every model file's sha256. Each command acts on one release, --panther, under "
+        "hmmscore/<release>/ in the data folder.",
     )
     data_commands = data_parser.add_subparsers(
         dest="data_command", metavar="COMMAND", required=True
@@ -142,10 +158,11 @@ def configure(parser: argparse.ArgumentParser) -> None:
     manifest = data_commands.add_parser(
         "manifest",
         help="write the pin from the library's tarball",
-        description="Write data.json from the library's tarball, reading it once as a stream, "
-        "without unpacking it. The same tarball gives the same bytes. Writes nothing, and names "
-        "each problem, if a member is outside the prefix or isn't in the library's layout, or if "
-        "a model file doesn't read.",
+        description="Write a release's pin from its library's tarball, reading it once as a "
+        "stream, without unpacking it, and leave every other release's alone. The same tarball "
+        "gives the same bytes. Writes nothing, and names each problem, if a member is outside "
+        "the prefix or isn't in the library's layout, or if a model file doesn't read. --panther "
+        "may name a release that isn't served yet: this is how one is pinned.",
     )
     manifest.add_argument(
         "tarball", type=Path, metavar="TARBALL", help="PANTHER19.0_hmmscoring.tgz"
@@ -157,22 +174,23 @@ def configure(parser: argparse.ArgumentParser) -> None:
         metavar="PREFIX",
         help=f"the folder every member is below (default: PANTHER 19's, {PREFIX})",
     )
+    add_new_release(manifest, "to pin")
     manifest.add_argument(
         "--manifest",
         type=Path,
         metavar="FILE",
-        default=data.MANIFEST,
-        help="the pin to write (default: the engine's hmmscore/data.json)",
+        help="the pin to write (default: the engine's hmmscore/pins/<release>.json)",
     )
 
     fetch = data_commands.add_parser(
         "fetch",
         help="fetch the pinned library into the data folder",
-        description="Stream the pinned tarball from its URL, or read a local copy, and keep only "
-        "what scoring reads: the README, globals/ and every model file, under hmmscore/19/ in "
-        "the data folder, with books.sha256. Checks the tarball's size and sha256, and every kept "
-        "file, before moving any into place. Does nothing when the folder already matches, and "
-        "writes nothing under hmmscore/19/ if anything fails.",
+        description="Stream the release's pinned tarball from its URL, or read a local copy, and "
+        "keep only what scoring reads: the README, globals/ and every model file, under "
+        "hmmscore/<release>/ in the data folder, with books.sha256. Checks the tarball's size and "
+        "sha256, and every kept file, before moving any into place. Does nothing when the folder "
+        "already matches, and writes nothing under hmmscore/<release>/ if anything fails, nor "
+        "anywhere else.",
     )
     add_data_options(fetch)
     fetch.add_argument(
@@ -185,19 +203,22 @@ def configure(parser: argparse.ArgumentParser) -> None:
     verify = data_commands.add_parser(
         "verify",
         help="check the data folder against the pin",
-        description="Check the data folder against the pin: the README, each globals/ file and "
-        "books.sha256, then every model file books.sha256 lists. Lists up to 20 files missing "
-        "and 20 that differ, with the counts, and exits with status 1 if there is any.",
+        description="Check the data folder against the release's pin: the README, each globals/ "
+        "file and books.sha256, then every model file books.sha256 lists. Lists up to 20 files "
+        "missing and 20 that differ, with the counts, and exits with status 1 if there is any. "
+        "Other releases' files are ignored.",
     )
     add_data_options(verify)
 
     sample_parser = commands.add_parser(
         "sample",
         help="build, fetch or verify the hmmscore data sample",
-        description="The hmmscore data sample: chosen families of the HMM library, their "
-        "names.tab lines, their binHmm models pressed by the pinned HMMER, and the library's "
-        "README, published as a release asset of this repository. The engine's sample.json pins "
-        "it. It unpacks under the data folder at hmmscore/19/, laid out as the full library.",
+        description="The hmmscore data sample of a PANTHER release: chosen families of its HMM "
+        "library, their names.tab lines, their binHmm models pressed by the pinned HMMER, and "
+        "the library's README, published as a release asset of this repository. The engine's "
+        "pins/<release>-sample.json pins it. It unpacks under the data folder at "
+        "hmmscore/<release>/, laid out as the full library. Each command acts on one release, "
+        "--panther.",
     )
     sample_commands = sample_parser.add_subparsers(
         dest="sample_command", metavar="COMMAND", required=True
@@ -205,8 +226,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
     build = sample_commands.add_parser(
         "build",
         help="build the sample tarball and its manifest from the library's tarball",
-        description="Build the sample tarball from the pinned library tarball and a list of "
-        "families, reading the library once as a stream. hmmpress presses the families' models: "
+        description="Build a release's sample tarball from its pinned library tarball and a list "
+        "of families, reading the library once as a stream. hmmpress presses the families' models: "
         "their records cut out of binHmm.h3m, as they are, or the flat binHmm's text where the "
         "library has one. The same inputs give the same bytes on one machine. Writes nothing if "
         "the tarball isn't the pinned one, if hmmpress isn't the pinned HMMER, or if the press "
@@ -224,26 +245,25 @@ def configure(parser: argparse.ArgumentParser) -> None:
     build.add_argument(
         "--out", type=Path, metavar="FILE", help="the tarball to write (default: TAG.tar.gz)"
     )
+    add_new_release(build, "whose sample to build: its library must be pinned")
     build.add_argument(
         "--manifest",
         type=Path,
         metavar="FILE",
-        default=sample.MANIFEST,
-        help="the manifest to write (default: the engine's hmmscore/sample.json)",
+        help="the manifest to write (default: the engine's hmmscore/pins/<release>-sample.json)",
     )
     build.add_argument(
         "--pin",
         type=Path,
         metavar="FILE",
-        default=data.MANIFEST,
-        help="the library's pin (default: the engine's hmmscore/data.json)",
+        help="the library's pin (default: the engine's hmmscore/pins/<release>.json)",
     )
     sample_fetch = sample_commands.add_parser(
         "fetch",
         help="download the sample, check it and unpack it into the data folder",
-        description="Download the sample tarball the manifest names, or take a local copy, check "
-        "its sha256, unpack it safely and check every file. Does nothing when the folder already "
-        "matches, and leaves the folder as it was if anything fails.",
+        description="Download the sample tarball the release's manifest names, or take a local "
+        "copy, check its sha256, unpack it safely and check every file. Does nothing when the "
+        "folder already matches, and leaves the folder as it was if anything fails.",
     )
     add_sample_options(sample_fetch)
     sample_fetch.add_argument(
@@ -256,8 +276,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
     sample_verify = sample_commands.add_parser(
         "verify",
         help="check the data folder against the manifest",
-        description="Check the data folder against the manifest. Lists each file that is missing "
-        "or differs, and exits with status 1 if there is any.",
+        description="Check the data folder against the release's sample manifest. Lists each file "
+        "that is missing or differs, and exits with status 1 if there is any.",
     )
     add_sample_options(sample_verify)
 
@@ -274,15 +294,12 @@ def add_parity_options(parser: argparse.ArgumentParser) -> None:
         "--golden",
         type=Path,
         metavar="DIR",
-        default=parity.GOLDEN,
-        help=f"the golden folder, with cases.json (default: {parity.GOLDEN})",
+        help=f"the golden folder, with cases.json (default: the release's: {parity.GOLDEN} for "
+        f"{parity.FIRST_RELEASE}, {parity.GOLDEN.parent}/<release>/{parity.GOLDEN.name} for a "
+        "later one)",
     )
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        metavar="DIR",
-        help=f"the data folder, holding hmmscore/19/ (default: ${DATA_DIR_VARIABLE})",
-    )
+    parser.add_argument("--data-dir", type=Path, metavar="DIR", help=FOLDER_HELP)
+    add_release(parser)
     parser.add_argument(
         "--case",
         action="append",
@@ -292,34 +309,24 @@ def add_parity_options(parser: argparse.ArgumentParser) -> None:
 
 
 def add_data_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        metavar="DIR",
-        help=f"the data folder, holding hmmscore/19/ (default: ${DATA_DIR_VARIABLE})",
-    )
+    parser.add_argument("--data-dir", type=Path, metavar="DIR", help=FOLDER_HELP)
+    add_release(parser)
     parser.add_argument(
         "--manifest",
         type=Path,
         metavar="FILE",
-        default=data.MANIFEST,
-        help="the pin (default: the engine's hmmscore/data.json)",
+        help="the pin (default: the engine's hmmscore/pins/<release>.json)",
     )
 
 
 def add_sample_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        metavar="DIR",
-        help=f"the data folder, holding hmmscore/19/ (default: ${DATA_DIR_VARIABLE})",
-    )
+    parser.add_argument("--data-dir", type=Path, metavar="DIR", help=FOLDER_HELP)
+    add_release(parser)
     parser.add_argument(
         "--manifest",
         type=Path,
         metavar="FILE",
-        default=sample.MANIFEST,
-        help="the sample's manifest (default: the engine's hmmscore/sample.json)",
+        help="the sample's manifest (default: the engine's hmmscore/pins/<release>-sample.json)",
     )
 
 
@@ -344,7 +351,7 @@ def run_score(args: argparse.Namespace) -> int:
     try:
         text = sys.stdin.read() if args.fasta == "-" else Path(args.fasta).read_text("utf-8")
         result = score(
-            HmmscoreInput(read_protein(text)),
+            HmmscoreInput(read_protein(text), args.panther),
             data_dir=args.data_dir,
             cpu=args.cpu,
             timeout=args.timeout,
@@ -370,16 +377,19 @@ def run_score(args: argparse.Namespace) -> int:
 
 def run_parity(args: argparse.Namespace) -> int:
     command = f"panther-engine hmmscore parity {args.parity_command}"
+    golden: Path = args.golden or parity.golden_folder(args.panther)
     try:
         match args.parity_command:
             case "reference":
                 reference = parity.Reference.find()
                 names = parity.run_reference(
-                    reference, args.golden, args.goldens, args.data_dir, args.case
+                    reference, golden, args.goldens, args.data_dir, args.case, panther=args.panther
                 )
-                print(f"wrote {len(names)} cases to {args.golden / args.goldens}")
+                print(f"wrote {len(names)} cases to {golden / args.goldens}")
             case "check":
-                checks = parity.run_check(args.golden, args.goldens, args.data_dir, args.case)
+                checks = parity.run_check(
+                    golden, args.goldens, args.data_dir, args.case, panther=args.panther
+                )
                 for checked in checks:
                     print(f"{checked.name}: {checked.seconds:.1f} s")
                     for difference in checked.differences:
@@ -423,22 +433,37 @@ def run_sample(args: argparse.Namespace) -> int:
         match args.sample_command:
             case "build":
                 out = args.out or Path(f"{args.tag}.tar.gz")
+                manifest = args.manifest or data.sample_path(args.panther)
                 built = sample.build(
                     args.tarball,
                     families=read_families(args.families),
                     tag=args.tag,
                     out=out,
-                    manifest=args.manifest,
+                    panther=args.panther,
+                    manifest=manifest,
                     pin=args.pin,
                 )
-                print(f"wrote {out} and {args.manifest}: {len(checksums(built)):,} files")
+                print(
+                    f"wrote PANTHER {args.panther}'s {out} and {manifest}: "
+                    f"{len(checksums(built)):,} files"
+                )
             case "fetch":
-                if sample.fetch(args.data_dir, manifest=args.manifest, source=args.source):
-                    print("fetched the hmmscore sample, and checked every file")
+                fetched = sample.fetch(
+                    args.data_dir, panther=args.panther, manifest=args.manifest, source=args.source
+                )
+                if fetched:
+                    print(
+                        f"fetched PANTHER {args.panther}'s hmmscore sample, and checked every file"
+                    )
                 else:
-                    print("the hmmscore sample is already there: nothing to fetch")
+                    print(
+                        f"PANTHER {args.panther}'s hmmscore sample is already there: nothing to "
+                        "fetch"
+                    )
             case "verify":
-                mismatches = sample.verify_folder(args.data_dir, manifest=args.manifest)
+                mismatches = sample.verify_folder(
+                    args.data_dir, manifest=args.manifest, panther=args.panther
+                )
                 for path in mismatches.missing:
                     print(f"missing: {path}")
                 for path in mismatches.differing:
@@ -466,22 +491,35 @@ def run_data(args: argparse.Namespace) -> int:
     try:
         match args.data_command:
             case "manifest":
+                out = args.manifest or data.manifest_path(args.panther)
                 pinned = data.manifest(
-                    args.tarball, url=args.url, prefix=args.prefix, out=args.manifest
+                    args.tarball, url=args.url, prefix=args.prefix, panther=args.panther, out=out
                 )
                 print(
-                    f"wrote {args.manifest}: {len(checksums(pinned)):,} files, "
+                    f"wrote PANTHER {args.panther}'s {out}: {len(checksums(pinned)):,} files, "
                     f"{data.book_count(pinned):,} model files in books.sha256"
                 )
             case "fetch":
-                if data.fetch(args.data_dir, manifest=args.manifest, tarball=args.tarball):
-                    print("fetched the hmmscore library, and checked every file")
+                fetched = data.fetch(
+                    args.data_dir,
+                    panther=args.panther,
+                    manifest=args.manifest,
+                    tarball=args.tarball,
+                )
+                if fetched:
+                    print(
+                        f"fetched PANTHER {args.panther}'s hmmscore library, and checked every file"
+                    )
                 else:
-                    print("the hmmscore library is already there: nothing to fetch")
+                    print(
+                        f"PANTHER {args.panther}'s hmmscore library is already there: nothing to "
+                        "fetch"
+                    )
             case "verify":
-                pinned = read_manifest(args.manifest)
+                manifest = args.manifest or data.manifest_path(args.panther)
+                pinned = read_manifest(manifest)
                 listed = len(checksums(pinned)) + data.book_count(pinned)
-                mismatches = data.verify_folder(args.data_dir, manifest=args.manifest)
+                mismatches = data.verify_folder(args.data_dir, manifest, panther=args.panther)
                 print(
                     f"{len(mismatches.missing):,} missing and {len(mismatches.differing):,} "
                     f"differing, of {listed:,} listed files"

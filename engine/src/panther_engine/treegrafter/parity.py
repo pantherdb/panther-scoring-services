@@ -4,7 +4,10 @@ comparison (adopt-treegrafter, design.md, decision 10).
 The reference is EBI's `treegrafter` in the engine image: `hmmsearch` with `treegrafter.sh`'s
 flags, then EBI's console script, `treegrafter run -e 0.00000001 --print-go`, from the upstream
 `pyproject.toml`. No reference image is needed, since EBI's code and the tools are already in the
-engine's. A golden folder, `tests/golden/treegrafter/`, holds:
+engine's. Each PANTHER release has its own golden folder and fixture, made on its own data:
+release 19's are `tests/golden/treegrafter/` and `tests/fixtures/treegrafter/`, and a later
+release's a folder in each named for the release, such as `tests/golden/treegrafter/20/`
+(`golden_folder`, `data.fixture_folder`). A golden folder holds:
 
 - `cases.json`: each case's name, and why it's there;
 - `inputs/<case>.txt`: the engine's sequence, as the API sends it;
@@ -55,7 +58,7 @@ from panther_engine.treegrafter.scoring import (
 __all__ = ["Case", "data_folder", "differences", "expected_hit", "read_cases", "sequence_of"]
 
 GOLDEN = Path("tests/golden/treegrafter")
-FIXTURE = Path("tests/fixtures/treegrafter")
+FIXTURE = data.FIXTURE
 CASES = "cases.json"
 INPUTS = "inputs"
 PARITY = "parity"
@@ -73,6 +76,13 @@ TIMEOUT = 3600.0
 
 class ParityError(Exception):
     """The golden folder, a case or the reference run has a problem."""
+
+
+def golden_folder(panther: str, golden: Path = GOLDEN) -> Path:
+    """A PANTHER release's golden folder: `golden` for release 19, and `golden/<release>` for a
+    later one. Raises ValueError for a release treegrafter doesn't serve."""
+    data.check_release(panther)
+    return golden if panther == data.FIRST_RELEASE else golden / panther
 
 
 @dataclass(frozen=True)
@@ -123,12 +133,16 @@ def chosen(cases: list[Case], names: Iterable[str] | None) -> list[Case]:
 
 
 @contextmanager
-def data_folder(goldens: str, data_dir: Path | None, fixture: Path) -> Generator[Path]:
-    """The data folder a set's runs read: for `fixture`, the fixture installed in a temporary
-    folder; for `full`, `data_dir` or `PANTHER_DATA_DIR`."""
+def data_folder(
+    goldens: str, data_dir: Path | None, fixture: Path, *, panther: str = data.DEFAULT_RELEASE
+) -> Generator[Path]:
+    """The data folder a set's runs read in PANTHER release `panther`: for `fixture`, the fixture
+    installed for that release in a temporary folder; for `full`, `data_dir` or
+    `PANTHER_DATA_DIR`."""
+    data.check_release(panther)
     if goldens == "fixture":
         with tempfile.TemporaryDirectory(prefix="treegrafter-fixture-") as work:
-            data.install_fixture(fixture, Path(work))
+            data.install_fixture(fixture, Path(work), panther=panther)
             yield Path(work)
     else:
         yield data_root(data_dir)
@@ -191,16 +205,20 @@ def run_reference(
     names: Iterable[str] | None,
     *,
     fixture: Path = FIXTURE,
+    panther: str = data.DEFAULT_RELEASE,
 ) -> list[str]:
-    """Run each case through EBI's command line, one at a time, each in a temporary folder, and
-    move its output into `parity/<goldens>/<case>/` once it has run. Returns the cases' names."""
+    """Run each case through EBI's command line on PANTHER release `panther`'s data, one at a
+    time, each in a temporary folder, and move its output into `parity/<goldens>/<case>/` once it
+    has run. Returns the cases' names."""
     cases = chosen(read_cases(golden), names)
     target = golden / PARITY / (goldens if architecture() == "amd64" else f"{goldens}{ARM64}")
-    with data_folder(goldens, data_dir, fixture) as root:
-        library = service_folder(data.SERVICE, data.VERSION, root)
-        date = active(root)
+    with data_folder(goldens, data_dir, fixture, panther=panther) as root:
+        library = service_folder(data.SERVICE, panther, root)
+        date = active(root, panther)
         if date is None:
-            raise MissingDataError(f"no annotation release is active in {library}")
+            raise MissingDataError(
+                f"no annotation release is active for PANTHER {panther} in {library}"
+            )
         release = library / data.ANNOTATIONS / date
         for case in cases:
             sequence = sequence_of(golden, case.name)
@@ -284,12 +302,14 @@ def run_check(
     names: Iterable[str] | None,
     *,
     fixture: Path = FIXTURE,
+    panther: str = data.DEFAULT_RELEASE,
 ) -> list[Checked]:
-    """Graft each case with the engine, and compare its hit with the reference's output. A case
-    with no output is a difference, and isn't grafted."""
+    """Graft each case with the engine in PANTHER release `panther`, and compare its hit with the
+    reference's output made on that release's data. A case with no output is a difference, and
+    isn't grafted."""
     cases = chosen(read_cases(golden), names)
     checks: list[Checked] = []
-    with data_folder(goldens, data_dir, fixture) as root:
+    with data_folder(goldens, data_dir, fixture, panther=panther) as root:
         for case in cases:
             result = result_path(golden, goldens, case.name)
             if not result.is_file():
@@ -298,7 +318,8 @@ def run_check(
             expected = expected_hit(result)
             started = time.monotonic()
             try:
-                actual = score(TreegrafterInput(sequence_of(golden, case.name)), data_dir=root).hit
+                request = TreegrafterInput(sequence_of(golden, case.name), panther)
+                actual = score(request, data_dir=root).hit
             except (
                 TreegrafterError,
                 TimeLimitError,

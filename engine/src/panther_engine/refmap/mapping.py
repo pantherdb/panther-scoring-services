@@ -14,17 +14,18 @@ from pathlib import Path
 from panther_engine.core.data import MissingDataError, service_folder
 from panther_engine.refmap.organisms import (
     CLASSIFICATION,
-    ORGANISM_CODES,
-    ORGANISM_NAMES,
+    DEFAULT_RELEASE,
     SERVICE,
     STATS,
-    VERSION,
+    check_release,
+    organism_codes,
+    organism_names,
 )
 
 ENCODING = "latin-1"
 NOHIT = "NOHIT"
 # Each organism's whole classification as JSON, gzipped, built from its file by `refmap data
-# build-json`: `refmap/19/classification_json/<code>.json.gz`.
+# build-json`: `refmap/<release>/classification_json/<code>.json.gz`.
 CLASSIFICATION_JSON = "classification_json"
 JSON_SUFFIX = ".json.gz"
 # The API's rule for an ID (`add-refmap-job`, design decision 4): 1 to 64 printable ASCII
@@ -36,10 +37,12 @@ NAMED = 5
 
 @dataclass(frozen=True)
 class RefmapInput:
-    """IDs to map for one organism, given by its code, such as `ENDPU`."""
+    """IDs to map for one organism, given by its code, such as `ENDPU`, in one PANTHER release,
+    such as `"19"`: one of `RELEASES`, the default release unless named."""
 
     organism: str
     ids: tuple[str, ...]
+    panther: str = DEFAULT_RELEASE
 
 
 @dataclass(frozen=True)
@@ -59,11 +62,18 @@ class RefmapResult:
     mappings: tuple[IdMapping, ...]
 
 
+def check_organism(organism: str, panther: str) -> None:
+    """Raise ValueError for a release refmap doesn't serve, or an organism it doesn't map for in
+    that release, naming it. The release is checked first."""
+    check_release(panther)
+    if organism not in organism_codes(panther):
+        raise ValueError(f"not an organism refmap maps for: {organism!r} in PANTHER {panther}")
+
+
 def check_input(request: RefmapInput) -> None:
     """Raise ValueError for a request the API would reject. Not an InputError: callers check
     first, so reaching the engine with one is a bug."""
-    if request.organism not in ORGANISM_CODES:
-        raise ValueError(f"not an organism refmap maps for: {request.organism!r}")
+    check_organism(request.organism, request.panther)
     if not request.ids:
         raise ValueError("no IDs to map")
     for number, value in enumerate(request.ids, 1):
@@ -74,18 +84,29 @@ def check_input(request: RefmapInput) -> None:
             )
 
 
-def classification_file(organism: str, data_dir: Path | str | None = None) -> Path:
-    """An organism's classification file: `refmap/19/panther_classification/<code>` in the data
-    folder (`PANTHER_DATA_DIR` by default)."""
-    return service_folder(SERVICE, VERSION, data_dir) / CLASSIFICATION / organism
+def release_folder(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> Path:
+    """A release's refmap folder, `refmap/<release>/` in the data folder (`PANTHER_DATA_DIR` by
+    default). Raises ValueError for a release refmap doesn't serve, before any path is built."""
+    return service_folder(SERVICE, check_release(panther), data_dir)
 
 
-def classification_json_file(organism: str, data_dir: Path | str | None = None) -> Path:
-    """An organism's whole classification as gzipped JSON, built from its classification file:
-    `refmap/19/classification_json/<code>.json.gz` in the data folder (`PANTHER_DATA_DIR` by
-    default). It holds `{"organism": <code>, "mappings": [{"id", "panther_id"}, ...]}`, one
-    mapping per line of the file (`classification_mappings`)."""
-    folder = service_folder(SERVICE, VERSION, data_dir) / CLASSIFICATION_JSON
+def classification_file(
+    organism: str, data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE
+) -> Path:
+    """An organism's classification file in a release: `refmap/<release>/panther_classification/
+    <code>` in the data folder (`PANTHER_DATA_DIR` by default)."""
+    return release_folder(data_dir, panther=panther) / CLASSIFICATION / organism
+
+
+def classification_json_file(
+    organism: str, data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE
+) -> Path:
+    """An organism's whole classification in a release as gzipped JSON, built from its
+    classification file: `refmap/<release>/classification_json/<code>.json.gz` in the data folder
+    (`PANTHER_DATA_DIR` by default). It holds `{"organism": <code>, "mappings": [{"id",
+    "panther_id"}, ...]}`, one mapping per line of the file (`classification_mappings`). Raises
+    ValueError for a release refmap doesn't serve."""
+    folder = release_folder(data_dir, panther=panther) / CLASSIFICATION_JSON
     return folder / (organism + JSON_SUFFIX)
 
 
@@ -110,21 +131,21 @@ def classification_lines(path: Path) -> Iterator[tuple[str, str | None]]:
 
 
 def classification_mappings(
-    organism: str, data_dir: Path | str | None = None
+    organism: str, data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE
 ) -> Iterator[IdMapping]:
-    """Every line of the organism's classification file as a mapping, in the file's order, a
+    """Every line of the organism's classification file in a release as a mapping, in the file's
+    order, a
     repeated ID once for each of its lines: the line's ID, and its PANTHER ID, or `None` for
     `NOHIT` or no value. Each line is read as `map_ids` reads it (`classification_lines`); unlike
     `map_ids`, which gives the last line's value for a repeated ID, every line is kept, so the
     mappings rebuild the file.
 
-    Raises ValueError for an organism refmap doesn't map for, before reading anything;
-    DataFolderError if no data folder is given or set; and MissingDataError, naming the file, if
-    it is missing or can't be read.
+    Raises ValueError for a release refmap doesn't serve, or an organism it doesn't map for in
+    that release, before reading anything; DataFolderError if no data folder is given or set; and
+    MissingDataError, naming the file, if it is missing or can't be read.
     """
-    if organism not in ORGANISM_CODES:
-        raise ValueError(f"not an organism refmap maps for: {organism!r}")
-    path = classification_file(organism, data_dir)
+    check_organism(organism, panther)
+    path = classification_file(organism, data_dir, panther=panther)
     try:
         path.stat()
     except OSError as error:
@@ -141,14 +162,22 @@ def _mappings(path: Path) -> Iterator[IdMapping]:
 
 
 def check_classification_json(
-    data_dir: Path | str | None = None, organisms: Iterable[str] = ORGANISM_NAMES
+    data_dir: Path | str | None = None,
+    organisms: Iterable[str] | None = None,
+    *,
+    panther: str = DEFAULT_RELEASE,
 ) -> None:
-    """Check that the data folder holds every organism's classification JSON. Raises
-    MissingDataError, naming the folder, how many files are missing and the first few, if it
-    doesn't. One `stat` a file; no file is read."""
-    folder = service_folder(SERVICE, VERSION, data_dir) / CLASSIFICATION_JSON
-    expected = list(organisms)
-    missing = [code for code in expected if not classification_json_file(code, data_dir).is_file()]
+    """Check that the data folder holds the classification JSON of every organism in a release,
+    or of `organisms`. Raises ValueError for a release refmap doesn't serve, and MissingDataError,
+    naming the folder, how many files are missing and the first few, if it doesn't. One `stat` a
+    file; no file is read."""
+    folder = release_folder(data_dir, panther=panther) / CLASSIFICATION_JSON
+    expected = list(organism_names(panther) if organisms is None else organisms)
+    missing = [
+        code
+        for code in expected
+        if not classification_json_file(code, data_dir, panther=panther).is_file()
+    ]
     if missing:
         named = ", ".join(code + JSON_SUFFIX for code in missing[:NAMED])
         more = f" and {len(missing) - NAMED:,} more" if len(missing) > NAMED else ""
@@ -162,13 +191,14 @@ def map_ids(request: RefmapInput, *, data_dir: Path | str | None = None) -> Refm
     """Map each ID for the request's organism, as `map_panther.pl` does: exactly as given, in
     order, a repeated ID each time.
 
-    Raises ValueError for a request the API would reject, before reading anything;
+    Raises ValueError for a request the API would reject, such as a release refmap doesn't serve,
+    before reading anything;
     DataFolderError if no data folder is given or set; and MissingDataError, naming the file, if
     the organism's file is missing or can't be read (divergence 9: the Perl answered `NOHIT` for
     every ID).
     """
     check_input(request)
-    path = classification_file(request.organism, data_dir)
+    path = classification_file(request.organism, data_dir, panther=request.panther)
     try:
         values = read_classification(path, set(request.ids))
     except OSError as error:
@@ -179,23 +209,24 @@ def map_ids(request: RefmapInput, *, data_dir: Path | str | None = None) -> Refm
     )
 
 
-def check_data(data_dir: Path | str | None = None) -> None:
-    """Check that the refmap data folder holds `stats` and every organism's classification file.
-    Raises MissingDataError, naming the folder, how many files are missing and the first few, if
-    it doesn't.
+def check_data(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> None:
+    """Check that the data folder holds a release's refmap data: `stats` and the classification
+    file of every organism in that release. Raises ValueError for a release refmap doesn't serve,
+    and MissingDataError, naming the release, the folder, how many files are missing and the
+    first few, if it doesn't.
 
-    It's cheap: one `stat` a file, 1,534 in all, and no file is read. `refmap data verify` checks
-    the files' contents.
+    It's cheap: one `stat` a file, 1,534 in all for release 19, and no file is read. `refmap data
+    verify` checks the files' contents.
     """
-    folder = service_folder(SERVICE, VERSION, data_dir)
-    expected = [STATS, *(f"{CLASSIFICATION}/{code}" for code in ORGANISM_NAMES)]
+    folder = release_folder(data_dir, panther=panther)
+    expected = [STATS, *(f"{CLASSIFICATION}/{code}" for code in organism_names(panther))]
     missing = [name for name in expected if not (folder / name).is_file()]
     if missing:
         named = ", ".join(missing[:NAMED])
         more = f" and {len(missing) - NAMED:,} more" if len(missing) > NAMED else ""
         raise MissingDataError(
-            f"the refmap data folder {folder} lacks {len(missing):,} of {len(expected):,} files: "
-            f"{named}{more}"
+            f"the refmap data folder for PANTHER {panther}, {folder}, lacks {len(missing):,} of "
+            f"{len(expected):,} files: {named}{more}"
         )
 
 

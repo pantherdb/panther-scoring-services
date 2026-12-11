@@ -1,21 +1,24 @@
-"""The hmmscore data sample: chosen families of the PANTHER 19 HMM library, their `names.tab`
-lines, their `binHmm` models pressed by the pinned HMMER, and the library's README, as one
-tarball attached to a GitHub release of this repository.
+"""The hmmscore data sample of each PANTHER release: chosen families of that release's HMM
+library, their `names.tab` lines, their `binHmm` models pressed by the pinned HMMER, and the
+library's README, as one tarball attached to a GitHub release of this repository.
 
-`sample.json`, shipped with the package, pins the release: its tag, the tarball's URL, sha256 and
-size, the library tarball it was built from, the HMMER that pressed it, the families, and each
-file's sha256. The files unpack under the data folder at `hmmscore/19/`, laid out as the full
-library is, so code never needs to know which it has.
+`pins/<release>-sample.json`, shipped with the package, pins a release's sample: its tag, the
+tarball's URL, sha256 and size, the library tarball it was built from, the HMMER that pressed it,
+the families, and each file's sha256. The files unpack under the data folder at
+`hmmscore/<release>/`, laid out as the full library is, so code never needs to know which it
+has. Every function acts on one release, the default release unless another is named.
 
-- **build** makes the tarball from the pinned library tarball and a list of families, byte for
-  byte the same each time on one machine (design.md, decisions 6 and 7). It refuses a tarball
+- **build** makes the tarball from a release's pinned library tarball and a list of families,
+  byte for byte the same each time on one machine (design.md, decisions 6 and 7). It's how a
+  release's sample is pinned, so it takes a release that isn't in `RELEASES` yet, as long as its
+  library is pinned. It refuses a tarball
   whose sha256 isn't the pin's and an `hmmpress` that isn't the pinned HMMER, and then writes
   nothing. `hmmpress` runs on the relative name `binHmm` in the build's temporary folder, so the
   index records no temporary path.
 - **fetch** downloads the tarball, or takes a local copy, checks it, unpacks it safely and checks
   every file. It does nothing when the folder already matches. A failure leaves the folder as it
   was.
-- **verify** checks a data folder against the manifest.
+- **verify** checks a data folder against a release's sample manifest.
 
 The sample's pressed `binHmm` holds the models the library's `binHmm` holds for the chosen
 families, in its order. With a flat `binHmm` in the tarball, its text models, byte for byte, which
@@ -52,7 +55,6 @@ from panther_engine.core.manifest import (
     CHUNK,
     HashingReader,
     Mismatches,
-    checksums,
     read_manifest,
     sha256_file,
     verify,
@@ -72,8 +74,9 @@ from panther_engine.hmmscore.library import (
 )
 
 SERVICE = data.SERVICE
+# The default release's, for callers that don't name a release.
 FOLDER = data.FOLDER
-MANIFEST = Path(__file__).with_name("sample.json")
+MANIFEST = data.sample_path(data.DEFAULT_RELEASE)
 RELEASES = "https://github.com/pantherdb/panther-scoring-services/releases/download"
 # The HMMER the root Dockerfile pins. Any HMMER program's -h names its version as hmmscan's does.
 HMMER_VERSION = "3.4"
@@ -161,14 +164,21 @@ def build(
     families: Iterable[str],
     tag: str,
     out: Path,
-    manifest: Path = MANIFEST,
-    pin: Path = data.MANIFEST,
+    panther: str = data.DEFAULT_RELEASE,
+    manifest: Path | None = None,
+    pin: Path | None = None,
 ) -> dict[str, object]:
-    """Build the sample tarball at `out` and its manifest at `manifest`. Returns the manifest.
+    """Build PANTHER release `panther`'s sample tarball at `out` and its manifest at `manifest`,
+    the release's sample manifest in `pins/` by default, from the release's library pin, `pin`,
+    its file in `pins/` by default. Returns the manifest. `panther` may be a release that isn't
+    served yet, but must be shaped like one, such as `20`.
 
     Nothing is written unless the tarball is the pinned one, `hmmpress` is the pinned HMMER, and
     the press gives back the records cut from `binHmm.h3m`.
     """
+    base = data.folder(panther)
+    manifest = data.sample_path(panther) if manifest is None else manifest
+    pin = data.manifest_path(panther) if pin is None else pin
     wanted = sorted(set(families))
     for family in wanted:
         if not FAMILY_NAME.fullmatch(family):
@@ -193,7 +203,7 @@ def build(
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".hmmscore-sample-") as work:
-        root = Path(work) / FOLDER
+        root = Path(work) / base
         contents = {
             "README": picked.readme,
             "globals/names.tab": "".join(picked.names).encode(ENCODING),
@@ -219,7 +229,7 @@ def build(
             )
         flat = ["globals/binHmm"] if picked.flat is not None else []
         paths = [*contents, *flat, *(f"globals/{name}" for name in PRESSED)]
-        files = {f"{FOLDER}/{path}": root / path for path in paths}
+        files = {f"{base}/{path}": root / path for path in paths}
         digests = {name: sha256_file(source) for name, source in sorted(files.items())}
         partial = Path(work) / out.name
         write_tarball(partial, files)
@@ -340,25 +350,40 @@ def press(hmmpress: Path, folder: Path) -> None:
 # fetch and verify
 
 
-def verify_folder(folder: Path | str | None = None, manifest: Path = MANIFEST) -> Mismatches:
-    """Check the data folder (`PANTHER_DATA_DIR` by default) against the manifest."""
-    return verify(data_root(folder), checksums(read_manifest(manifest)))
+def verify_folder(
+    data_dir: Path | str | None = None,
+    manifest: Path | None = None,
+    *,
+    panther: str = data.DEFAULT_RELEASE,
+) -> Mismatches:
+    """Check the data folder (`PANTHER_DATA_DIR` by default) against a release's sample manifest,
+    the one in `pins/` unless another is given. Raises ValueError for a release hmmscore doesn't
+    serve."""
+    data.check_release(panther)
+    manifest = data.sample_path(panther) if manifest is None else manifest
+    return verify(data_root(data_dir), data.release_files(read_manifest(manifest), panther))
 
 
 def fetch(
-    folder: Path | str | None = None,
+    data_dir: Path | str | None = None,
     *,
-    manifest: Path = MANIFEST,
+    panther: str = data.DEFAULT_RELEASE,
+    manifest: Path | None = None,
     source: Path | None = None,
 ) -> bool:
-    """Put the sample in the data folder. Returns False if it was already there.
+    """Put a release's sample in the data folder, under `hmmscore/<release>/`. Returns False if
+    it was already there.
 
-    `source` is a local copy of the tarball; without one, it's downloaded from the manifest's URL.
+    `manifest` is the release's sample manifest in `pins/` unless given. `source` is a local copy
+    of the tarball; without one, it's downloaded from the manifest's URL. Raises ValueError for a
+    release hmmscore doesn't serve, before anything is read or written.
     """
+    data.check_release(panther)
+    manifest = data.sample_path(panther) if manifest is None else manifest
     pinned = read_manifest(manifest)
-    files = checksums(pinned)
+    files = data.release_files(pinned, panther)
     asset = asset_of(pinned)
-    root = data_root(folder)
+    root = data_root(data_dir)
     if verify(root, files).ok:
         return False
     created = not root.exists()

@@ -2,9 +2,13 @@
 
 Reference: the legacy Perl in pantherScoring/, `scoreAlignXml.cgi` and the `pantherScore.pl` it
 runs, at `89ea0ae`. `score()` is the interface the API calls, and `check_data()` its startup
-check. `DATA_VERSION` is the PANTHER release of the library it reads.
+check. `RELEASES` are the PANTHER releases hmmscore serves, in ascending order, and
+`DEFAULT_RELEASE` the one a request that names none reads; a request names its release in
+`HmmscoreInput.panther`. `DATA_VERSION` is the default release, for callers that don't name a
+release yet (add-panther-20).
 """
 
+from panther_engine.hmmscore.data import DEFAULT_RELEASE, RELEASES
 from panther_engine.hmmscore.scoring import (
     DATA_VERSION,
     HmmHit,
@@ -18,6 +22,8 @@ from panther_engine.hmmscore.scoring import (
 
 __all__ = [
     "DATA_VERSION",
+    "DEFAULT_RELEASE",
+    "RELEASES",
     "HmmHit",
     "HmmscoreError",
     "HmmscoreInput",

@@ -80,6 +80,8 @@ src/panther_engine/
                   arguments, no shell
     tools.py      the external tools: finding each on PATH and reading its version
     data.py       the data folder, PANTHER_DATA_DIR, laid out as <service>/<version>/
+    release.py    the PANTHER releases a service serves, checked before one is part of a path,
+                  and the command line's --panther
     manifest.py   sha256 manifests of data files, and checking a folder against one
     errors.py     InputError, which the API reports as 422
   csnp/           PANTHER-PSEP, ported from the legacy scripts, citing their lines and quirk IDs
@@ -97,12 +99,13 @@ src/panther_engine/
     parity.py     the parity cases, the run through the Perl, and the comparison
     cli.py        the csnp subcommands
   hmmscore/, refmap/
-                  ported as csnp/ is, each citing its legacy script's lines
+                  ported as csnp/ is, each citing its legacy script's lines. Each serves its
+                  RELEASES, with each release's pins in pins/<release>*.json
   treegrafter/    EBI's treegrafter, adopted, not ported
     scoring.py    score(), check_data(), annotations() and their types: the interface for the API
     ebi.py        typed wrappers for EBI's functions, imported only when a protein is grafted
     data.py       the library and the annotation releases: pin, fetch, prepare, verify, fixture.
-                  data.json pins them
+                  pins/<release>.json pins a PANTHER release's library and annotation releases
     parity.py     the golden cases, the run through EBI's command line, and the comparison
     cli.py        the treegrafter subcommands
 tests/            pytest. conftest.py applies the tools and data markers, which pyproject.toml
@@ -127,6 +130,8 @@ tools-env/        EPA-ng's Bioconda lock, per architecture, for the image
 | `panther-engine treegrafter score FASTA` | Grafts one protein as the API's `treegrafter` job will. Needs `hmmsearch` and `epa-ng`, so run it in the image |
 | `panther-engine treegrafter data fetch` / `verify` / `manifest` / `fixture` | Fetches the library and an annotation release, prepared, into the data folder, checks them, pins them, or cuts the test fixture |
 | `panther-engine treegrafter parity reference` / `check` | Runs the golden cases through EBI's command line, and checks the engine against its output |
+
+Every `refmap`, `hmmscore` and `treegrafter` command acts on one PANTHER release, `--panther RELEASE`, such as `--panther 19`, or on the service's default release without it. A release the service doesn't serve is refused before anything is read or written. The commands that pin a release, `data manifest` and `hmmscore sample build`, take one that isn't served yet ([engine.md](../docs/testing/engine.md)).
 
 ## Working on It
 

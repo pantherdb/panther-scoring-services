@@ -2,7 +2,10 @@
 reference, and the comparison (port-hmmscore, design.md, decisions 6 to 8).
 
 The reference is `pantherScoring` at `89ea0ae`, with HMMER 3.1b2, in the `hmmscore-reference`
-image (docs/parity/golden-setup.md). A golden folder, `tests/golden/hmmscore/parity/`, holds:
+image (docs/parity/golden-setup.md). Each PANTHER release has its own golden folder, made on its
+own data (`golden_folder`): release 19's is `tests/golden/hmmscore/parity/`, and a later
+release's `tests/golden/hmmscore/<release>/parity/`, such as `tests/golden/hmmscore/20/parity/`.
+A golden folder holds:
 
 - `cases.json`: each case's name, why it's there, and the CGI's posted text where it differs from
   the engine's sequence;
@@ -35,10 +38,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from panther_engine.core.data import DataFolderError, MissingDataError, service_folder
+from panther_engine.core.data import DataFolderError, MissingDataError
 from panther_engine.core.errors import InputError
 from panther_engine.core.process import run_tool
-from panther_engine.hmmscore.data import SERVICE, VERSION
+from panther_engine.hmmscore.data import DEFAULT_RELEASE, check_release, release_folder
 from panther_engine.hmmscore.library import ENCODING, LibraryFormatError, lines_of, path_of
 from panther_engine.hmmscore.scoring import (
     NO_NAME,
@@ -55,6 +58,9 @@ from panther_engine.hmmscore.scoring import (
 __all__ = ["Case", "expected_result", "read_cases"]
 
 GOLDEN = Path("tests/golden/hmmscore/parity")
+# Release 19's goldens came before the release was a choice, so they stay where they were; a later
+# release's are in a folder named for it, beside them (add-panther-20, design.md, decision 7).
+FIRST_RELEASE = "19"
 CASES = "cases.json"
 INPUTS = "inputs"
 GOLDEN_SETS = ("sample", "full")
@@ -277,16 +283,31 @@ class CaseCheck:
     differences: tuple[str, ...]
 
 
-def check_case(case: Case, golden: Path, goldens: str, data_dir: Path | str | None) -> CaseCheck:
-    """Score the case's sequence and compare with its expected result, and cross-check its
-    `cgi.xml`. `data_dir` is the data folder, holding `hmmscore/19/`."""
+def golden_folder(panther: str, golden: Path = GOLDEN) -> Path:
+    """A release's golden folder: `golden` for release 19, and `<release>/parity/` beside its
+    folder for a later one, such as `tests/golden/hmmscore/20/parity/`. Raises ValueError for a
+    release hmmscore doesn't serve."""
+    check_release(panther)
+    return golden if panther == FIRST_RELEASE else golden.parent / panther / golden.name
+
+
+def check_case(
+    case: Case,
+    golden: Path,
+    goldens: str,
+    data_dir: Path | str | None,
+    *,
+    panther: str = DEFAULT_RELEASE,
+) -> CaseCheck:
+    """Score the case's sequence in release `panther` and compare with its expected result, and
+    cross-check its `cgi.xml`. `data_dir` is the data folder, holding `hmmscore/<release>/`."""
     try:
         want = expected_result(case, golden, goldens)
     except ParityError as error:
         return CaseCheck(case.name, 0.0, (f"{case.name}: {error}",))
     started = time.monotonic()
     try:
-        got = score(HmmscoreInput(case.sequence(golden)), data_dir=data_dir)
+        got = score(HmmscoreInput(case.sequence(golden), panther), data_dir=data_dir)
     except (
         ValueError,
         InputError,
@@ -337,13 +358,20 @@ def first_difference(want: str, got: str) -> str:
 
 
 def run_check(
-    golden: Path, goldens: str, data_dir: Path | str | None, names: Iterable[str] | None = None
+    golden: Path,
+    goldens: str,
+    data_dir: Path | str | None,
+    names: Iterable[str] | None = None,
+    *,
+    panther: str = DEFAULT_RELEASE,
 ) -> list[CaseCheck]:
-    """Check every case, or those named, one at a time."""
+    """Check every case, or those named, one at a time, in release `panther`."""
     if goldens not in GOLDEN_SETS:
         raise ParityError(f"not a golden set: {goldens!r}")
+    check_release(panther)
     return [
-        check_case(case, golden, goldens, data_dir) for case in selected(read_cases(golden), names)
+        check_case(case, golden, goldens, data_dir, panther=panther)
+        for case in selected(read_cases(golden), names)
     ]
 
 
@@ -532,8 +560,11 @@ def run_reference(
     goldens: str,
     data_dir: Path | str | None,
     names: Iterable[str] | None = None,
+    *,
+    panther: str = DEFAULT_RELEASE,
 ) -> list[str]:
-    """Run the self-check, then each case, or those named, one at a time, and return their names.
+    """Run the self-check, then each case, or those named, one at a time, on release `panther`'s
+    library under `hmmscore/<release>/`, and return their names.
 
     For `sample`, 3.1b2 reads its own presses of the data sample; for `full`, the library's shipped
     pressed files, as production's did. Each case runs in a fresh folder, and its outputs replace
@@ -547,7 +578,7 @@ def run_reference(
     example = next((case for case in every if case.name == SELF_CHECK_CASE), None)
     if example is None:
         raise ParityError(f"the self-check needs the case {SELF_CHECK_CASE!r} in {golden / CASES}")
-    data = service_folder(SERVICE, VERSION, data_dir)
+    data = release_folder(data_dir, panther=panther)
     if not (data / "globals" / "binHmm.h3m").is_file():
         raise ParityError(f"no hmmscore library in {data}: fetch the data sample or the library")
     for case in cases:

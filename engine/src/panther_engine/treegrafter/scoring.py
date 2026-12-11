@@ -1,11 +1,13 @@
 """`score()`: one protein grafted onto its best family's tree, as EBI's `treegrafter.sh search`
-grafts it, and the rest of the interface the API calls: `check_data()`, `annotations()` and
-`DATA_VERSION`.
+grafts it, and the rest of the interface the API calls: `check_data()`, `annotations()`,
+`RELEASES` and `DEFAULT_RELEASE`.
 
 The interface follows hmmscore's (adopt-treegrafter, design.md, decision 1): frozen dataclasses,
 one protein per call, the sequence already normalised by the API, one deadline for the whole graft,
-a data check that reads only names, and the PANTHER release of the library as a constant. The
-steps are EBI's (decision 2), each in a folder of the call's own:
+a data check that reads only names, and the PANTHER releases the library is pinned for as
+constants. Each call grafts in one PANTHER release, the default release unless the request names
+another, reading that release's library and its own active annotation release. The steps are
+EBI's (decision 2), each in a folder of the call's own:
 
 1. the query file, `>query` and the sequence, so EBI's output names it `query`;
 2. `hmmsearch` with `treegrafter.sh`'s options against `famhmm/binHmm`, through `core`, with one
@@ -37,7 +39,11 @@ from panther_engine.core.data import MissingDataError, data_root, service_folder
 from panther_engine.treegrafter import data, ebi
 from panther_engine.treegrafter.ebi import TreegrafterError
 
-DATA_VERSION = data.VERSION
+RELEASES = data.RELEASES
+DEFAULT_RELEASE = data.DEFAULT_RELEASE
+# The default release, as it was named before treegrafter served more than one. Goes once the API
+# names the release (add-panther-20, task 7.5).
+DATA_VERSION = DEFAULT_RELEASE
 # The name the query is given, which EBI's output and EPA-ng's placements use.
 QUERY = "query"
 # treegrafter.sh's options, with one thread (design.md, decision 6).
@@ -85,9 +91,11 @@ class TimeLimitError(Exception):
 @dataclass(frozen=True)
 class TreegrafterInput:
     """One protein, as the API normalised it: no header or whitespace, upper-cased, and holding
-    only letters, `.`, `_` and `*`."""
+    only letters, `.`, `_` and `*`, grafted in one PANTHER release, such as `"19"`: one of
+    `RELEASES`, the default release unless named."""
 
     sequence: str
+    panther: str = DEFAULT_RELEASE
 
 
 @dataclass(frozen=True)
@@ -148,18 +156,20 @@ def score(
     whole graft, from this call: `hmmsearch` gets what's left of it, then EPA-ng what's left after
     that, and it's checked after each of EBI's steps, which can't be stopped. None sets no limit.
 
-    Raises ValueError, before anything runs, for a sequence the API never sends. Then raises
-    MissingDataError if the data folder lacks the library or an active release (`check_data`).
+    Raises ValueError, before anything runs or any path is read, for a release treegrafter doesn't
+    serve or a sequence the API never sends. Then raises MissingDataError if the data folder lacks
+    the release's library or an active annotation release (`check_data`).
     Raises TimeLimitError, with TIME_LIMIT_MESSAGE, past the time limit, once the running tool is
     killed. Raises TreegrafterError when a tool fails or writes nothing, or EBI's code exits or
     raises. The graft's folder is removed however grafting ends.
     """
     started = time.monotonic()
+    panther = data.check_release(request.panther)
     check_sequence(request.sequence)
-    check_data(data_dir)
-    library = service_folder(data.SERVICE, data.VERSION, data_dir)
+    check_data(data_dir, panther=panther)
+    library = service_folder(data.SERVICE, panther, data_dir)
     # Read once: the graft reads this release throughout, whatever becomes active meanwhile.
-    date = active(data_root(data_dir))
+    date = active(data_root(data_dir), panther)
     if date is None:
         raise MissingDataError(f"no annotation release is active in {library}")
     release = library / data.ANNOTATIONS / date
@@ -349,49 +359,64 @@ def hit_from_row(row: Sequence[str], point: str | None) -> TreegrafterHit:
     )
 
 
-def check_data(data_dir: Path | str | None = None) -> None:
-    """Check that the treegrafter data folder holds what every graft needs: `famhmm/binHmm`,
-    `Tree_MSF/`, and an active annotation release with its folder. Raises MissingDataError, naming
-    the folder and each missing part, if it doesn't.
+def check_data(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> None:
+    """Check that the data folder holds what every graft in a PANTHER release needs, under
+    `treegrafter/<release>/`: `famhmm/binHmm`, `Tree_MSF/`, and an active annotation release with
+    its folder. Raises ValueError for a release treegrafter doesn't serve, and MissingDataError,
+    naming the release, the folder and each missing part, if it doesn't hold them.
 
     It's cheap: a few `stat`s, and the date in `annotations/active`. No library or release file is
     read. `treegrafter data verify` checks the contents.
     """
-    folder = service_folder(data.SERVICE, data.VERSION, data_dir)
+    folder = service_folder(data.SERVICE, data.check_release(panther), data_dir)
     missing: list[str] = []
     if not (folder / data.BINHMM).is_file():
         missing.append(data.BINHMM)
     if not (folder / data.TREE_MSF).is_dir():
         missing.append(f"{data.TREE_MSF}/")
-    date = active(folder.parent.parent)
+    date = active(folder.parent.parent, panther)
     if date is None:
         missing.append(f"an active annotation release ({data.ANNOTATIONS}/{data.ACTIVE})")
     elif not (folder / data.ANNOTATIONS / date).is_dir():
         missing.append(f"{data.ANNOTATIONS}/{date}/, the active release")
     if missing:
-        raise MissingDataError(f"the treegrafter data folder {folder} lacks: {', '.join(missing)}")
+        raise MissingDataError(
+            f"the treegrafter data folder for PANTHER {panther}, {folder}, lacks: "
+            f"{', '.join(missing)}"
+        )
 
 
-def active(root: Path) -> str | None:
-    """The active release's date in the data folder `root`, or None for none, or one that isn't a
-    date."""
+def active(root: Path, panther: str = DEFAULT_RELEASE) -> str | None:
+    """A PANTHER release's active annotation release's date in the data folder `root`, or None
+    for none, or one that isn't a date."""
     try:
-        return data.active_date(root)
+        return data.active_date(root, panther)
     except (data.TreegrafterDataError, OSError, UnicodeDecodeError):
         return None
 
 
 def annotations(
-    data_dir: Path | str | None = None, *, manifest: Path = data.MANIFEST
+    data_dir: Path | str | None = None,
+    *,
+    panther: str = DEFAULT_RELEASE,
+    manifest: Path | None = None,
 ) -> AnnotationRelease:
-    """The active annotation release of the data folder, `PANTHER_DATA_DIR` by default, and the GO
-    release its pin states. Raises MissingDataError when no release is active, or the active one
-    isn't pinned."""
-    root = service_folder(data.SERVICE, data.VERSION, data_dir).parent.parent
-    date = active(root)
+    """A PANTHER release's active annotation release in the data folder, `PANTHER_DATA_DIR` by
+    default, and the GO release its pin states: that release's pin file's, unless `manifest` is
+    given. Raises ValueError for a release treegrafter doesn't serve, and MissingDataError, naming
+    the release, when no annotation release is active for it, or the active one isn't pinned."""
+    data.check_release(panther)
+    root = service_folder(data.SERVICE, panther, data_dir).parent.parent
+    date = active(root, panther)
     if date is None:
-        raise MissingDataError(f"no annotation release is active in {root / data.FOLDER}")
-    releases = data.release_pins(data.read_pin(manifest))
+        raise MissingDataError(
+            f"no annotation release is active for PANTHER {panther} in "
+            f"{data.library_folder(root, panther)}"
+        )
+    pin = data.manifest_path(panther) if manifest is None else manifest
+    releases = data.release_pins(data.read_pin(pin))
     if date not in releases:
-        raise MissingDataError(f"the active annotation release, {date}, isn't pinned")
+        raise MissingDataError(
+            f"PANTHER {panther}'s active annotation release, {date}, isn't pinned"
+        )
     return AnnotationRelease(date, releases[date].go_release)

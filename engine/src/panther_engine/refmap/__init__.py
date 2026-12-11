@@ -3,9 +3,14 @@
 Reference: RefProteomeMapper's `map_panther.pl`, at `4fc6a09`. `map_ids()` is the interface the API
 calls, and `check_data()` its startup check. `classification_mappings()` gives an organism's whole
 classification file, and `classification_json_file()` the gzipped JSON of it that `refmap data
-build-json` builds, checked by `check_classification_json()`. `ORGANISM_CODES` are the organisms it
-maps for, `ORGANISM_NAMES` their names, `ORGANISM_GENES` their gene counts, and `DATA_VERSION` the
-PANTHER release of the data it reads.
+build-json` builds, checked by `check_classification_json()`.
+
+`RELEASES` are the PANTHER releases refmap serves, in ascending order, and `DEFAULT_RELEASE` the
+one a request that names none reads. Each function that reads data takes the release, the default
+release unless named. `organism_codes()` are the organisms it maps for in a release,
+`organism_names()` their names and `organism_genes()` their gene counts. `ORGANISM_CODES`,
+`ORGANISM_NAMES`, `ORGANISM_GENES` and `DATA_VERSION` are the default release's, for callers that
+don't name a release yet (add-panther-20).
 Importing the package reads no data, and doesn't load the fetch or parity code.
 """
 
@@ -20,18 +25,28 @@ from panther_engine.refmap.mapping import (
     map_ids,
 )
 from panther_engine.refmap.organisms import (
+    DEFAULT_RELEASE,
     ORGANISM_CODES,
     ORGANISM_GENES,
     ORGANISM_NAMES,
+    RELEASES,
     GeneCounts,
+    organism_codes,
+    organism_genes,
+    organism_names,
 )
-from panther_engine.refmap.organisms import VERSION as DATA_VERSION
+
+# The default release, as it was named before refmap served more than one. Goes once the API
+# names the release (add-panther-20, task 7.1).
+DATA_VERSION = DEFAULT_RELEASE
 
 __all__ = [
     "DATA_VERSION",
+    "DEFAULT_RELEASE",
     "ORGANISM_CODES",
     "ORGANISM_GENES",
     "ORGANISM_NAMES",
+    "RELEASES",
     "GeneCounts",
     "IdMapping",
     "RefmapInput",
@@ -41,4 +56,7 @@ __all__ = [
     "classification_json_file",
     "classification_mappings",
     "map_ids",
+    "organism_codes",
+    "organism_genes",
+    "organism_names",
 ]

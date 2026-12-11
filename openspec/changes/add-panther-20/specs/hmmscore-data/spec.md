@@ -35,6 +35,15 @@ Release 20 SHALL have a data sample of its own, built from release 20's pinned l
 - **WHEN** release 20's sample is published
 - **THEN** release 19's sample asset and manifest are unchanged
 
+### Requirement: Pinning a release that isn't served yet
+
+`panther-engine hmmscore data manifest` and `hmmscore sample build`, which pin a release, SHALL take a release the engine doesn't pin yet. They MUST refuse a value that can't name a release, such as `..` or `019`, before anything is read or written.
+
+#### Scenario: Pinning a new release
+
+- **WHEN** a user runs `panther-engine hmmscore data manifest --panther 21` with a release's tarball
+- **THEN** it writes release 21's manifest, and leaves release 19's and 20's unchanged
+
 ## MODIFIED Requirements
 
 ### Requirement: The pinned library

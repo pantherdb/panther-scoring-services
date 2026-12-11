@@ -117,6 +117,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
   Verify with `pytest` in the engine image on both architectures, with both samples required
 - [ ] 4.3 treegrafter 20's library:
+  - on the branch that ships 7.5, `RELEASES` gains `"20"` first, so `data fetch`, `verify`, `fixture` and `parity --panther 20` accept it. Never merge that branch before 7.5's deploy, or step 3 would serve treegrafter's 20 (design.md, decision 9);
   - survey `PANTHER20.0_data.tar.gz` with `data manifest --panther 20`;
   - if it holds an annotation file or other members outside the layout, add them to fetch's skip list, never to the kept files;
   - pin it.
@@ -128,8 +129,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
   - pin it, and prepare and activate it against the full 20 library;
   - cut 20's fixture;
   - EBI's command line at the pinned commit makes 20's goldens on it, under `engine/tests/golden/treegrafter/20/`;
-  - run `parity check --panther 20` on the full 20 library;
-  - `RELEASES` gains `"20"`.
+  - run `parity check --panther 20` on the full 20 library.
 
   Verify with `pytest`, and with the parity run's report of no differences (specs: treegrafter-data, "Preparing a release", "Release 20's annotations"; treegrafter-engine, "Parity with the reference")
 - [ ] 4.5 This change's spec deltas: replace the release 20 pin scenarios' placeholders with the real URLs, sizes, sha256s, prefixes, family counts, PAINT date and GO release, as 19's scenarios state them. Do this in refmap-data, hmmscore-data and treegrafter-data. Verify with `npx openspec validate add-panther-20 --strict`
@@ -188,11 +188,11 @@ refmap's and hmmscore's parts go ahead before the release. treegrafter's follow 
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
 
-- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5
+- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads refmap's or hmmscore's release 19 data, name 19 instead of the default-release aliases, which would then mean 20. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5
 - [ ] 7.2 Regenerate `api/openapi.json`, then `npm run api:types`. The mocks' default moves to 20. Verify that `tests/test_openapi.py` passes, that refmap's and hmmscore's `enum` defaults to `"20"`, that CI's `frontend` job finds no difference, and that the API's and frontend's checks pass
 - [ ] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
 - [ ] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. This is the engine developer's. Verify on the server that refmap's and hmmscore's examples with no `panther` read 20, and with `"panther": "19"` read 19
-- [ ] 7.5 treegrafter's 20, once its PAINT file is vetted, which may be after the release: 4.3, 4.4 and treegrafter's parts of groups 5 and 6, with its `DEFAULT_RELEASE` `"20"` and its `DATA_VERSION` gone, in one deploy, which is the engine developer's (design.md, decision 9). Regenerate the contract and types as in 7.2: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, with the default `"20"`. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, that the deployment record states the date, and then tell the website's developer that treegrafter serves 20
+- [ ] 7.5 treegrafter's 20, once its PAINT file is vetted, which may be after the release: 4.3, 4.4 and treegrafter's parts of groups 5 and 6, with its `DEFAULT_RELEASE` `"20"` and its `DATA_VERSION` gone, in one deploy, which is the engine developer's (design.md, decision 9). Every engine test that reads treegrafter's release 19 data names 19 instead of the default-release aliases, which would then mean 20. Regenerate the contract and types as in 7.2: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, with the default `"20"`. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, that the deployment record states the date, and then tell the website's developer that treegrafter serves 20
 - [ ] 7.6 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
 
 ## Workflow follow-up
@@ -206,7 +206,7 @@ refmap's and hmmscore's parts go ahead before the release. treegrafter's follow 
 
 ### Next action
 
-Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. The API and frontend owners approved the artifacts on #102 (2026-12-10, as of bcecdf8), and #99 merged on 2026-12-10 and is merged into this branch, so 0.1 is done. Next: group 2. Before group 4, settle the artifact updates under "Decisions to review".
+Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. The API and frontend owners approved the artifacts on #102 (2026-12-10, as of bcecdf8), and #99 merged on 2026-12-10 and is merged into this branch, so 0.1 is done. Next: group 2. The artifact updates from group 1's decisions are in (2026-12-10).
 
 ### Blockers
 
@@ -215,12 +215,14 @@ Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and
 - **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).
 - **7.5, treegrafter's 20,** waits on its PAINT file being vetted and published.
 
-### Decisions to review (group 1, 2026-12-10)
+### Decisions (group 1)
+
+The engine developer agreed on 2026-12-10 to the carve-out for pinning, the order of treegrafter's `RELEASES` in 4.3, and naming 19 in the engine's tests at 7.1 and 7.5. The spec deltas, design.md (decisions 3, 9 and 10) and tasks 4.3, 4.4, 7.1 and 7.5 now say so. The rest is recorded for review on #102.
 
 - **Pin file names** (design.md, decision 3, the engine developer's): `<service>/pins/<release>.json` for each service, `refmap/pins/<release>-organisms.json` and `hmmscore/pins/<release>-sample.json`. The five files moved unchanged with `git mv`.
 - **Shared release checks** in `core/release.py`: `check_release` (the releases a service serves), `release_name` (the shape alone, such as `20`), and `--panther` for the command line.
 - **Pinning takes an unserved release.** `data manifest` (each service, treegrafter's `--release` included) and `hmmscore sample build` accept a release that isn't in `RELEASES` yet, checking only its shape: they're how a release gets pinned. Every other command refuses it. The data specs' "The release a command acts on" says every data command refuses an unpinned release, so it needs that carve-out.
-- **treegrafter's order in 4.3 and 4.4.** `data fetch`, `verify`, `fixture` and `parity --panther 20` refuse 20 until it's in `RELEASES`, which 4.4 adds last. Proposed: add `"20"` to treegrafter's `RELEASES` first, on the branch that ships 7.5, and never merge it before 7.5's deploy, or step 3 would serve treegrafter's 20.
+- **treegrafter's order in 4.3 and 4.4.** `data fetch`, `verify`, `fixture` and `parity --panther 20` refuse 20 until it's in `RELEASES`, which 4.4 adds last. Agreed: add `"20"` to treegrafter's `RELEASES` first, on the branch that ships 7.5, and never merge it before 7.5's deploy, or step 3 would serve treegrafter's 20.
 - **Default-release aliases.** So the API and every existing test work unchanged, each service keeps the names it had for the default release: `DATA_VERSION`, `MANIFEST`, `FOLDER`, refmap's `ORGANISM_CODES`, `ORGANISM_NAMES`, `ORGANISM_GENES` and `ORGANISMS`, hmmscore's sample `MANIFEST` and `FOLDER`, treegrafter's `PREFIX`. The per-release functions are `organism_codes(panther)` and the like. The API moves to them in group 2. At 7.1 and 7.5, when a default becomes 20, `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads release 19's data, must name 19 rather than use an alias.
 - **Golden and fixture folders per release:** 19's stay where they are; a later release's are `tests/golden/refmap/20/`, `tests/golden/hmmscore/20/parity/`, `tests/golden/treegrafter/20/` and `tests/fixtures/treegrafter/20/`.
 - **For 4.2:** hmmscore's `data manifest --prefix` defaults to 19's prefix, so pass 20's tarball's. The parity reference's self-check expects 19's APOE hit (`PTHR18976:SF2`, 439.0), so 20 needs its own expected hit before `parity reference --panther 20`.

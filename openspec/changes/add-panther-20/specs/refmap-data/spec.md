@@ -16,6 +16,15 @@ Every `panther-engine refmap data` command SHALL take `--panther <release>`, nam
 - **WHEN** a user runs `panther-engine refmap data fetch --panther 18`
 - **THEN** nothing is downloaded or written, and the command exits with a non-zero status naming the releases 19 and 20
 
+### Requirement: Pinning a release that isn't served yet
+
+`panther-engine refmap data manifest`, which pins a release, SHALL take a release the engine doesn't pin yet. It MUST refuse a value that can't name a release, such as `..` or `019`, before anything is read or written.
+
+#### Scenario: Pinning a new release
+
+- **WHEN** a user runs `panther-engine refmap data manifest --panther 21` with a release's tarball and `stats`
+- **THEN** it writes release 21's manifest and organism list, and leaves release 19's and 20's unchanged
+
 ## MODIFIED Requirements
 
 ### Requirement: The pinned release

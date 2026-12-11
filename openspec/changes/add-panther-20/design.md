@@ -70,7 +70,7 @@ Each of the three service packages exports `RELEASES` (ascending: `("19",)` from
   - refmap's `classification_mappings`, `classification_json_file` and `check_classification_json`;
   - treegrafter's `annotations`.
 - **refmap's organisms per release:** `ORGANISM_CODES`, `ORGANISM_NAMES` and `ORGANISM_GENES` become mappings keyed by release, or functions of it. Each is read from that release's committed list at import, still without the data folder.
-- **Every data and sample command takes `--panther`,** defaulting to `DEFAULT_RELEASE`. So the runbook's commands gain `--panther 19` wherever they mean 19. Scoring, mapping and parity commands take it too.
+- **Every data and sample command takes `--panther`,** defaulting to `DEFAULT_RELEASE`. So the runbook's commands gain `--panther 19` wherever they mean 19. Scoring, mapping and parity commands take it too. The commands that pin a release, each service's `data manifest` and hmmscore's `sample build`, take one that isn't in `RELEASES` yet, checking only that it names one, such as `20`.
 - **treegrafter's PAINT pins move into each PANTHER release's file.** `RELEASE_URL` becomes `paint/{release}.0/{date}/...`. `current` resolves only among that release's pins, so once `paint/current/` holds 20's file, `fetch --panther 19` without `--annotations` fails as "moved on". Fetching 19 then needs `--annotations 2026-08-28`, and the runbook says so.
 - **csnp keeps `DATA_VERSION`.** The API lists it as `[{"service": "csnp", "panther": "9", "default": true}]`.
 - **csnp's field is the API's alone.** The API builds csnp's `panther` as a `Literal` of `(DATA_VERSION,)`, defaulting to it, and `run_csnp()` doesn't pass it on. The engine reads only release 9, so `CsnpInput` gains no field, and the csnp engine and its specs are unchanged. This is the one exception to the API's models mirroring the engine's dataclasses, and `api/CLAUDE.md` says so. If csnp ever gains a second release, it takes the three services' pattern.
@@ -136,7 +136,7 @@ The order follows the review of #102: accept the field first, then add 20.
 
   The old image never reads `*/20/`, so this is safe while it serves. Then switch the container, check the startup log for no missing release, run each service's example for each release, and write the dated deployment record with 20's timings beside 19's. The PANTHER 20 website tests against it.
 
-  refmap and hmmscore get 20 before the release. treegrafter's PAINT file is generated, but may not be vetted by then, so treegrafter's 20 may follow the release. It's added once the file is vetted, published and pinned (decision 8). Until then treegrafter serves only 19, and nothing changes for its callers.
+  refmap and hmmscore get 20 before the release. treegrafter's PAINT file is generated, but may not be vetted by then, so treegrafter's 20 may follow the release. It's added once the file is vetted, published and pinned (decision 8). Its `RELEASES` gains `"20"` first, at the start of that work, since its fetch, verify, fixture and parity commands refuse a release that isn't in it. That happens on the branch that ships its 20, which isn't merged before that deploy (task 7.5). Until then treegrafter serves only 19, and nothing changes for its callers.
 - **Step 4: the default flips to 20, at PANTHER 20's release.**
   - `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore on the release day.
   - treegrafter's becomes `"20"` in the pull request that adds its 20. The release is out by then, so treegrafter's steps 3 and 4 are one deploy.
@@ -153,6 +153,7 @@ The order follows the review of #102: accept the field first, then add 20.
 ### 10. Tests and CI
 
 - **API tests that use 19's data name release 19, from step 1.** That covers `refmap_golden.py`'s made-up folder and the hmmscore and treegrafter real jobs on 19's sample and fixture. Without it they'd read the default, 20, after step 4, and step 4 would have to change them.
+- **The engine's tests read 19's data through the default-release aliases,** such as `MANIFEST` and `FOLDER`, until each default flips: 7.1 and 7.5 make them, and `conftest.py`, name 19.
 - **New API tests:**
   - the field: accepted values, the default, rejected values without echo, and the schema's values and default: a `const` while a service has one release, an `enum` once it has two;
   - cSNP's field: `"9"` and no field give the same job, another release is refused, and `tools` still refuses the field;

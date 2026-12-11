@@ -1,5 +1,6 @@
 """The `panther-engine treegrafter` subcommands: grafting one protein, and the pinned library and
-annotation releases."""
+annotation releases. Each acts on one PANTHER release, `--panther`, the default release without
+it."""
 
 import argparse
 import dataclasses
@@ -8,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+from panther_engine.core import release
 from panther_engine.core.data import (
     DATA_DIR_VARIABLE,
     DataFolderError,
@@ -27,6 +29,10 @@ from panther_engine.treegrafter.scoring import (
     TreegrafterResult,
     score,
 )
+
+
+def add_release(parser: argparse.ArgumentParser) -> None:
+    release.add_release(parser, data.SERVICE, data.RELEASES, data.DEFAULT_RELEASE)
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -58,6 +64,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
         help="a time limit in seconds for the whole graft (default: none)",
     )
     add_data_dir_option(score_parser)
+    add_release(score_parser)
     score_parser.add_argument(
         "--json", action="store_true", help="print the result as JSON, as score() returns it"
     )
@@ -102,10 +109,12 @@ def configure(parser: argparse.ArgumentParser) -> None:
     data_parser = commands.add_parser(
         "data",
         help="pin, fetch and verify the library and annotation releases",
-        description="The treegrafter data: PANTHER 19's TreeGrafter library, one tarball on "
-        "data.pantherdb.org, and the PAINT annotation releases. The engine's data.json pins the "
-        "tarball, its member prefix, its number of families and the sha256 of library.sha256, "
-        "which lists every kept file's sha256.",
+        description="The treegrafter data: each PANTHER release's TreeGrafter library, one "
+        "tarball on data.pantherdb.org, and its PAINT annotation releases. The engine's "
+        "pins/<release>.json pins the tarball, its member prefix, its number of families and the "
+        "sha256 of library.sha256, which lists every kept file's sha256, and each annotation "
+        "release by date. Each command acts on one release, --panther, under "
+        "treegrafter/<release>/ in the data folder.",
     )
     data_commands = data_parser.add_subparsers(
         dest="data_command", metavar="COMMAND", required=True
@@ -113,9 +122,11 @@ def configure(parser: argparse.ArgumentParser) -> None:
     manifest = data_commands.add_parser(
         "manifest",
         help="pin the library from its tarball, or an annotation release from its file",
-        description="Without --release: write the library's part of data.json from its tarball, "
-        "reading it once as a stream, without unpacking it, and keep the releases data.json "
-        "already pins. The same tarball gives the same bytes. Writes nothing, and names each "
+        description="Without --release: write the library's part of the PANTHER release's pin "
+        "file from its tarball, reading it once as a stream, without unpacking it, and keep the "
+        "annotation releases it already pins; every other release's pin file is left alone. "
+        "--panther may name a release that isn't served yet: this is how one is pinned. The same "
+        "tarball gives the same bytes. Writes nothing, and names each "
         "problem, if a member is outside the prefix or isn't in the library's layout, or a family "
         "lacks one of its three tree files. With --release DATE: pin that release from its "
         "PAINT_TreeGrafter_Annotations_TOTAL.txt.gz: its size and sha256, the GO release its "
@@ -124,17 +135,24 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "pin, and refused, naming them, if any tree node has no entry.",
     )
     manifest.add_argument(
+        "--panther",
+        type=release.new_release,
+        default=data.DEFAULT_RELEASE,
+        metavar="RELEASE",
+        help=f"the PANTHER release to pin, such as 20 (default: {data.DEFAULT_RELEASE})",
+    )
+    manifest.add_argument(
         "file",
         type=Path,
         metavar="FILE",
-        help="PANTHER19.0_data_trees_hmms_only.tar.gz, or with --release, the release's "
-        "PAINT_TreeGrafter_Annotations_TOTAL.txt.gz",
+        help="the release's library tarball, such as PANTHER19.0_data_trees_hmms_only.tar.gz, or "
+        "with --release, the annotation release's PAINT_TreeGrafter_Annotations_TOTAL.txt.gz",
     )
     manifest.add_argument(
         "--url",
         metavar="URL",
-        help="where it is published: needed for the library; for a release, by default, "
-        f"{data.RELEASE_URL}",
+        help="where it is published: needed for the library; for an annotation release, by "
+        f"default, {data.RELEASE_URL.replace('{panther}', 'RELEASE').replace('{date}', 'DATE')}",
     )
     manifest.add_argument(
         "--release", metavar="DATE", help="pin the annotation release of this date, YYYY-MM-DD"
@@ -144,32 +162,36 @@ def configure(parser: argparse.ArgumentParser) -> None:
         type=Path,
         metavar="FILE",
         help=f"with --release, a local copy of the release's README (default: {data.PAINT}/"
-        "19.0/DATE/README)",
+        "RELEASE.0/DATE/README)",
     )
     add_data_dir_option(manifest)
     manifest.add_argument(
         "--prefix",
-        default=data.PREFIX,
         metavar="PREFIX",
-        help=f"the folder every member is below (default: PANTHER 19's, {data.PREFIX})",
+        help="the folder every member is below (default: the release's, such as "
+        f"{data.PREFIX} for 19)",
     )
     add_manifest_option(manifest)
 
     fetch = data_commands.add_parser(
         "fetch",
         help="fetch the pinned library and an annotation release into the data folder",
-        description="Put the pinned library under treegrafter/19/ in the data folder, then make "
-        "an annotation release the active one. The library is streamed from its URL, or read "
-        "from a local copy, keeping only what grafting reads: famhmm/binHmm and each family's "
+        description="Put the PANTHER release's pinned library under treegrafter/<release>/ in the "
+        "data folder, then make an annotation release pinned for it that release's active one; "
+        "nothing is written under another release's folder. The library is streamed from its "
+        "URL, or read from a local copy, keeping only what grafting reads: famhmm/binHmm and each "
+        "family's "
         ".AN.fasta, .bifurcate.newick and .newick, with library.sha256. Its size and sha256, and "
         "every kept file, are checked before anything moves into place, and nothing is "
         "downloaded when the folder already matches. The release is the pinned one of the date "
-        "given, or the one paint/current/ holds, resolved by its sha256. Unless it's already "
+        "given, or the one paint/current/ holds, resolved by its sha256 among that PANTHER "
+        "release's pins only. Unless it's already "
         "prepared and verified, it's downloaded or read from a local copy, checked, prepared "
         "with EBI's prepare, checked to have an entry for every tree node, and checked against "
         "the pin, before it's moved into annotations/DATE/ and made active.",
     )
     add_data_dir_option(fetch)
+    add_release(fetch)
     add_manifest_option(fetch)
     fetch.add_argument(
         "--library",
@@ -181,8 +203,8 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "--annotations",
         default=data.CURRENT,
         metavar="DATE",
-        help="the release to make active: a pinned date, YYYY-MM-DD, or current, the one "
-        "paint/current/ holds (default: current)",
+        help="the annotation release to make active: a date pinned for the PANTHER release, "
+        "YYYY-MM-DD, or current, the one paint/current/ holds (default: current)",
     )
     fetch.add_argument(
         "--annotation-file",
@@ -195,21 +217,24 @@ def configure(parser: argparse.ArgumentParser) -> None:
     verify = data_commands.add_parser(
         "verify",
         help="check the data folder against the pin",
-        description="Check the data folder against the pin: library.sha256, then every library "
-        "file it lists, then the active release's prepared.sha256 and every prepared file it "
-        "lists. Lists up to 20 files missing and 20 that differ, with the counts, and exits with "
-        "status 1 if there is any.",
+        description="Check the data folder against the PANTHER release's pin: library.sha256, then "
+        "every library file it lists, then that release's active annotation release's "
+        "prepared.sha256 and every prepared file it lists. Nothing outside "
+        "treegrafter/<release>/ is checked. Lists up to 20 files missing and 20 that differ, with "
+        "the counts, and exits with status 1 if there is any.",
     )
     add_data_dir_option(verify)
+    add_release(verify)
     add_manifest_option(verify)
 
     fixture = data_commands.add_parser(
         "fixture",
         help="cut the test fixture from the fetched library and a pinned release",
-        description="Cut the fixture the engine's tests graft against: the families' models "
-        "from famhmm/binHmm, their tree files, and their lines of a pinned release's file, with a "
-        "README giving each file's source and sha256. The data folder's library must match the "
-        "pin, and the release's file its pin. The same library, release and families give the "
+        description="Cut a PANTHER release's fixture the engine's tests graft against: the "
+        "families' models from the release's famhmm/binHmm, their tree files, and their lines of "
+        "an annotation release pinned for it, with a README giving each file's source and sha256. "
+        "The data folder's library must match the release's pin, and the annotation release's "
+        "file its pin. The same library, release and families give the "
         "same bytes.",
     )
     fixture.add_argument("families", nargs="+", metavar="FAMILY", help="such as PTHR18976")
@@ -225,13 +250,15 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "--out", type=Path, required=True, metavar="DIR", help="the fixture's folder, new"
     )
     add_data_dir_option(fixture)
+    add_release(fixture)
     add_manifest_option(fixture)
 
     install_fixture = data_commands.add_parser(
         "install-fixture",
         help="install the committed test fixture into the data folder, for a developer's API",
-        description="Install the committed fixture of three families under treegrafter/19/ in "
-        "the data folder, as a fetch would lay it out, with its release prepared and active, so "
+        description="Install a PANTHER release's committed fixture of three families under "
+        "treegrafter/<release>/ in the data folder, as a fetch would lay it out, with its "
+        "annotation release prepared and that PANTHER release's active one, so "
         "the API grafts without the full library. Only the fixture's families graft; any other "
         "protein gets no hit. Nothing is checked against the pin. Refused, writing nothing, if "
         "the folder holds a fetched library (library.sha256), which the fixture would overwrite. "
@@ -241,10 +268,11 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "--fixture",
         type=Path,
         metavar="DIR",
-        default=parity.FIXTURE,
-        help=f"the fixture (default: {parity.FIXTURE}, from engine/)",
+        help=f"the fixture (default: the release's, from engine/: {parity.FIXTURE} for "
+        f"{data.FIRST_RELEASE}, {parity.FIXTURE}/<release> for a later one)",
     )
     add_data_dir_option(install_fixture)
+    add_release(install_fixture)
 
 
 def add_parity_options(parser: argparse.ArgumentParser) -> None:
@@ -259,17 +287,18 @@ def add_parity_options(parser: argparse.ArgumentParser) -> None:
         "--golden",
         type=Path,
         metavar="DIR",
-        default=parity.GOLDEN,
-        help=f"the golden folder, with cases.json (default: {parity.GOLDEN})",
+        help=f"the golden folder, with cases.json (default: the release's: {parity.GOLDEN} for "
+        f"{data.FIRST_RELEASE}, {parity.GOLDEN}/<release> for a later one)",
     )
     parser.add_argument(
         "--fixture",
         type=Path,
         metavar="DIR",
-        default=parity.FIXTURE,
-        help=f"the fixture, for the fixture set (default: {parity.FIXTURE})",
+        help=f"the fixture, for the fixture set (default: the release's: {parity.FIXTURE} for "
+        f"{data.FIRST_RELEASE}, {parity.FIXTURE}/<release> for a later one)",
     )
     add_data_dir_option(parser)
+    add_release(parser)
     parser.add_argument(
         "--case",
         action="append",
@@ -283,8 +312,7 @@ def add_manifest_option(parser: argparse.ArgumentParser) -> None:
         "--manifest",
         type=Path,
         metavar="FILE",
-        default=data.MANIFEST,
-        help="the pin (default: the engine's treegrafter/data.json)",
+        help="the pin (default: the engine's treegrafter/pins/<release>.json)",
     )
 
 
@@ -293,7 +321,7 @@ def add_data_dir_option(parser: argparse.ArgumentParser) -> None:
         "--data-dir",
         type=Path,
         metavar="DIR",
-        help=f"the data folder, holding treegrafter/19/ (default: ${DATA_DIR_VARIABLE})",
+        help=f"the data folder, holding treegrafter/<release>/ (default: ${DATA_DIR_VARIABLE})",
     )
 
 
@@ -323,17 +351,21 @@ def run_data(args: argparse.Namespace) -> int:
                     release=args.release,
                     annotation_file=args.annotation_file,
                     out=args.out,
-                    folder=args.data_dir,
+                    data_dir=args.data_dir,
                     manifest=args.manifest,
+                    panther=args.panther,
                 )
                 print(f"wrote {len(files)} files to {args.out}")
             case "install-fixture":
                 root = data_root(args.data_dir)
-                date = data.install_fixture(args.fixture, root)
-                print(f"installed the test fixture in {data.library_folder(root)}")
+                fixture = args.fixture or data.fixture_folder(args.panther)
+                date = data.install_fixture(fixture, root, panther=args.panther)
+                print(f"installed the test fixture in {data.library_folder(root, args.panther)}")
                 print(f"release {date} is active; only the fixture's families graft")
             case "verify":
-                mismatches = data.verify_folder(args.data_dir, manifest=args.manifest)
+                mismatches = data.verify_folder(
+                    args.data_dir, manifest=args.manifest, panther=args.panther
+                )
                 print(
                     f"{len(mismatches.missing):,} missing and {len(mismatches.differing):,} "
                     "differing"
@@ -348,7 +380,7 @@ def run_data(args: argparse.Namespace) -> int:
                         print(f"{kind}: and {len(paths) - data.LISTED:,} more")
                 if not mismatches.ok:
                     return 1
-                print("every file matches the pin")
+                print(f"every file matches the pin of PANTHER {args.panther}")
             case _:
                 raise AssertionError(f"unhandled command: {command}")
     except (
@@ -364,37 +396,45 @@ def run_data(args: argparse.Namespace) -> int:
 
 
 def run_manifest(args: argparse.Namespace) -> int:
+    out = args.manifest or data.manifest_path(args.panther)
     if args.release is None:
         if args.url is None:
             raise data.TreegrafterDataError("pinning the library needs --url")
-        pinned = data.manifest(args.file, url=args.url, prefix=args.prefix, out=args.manifest)
+        pinned = data.manifest(
+            args.file, url=args.url, prefix=args.prefix, out=out, panther=args.panther
+        )
         print(
-            f"wrote {args.manifest}: {data.family_count(pinned):,} families, with their files in "
-            "library.sha256"
+            f"wrote {out}: PANTHER {args.panther}'s library, {data.family_count(pinned):,} "
+            "families, with their files in library.sha256"
         )
         return 0
-    release = data.pin_release(
+    pinned_release = data.pin_release(
         args.release,
         args.file,
         readme=args.readme,
         url=args.url,
-        folder=args.data_dir,
-        manifest=args.manifest,
+        data_dir=args.data_dir,
+        manifest=out,
+        panther=args.panther,
     )
     print(
-        f"wrote {args.manifest}: release {release.date}, GO release {release.go_release}, "
-        f"{release.size:,} bytes, sha256 {release.sha256}"
+        f"wrote {out}: PANTHER {args.panther}'s annotation release {pinned_release.date}, GO "
+        f"release {pinned_release.go_release}, {pinned_release.size:,} bytes, sha256 "
+        f"{pinned_release.sha256}"
     )
     return 0
 
 
 def run_fetch(args: argparse.Namespace) -> int:
-    if data.fetch_library(args.data_dir, manifest=args.manifest, tarball=args.library):
-        print("fetched the treegrafter library, and checked every file")
+    if data.fetch_library(
+        args.data_dir, panther=args.panther, manifest=args.manifest, tarball=args.library
+    ):
+        print(f"fetched PANTHER {args.panther}'s treegrafter library, and checked every file")
     else:
-        print("the treegrafter library is already there: nothing to fetch")
+        print(f"PANTHER {args.panther}'s treegrafter library is already there: nothing to fetch")
     fetched = data.fetch_release(
         args.data_dir,
+        panther=args.panther,
         manifest=args.manifest,
         annotations=args.annotations,
         annotation_file=args.annotation_file,
@@ -414,7 +454,9 @@ def run_score(args: argparse.Namespace) -> int:
     try:
         text = sys.stdin.read() if args.fasta == "-" else Path(args.fasta).read_text("utf-8")
         result = score(
-            TreegrafterInput(read_protein(text)), data_dir=args.data_dir, timeout=args.timeout
+            TreegrafterInput(read_protein(text), args.panther),
+            data_dir=args.data_dir,
+            timeout=args.timeout,
         )
     except (
         ValueError,
@@ -454,16 +496,28 @@ def print_result(result: TreegrafterResult, *, as_json: bool) -> None:
 
 def run_parity(args: argparse.Namespace) -> int:
     command = f"panther-engine treegrafter parity {args.parity_command}"
+    golden: Path = args.golden or parity.golden_folder(args.panther)
+    fixture: Path = args.fixture or data.fixture_folder(args.panther)
     try:
         match args.parity_command:
             case "reference":
                 names = parity.run_reference(
-                    args.golden, args.goldens, args.data_dir, args.case, fixture=args.fixture
+                    golden,
+                    args.goldens,
+                    args.data_dir,
+                    args.case,
+                    fixture=fixture,
+                    panther=args.panther,
                 )
-                print(f"wrote {len(names)} cases to {args.golden / parity.PARITY}")
+                print(f"wrote {len(names)} cases to {golden / parity.PARITY}")
             case "check":
                 checks = parity.run_check(
-                    args.golden, args.goldens, args.data_dir, args.case, fixture=args.fixture
+                    golden,
+                    args.goldens,
+                    args.data_dir,
+                    args.case,
+                    fixture=fixture,
+                    panther=args.panther,
                 )
                 for checked in checks:
                     print(f"{checked.name}: {checked.seconds:.1f} s")

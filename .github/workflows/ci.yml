@@ -214,7 +214,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .data/refmap
-          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/data.json') }}
+          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
       # Always runs, and on a cache hit only checks the files.
       - run: uv run panther-engine refmap data fetch --data-dir ../.data
       # The hmmscore data sample, keyed on its manifest and shared with both engine-image legs, as
@@ -222,7 +222,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .data/hmmscore
-          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/sample.json') }}
+          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
       # Always runs, and on a cache hit only checks the files.
       - run: uv run panther-engine hmmscore sample fetch --data-dir ../.data
       # The tests marked `tools` skip here; engine-image runs them with the tools. The tests marked
@@ -277,7 +277,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .data/refmap
-          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/data.json') }}
+          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
       - name: refmap data
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
@@ -285,7 +285,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .data/hmmscore
-          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/sample.json') }}
+          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
       - name: hmmscore data sample
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-engine:ci
@@ -343,7 +343,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .data/refmap
-          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/data.json') }}
+          key: refmap-data-${{ hashFiles('engine/src/panther_engine/refmap/pins/19.json') }}
       - name: refmap data
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-api:ci
@@ -352,7 +352,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .data/hmmscore
-          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/sample.json') }}
+          key: hmmscore-sample-${{ hashFiles('engine/src/panther_engine/hmmscore/pins/19-sample.json') }}
       - name: hmmscore data sample
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" panther-api:ci

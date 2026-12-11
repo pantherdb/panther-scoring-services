@@ -1,24 +1,27 @@
-"""The refmap data's manifest, `data.json`, and the organism list, `organisms.json`, both shipped
-with the package; fetching the pinned release and checking a data folder against it.
+"""Each refmap release's manifest, `pins/<release>.json`, and organism list,
+`pins/<release>-organisms.json`, both shipped with the package; fetching a pinned release and
+checking a data folder against it.
 
-The release is PANTHER 19's classification files on `data.pantherdb.org`, as one tarball, and its
-`stats`. `data.json` pins both by URL, size and sha256, and lists every file as laid out in the
-data folder, in `core/manifest.py`'s format.
+A release is that PANTHER release's classification files on `data.pantherdb.org`, as one tarball,
+and its `stats`. Its manifest pins both by URL, size and sha256, and lists every file as laid out
+in the data folder, under `refmap/<release>/`, in `core/manifest.py`'s format. Every function acts
+on one release, the default release unless another is named, and never on another's files.
 
-- **build** writes `data.json` and `organisms.json` from a release's tarball and `stats`, reading
+- **build** writes a release's manifest and organism list from its tarball and `stats`, reading
   the tarball once as a stream, without unpacking it. It checks that `stats` and the tarball agree,
   file by file and count by count, and that every organism's code can be a file name on every
-  platform. It writes nothing if any check fails. The same inputs give the same bytes.
+  platform. It writes nothing if any check fails. The same inputs give the same bytes. It's how a
+  release is pinned, so it takes a release that isn't in `RELEASES` yet.
 - **fetch** downloads the tarball and `stats`, or takes local copies, checks each against its pin,
   and saves each classification file under its organism's code. A member's name is never used as
-  a path. It does nothing when the folder already matches, and writes nothing under `refmap/19/`
-  if anything fails.
+  a path. It does nothing when the folder already matches, and writes nothing under
+  `refmap/<release>/` if anything fails.
 - **build_classification_json** (`refmap data build-json`) writes each organism's whole
-  classification file as gzipped JSON, `refmap/19/classification_json/<code>.json.gz`, for the API
-  to send as it is. It's run separately, on any machine with the data, such as the HPC system,
-  and the folder copied beside `panther_classification/`. It's derived from the pinned files, so
-  the manifest doesn't list it, and the same file gives the same bytes.
-- **verify** checks a data folder against `data.json`.
+  classification file as gzipped JSON, `refmap/<release>/classification_json/<code>.json.gz`, for
+  the API to send as it is. It's run separately, on any machine with the data, such as the HPC
+  system, and the folder copied beside `panther_classification/`. It's derived from the pinned
+  files, so the manifest doesn't list it, and the same file gives the same bytes.
+- **verify** checks a data folder against a release's manifest.
 """
 
 import gzip
@@ -52,16 +55,19 @@ from panther_engine.refmap.mapping import classification_json_file, classificati
 from panther_engine.refmap.organisms import (
     CLASSIFICATION,
     CODE,
-    FOLDER,
-    ORGANISM_CODES,
-    ORGANISMS,
+    DEFAULT_RELEASE,
     STATS,
-    VERSION,
+    check_release,
     code_of,
+    folder,
+    manifest_path,
+    organism_codes,
+    organisms_path,
     read_organisms,
 )
 
-MANIFEST = Path(__file__).with_name("data.json")
+# The default release's manifest, for callers that don't name a release.
+MANIFEST = manifest_path(DEFAULT_RELEASE)
 # The tarball's folder. The published folder, and the data folder's, are `panther_classification/`.
 TARBALL_FOLDER = "panther_classifications"
 WINDOWS_DEVICES = frozenset(
@@ -221,14 +227,21 @@ def build(
     *,
     tarball_url: str,
     stats_url: str,
-    manifest: Path = MANIFEST,
-    organisms: Path = ORGANISMS,
+    panther: str = DEFAULT_RELEASE,
+    manifest: Path | None = None,
+    organisms: Path | None = None,
 ) -> dict[str, object]:
-    """Write the manifest and the organism list for a release, and return the manifest.
+    """Write the manifest and the organism list for PANTHER release `panther`, by default its
+    files in `pins/`, and return the manifest. Every other release's files are left alone.
 
-    The release's name is the folder its tarball is in, such as `2024-06-20` for
-    `.../archive/2024-06-20/panther_classifications.tar.gz`. Nothing is written if a check fails.
+    The data's own release name is the folder its tarball is in, such as `2024-06-20` for
+    `.../archive/2024-06-20/panther_classifications.tar.gz`. `panther` may be a release that
+    isn't pinned yet, but must be shaped like one, such as `20`. Nothing is written if a check
+    fails.
     """
+    prefix = folder(panther)
+    manifest = manifest_path(panther) if manifest is None else manifest
+    organisms = organisms_path(panther) if organisms is None else organisms
     entries, problems = read_stats(stats)
     problems += code_problems(entries)
     tarball_pin, members, member_problems = read_members(tarball)
@@ -254,13 +267,13 @@ def build(
 
     stats_sha256 = sha256_file(stats)
     files = {
-        f"{FOLDER}/{CLASSIFICATION}/{code_of(name)}": member.sha256
+        f"{prefix}/{CLASSIFICATION}/{code_of(name)}": member.sha256
         for name, member in members.items()
     }
-    files[f"{FOLDER}/{STATS}"] = stats_sha256
+    files[f"{prefix}/{STATS}"] = stats_sha256
     result: dict[str, object] = {
         "release": PurePosixPath(urllib.parse.urlsplit(tarball_url).path).parent.name,
-        "version": VERSION,
+        "version": panther,
         "tarball": Pin(tarball_url, tarball_pin.sha256, tarball_pin.size).to_json(),
         "stats": Pin(stats_url, stats_sha256, stats.stat().st_size).to_json(),
         "files": dict(sorted(files.items())),
@@ -301,32 +314,60 @@ def write_together(contents: Mapping[Path, bytes]) -> None:
 # fetch and verify
 
 
-def verify_folder(folder: Path | str | None = None, manifest: Path = MANIFEST) -> Mismatches:
-    """Check the data folder (`PANTHER_DATA_DIR` by default) against the manifest."""
-    return verify(data_root(folder), checksums(read_manifest(manifest)))
+def release_files(manifest: Mapping[str, object], panther: str) -> dict[str, str]:
+    """The manifest's files, each by its sha256. Raises RefmapDataError if any is outside the
+    release's folder, so a manifest for another release can't write or check its files."""
+    files = checksums(manifest)
+    prefix = folder(panther) + "/"
+    if outside := [name for name in files if not name.startswith(prefix)]:
+        raise RefmapDataError(
+            f"the manifest lists files outside {prefix} for PANTHER {panther}: {joined(outside)}"
+        )
+    return files
+
+
+def verify_folder(
+    data_dir: Path | str | None = None,
+    manifest: Path | None = None,
+    *,
+    panther: str = DEFAULT_RELEASE,
+) -> Mismatches:
+    """Check the data folder (`PANTHER_DATA_DIR` by default) against a release's manifest, the
+    one in `pins/` unless another is given. Raises ValueError for a release refmap doesn't
+    serve."""
+    check_release(panther)
+    manifest = manifest_path(panther) if manifest is None else manifest
+    return verify(data_root(data_dir), release_files(read_manifest(manifest), panther))
 
 
 def fetch(
-    folder: Path | str | None = None,
+    data_dir: Path | str | None = None,
     *,
-    manifest: Path = MANIFEST,
-    organisms: Path = ORGANISMS,
+    panther: str = DEFAULT_RELEASE,
+    manifest: Path | None = None,
+    organisms: Path | None = None,
     tarball: Path | None = None,
     stats: Path | None = None,
 ) -> bool:
-    """Put the pinned release in the data folder. Returns False if it was already there.
+    """Put a pinned release in the data folder, under `refmap/<release>/`. Returns False if it
+    was already there.
 
-    `tarball` and `stats` are local copies; without them, each is downloaded from its pinned URL.
-    Only the files that are missing or differ are replaced.
+    `manifest` and `organisms` are the release's files in `pins/` unless given. `tarball` and
+    `stats` are local copies; without them, each is downloaded from its pinned URL. Only the files
+    that are missing or differ are replaced. Raises ValueError for a release refmap doesn't serve,
+    before anything is read or written.
     """
+    check_release(panther)
+    manifest = manifest_path(panther) if manifest is None else manifest
+    organisms = organisms_path(panther) if organisms is None else organisms
     pinned = read_manifest(manifest)
-    files = checksums(pinned)
+    files = release_files(pinned, panther)
     tarball_pin, stats_pin = pin_of(pinned, "tarball"), pin_of(pinned, "stats")
     try:
         codes = {organism.long_name: organism.code for organism in read_organisms(organisms)}
     except ValueError as error:
         raise RefmapDataError(str(error)) from error
-    root = data_root(folder)
+    root = data_root(data_dir)
     before = verify(root, files)
     if before.ok:
         return False
@@ -342,8 +383,8 @@ def fetch(
                 stats = download(stats_pin.url, downloads / "stats")
             check_pin(stats, stats_pin)
             unpacked = downloads / "unpacked"
-            save_classification_files(tarball, codes, unpacked / FOLDER / CLASSIFICATION)
-            shutil.copyfile(stats, unpacked / FOLDER / STATS)
+            save_classification_files(tarball, codes, unpacked / folder(panther) / CLASSIFICATION)
+            shutil.copyfile(stats, unpacked / folder(panther) / STATS)
             mismatches = verify(unpacked, files)
             if not mismatches.ok:
                 raise RefmapDataError(
@@ -362,26 +403,32 @@ def fetch(
 
 
 def build_classification_json(
-    folder: Path | str | None, codes: Iterable[str], *, missing_only: bool = False
+    data_dir: Path | str | None,
+    codes: Iterable[str],
+    *,
+    panther: str = DEFAULT_RELEASE,
+    missing_only: bool = False,
 ) -> int:
-    """Write each organism's classification JSON (`classification_json_file`) from its
-    classification file, and return how many were written. With `missing_only`, an organism whose
-    JSON is already there is skipped.
+    """Write each organism's classification JSON in a release (`classification_json_file`) from
+    its classification file in that release, and return how many were written. With
+    `missing_only`, an organism whose JSON is already there is skipped.
 
     Each is streamed into gzip a batch of mappings at a time, so memory doesn't grow with the
     file, written beside its target and then moved into place, so the API never sends a partial
     file. The gzip header has no name or time, so the same file gives the same bytes.
 
-    Raises ValueError, before writing anything, if `codes` names an organism refmap doesn't map
-    for, naming them; and MissingDataError if an organism's classification file is missing.
+    Raises ValueError, before writing anything, for a release refmap doesn't serve, or if `codes`
+    names an organism refmap doesn't map for in that release, naming them; and MissingDataError if
+    an organism's classification file is missing.
     """
+    check_release(panther)
     codes = list(codes)
-    if unknown := [code for code in codes if code not in ORGANISM_CODES]:
-        raise ValueError(f"not organisms refmap maps for: {joined(unknown)}")
-    root = data_root(folder)
+    if unknown := [code for code in codes if code not in organism_codes(panther)]:
+        raise ValueError(f"PANTHER {panther}: not organisms refmap maps for: {joined(unknown)}")
+    root = data_root(data_dir)
     written = 0
     for code in codes:
-        target = classification_json_file(code, root)
+        target = classification_json_file(code, root, panther=panther)
         if missing_only and target.is_file():
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -395,7 +442,11 @@ def build_classification_json(
             ):
                 out.write(b'{"organism":' + json_bytes(code) + b',"mappings":[')
                 for number, batch in enumerate(
-                    batched(classification_mappings(code, root), JSON_BATCH, strict=False)
+                    batched(
+                        classification_mappings(code, root, panther=panther),
+                        JSON_BATCH,
+                        strict=False,
+                    )
                 ):
                     items = [{"id": item.id, "panther_id": item.panther_id} for item in batch]
                     out.write((b"," if number else b"") + json_bytes(items)[1:-1])

@@ -37,8 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
             "refmap",
             help="refmap: map IDs to PANTHER families, the data, parity checks",
             description="The refmap service: mapping protein IDs to PANTHER families and "
-            "subfamilies for one Reference Proteome organism, the PANTHER 19 classification "
-            "files it reads, and parity with the legacy map_panther.pl.",
+            "subfamilies for one Reference Proteome organism, each PANTHER release's "
+            "classification files it reads, and parity with the legacy map_panther.pl. Each "
+            "command acts on one release, --panther.",
         )
     )
     hmmscore_cli.configure(
@@ -46,19 +47,20 @@ def build_parser() -> argparse.ArgumentParser:
             "hmmscore",
             help="hmmscore: score one protein, parity, the HMM library, its survey and the "
             "data sample",
-            description="The hmmscore service: scoring one protein against the PANTHER 19 HMM "
-            "library, parity with the legacy CGI, the survey of the library's tarball, the pinned "
-            "library with fetching and checking it, and the data sample that developers and CI "
-            "test against.",
+            description="The hmmscore service: scoring one protein against a PANTHER release's HMM "
+            "library, parity with the legacy CGI, the survey of the library's tarball, each "
+            "release's pinned library with fetching and checking it, and the data sample that "
+            "developers and CI test against. Each command acts on one release, --panther.",
         )
     )
     treegrafter_cli.configure(
         commands.add_parser(
             "treegrafter",
             help="treegrafter: the library and annotation releases",
-            description="The treegrafter service: grafting one protein onto a PANTHER 19 family "
-            "tree with EBI's treegrafter, the pinned library and PAINT annotation releases it "
-            "reads, and parity with EBI's command line.",
+            description="The treegrafter service: grafting one protein onto a PANTHER release's "
+            "family tree with EBI's treegrafter, each release's pinned library and PAINT "
+            "annotation releases it reads, and parity with EBI's command line. Each command acts "
+            "on one release, --panther.",
         )
     )
     return parser

@@ -26,11 +26,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from panther_engine.core import hmmer
-from panther_engine.core.data import MissingDataError, service_folder
+from panther_engine.core.data import MissingDataError
 from panther_engine.hmmscore import legacy, library
-from panther_engine.hmmscore.data import SERVICE, VERSION
+from panther_engine.hmmscore.data import DEFAULT_RELEASE, check_release, release_folder
 
-DATA_VERSION = VERSION
+# The default release, as it was named before hmmscore served more than one. Goes once the API
+# names the release (add-panther-20, task 7.1).
+DATA_VERSION = DEFAULT_RELEASE
 # pantherScore.pl's $distantHmmCutoff (51), which -D B applies to the best hit (147 to 148, 338).
 CUTOFF = 1e-3
 # The name scoreAlignXml.cgi gave a sequence posted without a header (93 to 95). hmmsearch's
@@ -84,9 +86,11 @@ class TimeLimitError(Exception):
 @dataclass(frozen=True)
 class HmmscoreInput:
     """One protein, as the API normalised it: no header or whitespace, upper-cased, and holding
-    only letters, `.`, `_`, `~` and `*`."""
+    only letters, `.`, `_`, `~` and `*`; and the PANTHER release whose library it's scored
+    against, such as `"19"`: one of `RELEASES`, the default release unless named."""
 
     sequence: str
+    panther: str = DEFAULT_RELEASE
 
 
 @dataclass(frozen=True)
@@ -116,22 +120,25 @@ def score(
     cpu: int = 0,
     timeout: float | None = None,
 ) -> HmmscoreResult:
-    """Score one protein against the HMM library.
+    """Score one protein against the HMM library of the request's release, under
+    `hmmscore/<release>/`.
 
     The data folder is `PANTHER_DATA_DIR`, or `data_dir` in tests. `cpu` goes to both tools as
     `--cpu`. `timeout`, in seconds, covers the whole search, from this call: `hmmscan` gets what's
     left of it, then `hmmsearch` what's left after that. None sets no limit.
 
-    Raises ValueError, before anything runs, for a sequence the API never sends. Then raises
-    MissingDataError if the data folder lacks the library (`check_data`). Raises TimeLimitError,
+    Raises ValueError, before anything runs or any path is read, for a release hmmscore doesn't
+    serve, or a sequence the API never sends. Then raises MissingDataError if the data folder
+    lacks the release's library (`check_data`). Raises TimeLimitError,
     with TIME_LIMIT_MESSAGE, past the time limit, once the running tool is killed. Raises
     HmmscoreError when a tool fails or the hit's model file is missing, and LibraryFormatError for
     a broken `names.tab`. The search's folder is removed however scoring ends.
     """
     started = time.monotonic()
+    check_release(request.panther)
     check_sequence(request.sequence)
-    check_data(data_dir)
-    data = service_folder(SERVICE, VERSION, data_dir)
+    check_data(data_dir, panther=request.panther)
+    data = release_folder(data_dir, panther=request.panther)
     deadline = None if timeout is None else started + timeout
     with tempfile.TemporaryDirectory(prefix="hmmscore-") as work:
         folder = Path(work)
@@ -178,19 +185,22 @@ def check_sequence(sequence: str) -> None:
         raise ValueError("the sequence must hold a letter")
 
 
-def check_data(data_dir: Path | str | None = None) -> None:
-    """Check that the hmmscore data folder holds what every search needs: `globals/names.tab`,
-    the four pressed files of `globals/binHmm` and the `books/` folder. Raises MissingDataError,
-    naming the folder and each missing part, if it doesn't.
+def check_data(data_dir: Path | str | None = None, *, panther: str = DEFAULT_RELEASE) -> None:
+    """Check that the data folder holds what every search in a release needs, under
+    `hmmscore/<release>/`: `globals/names.tab`, the four pressed files of `globals/binHmm` and the
+    `books/` folder. Raises ValueError for a release hmmscore doesn't serve, and
+    MissingDataError, naming the release, the folder and each missing part, if it doesn't.
 
     It's cheap: a few `stat`s, and no file is read. `hmmscore data verify` checks the contents.
     """
-    data = service_folder(SERVICE, VERSION, data_dir)
+    data = release_folder(data_dir, panther=panther)
     missing = [name for name in (NAMES, *PRESSED) if not (data / name).is_file()]
     if not (data / BOOKS).is_dir():
         missing.append(f"{BOOKS}/")
     if missing:
-        raise MissingDataError(f"the hmmscore data folder {data} lacks: {', '.join(missing)}")
+        raise MissingDataError(
+            f"the hmmscore data folder for PANTHER {panther}, {data}, lacks: {', '.join(missing)}"
+        )
 
 
 def finish(

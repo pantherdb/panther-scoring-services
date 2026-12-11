@@ -219,7 +219,7 @@ Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and
 
 Group 4 is on `feat/add-panther-20-group-4`. 4.1, refmap 20, is done (2026-12-10). 4.0, pinned isn't served, is done (2026-12-11): refmap and hmmscore pin 19 and 20, and serve 19 alone. The engine's 2,228 tests and the API's 682 pass natively; the engine image's run is the pull request's CI.
 
-4.2, hmmscore 20, is done but for publishing its sample (2026-12-10). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. **Next:** publish `hmmscore-sample-2.tar.gz` as the public release `hmmscore-sample-2`, which waits on the engine developer's approval (`docs/testing/engine.md`, "Publishing a New hmmscore Sample", steps 4 and 5). The built tarball is outside the repository; its sha256 is in `pins/20-sample.json`. Until it's published, CI's fetch of 20's sample fails. Then tick 4.2 once the pull request's CI passes.
+4.2, hmmscore 20, is done but for publishing its sample (2026-12-10). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. `hmmscore-sample-2` is published as a pre-release (2026-12-11), and a fetch from GitHub into an empty folder matches its manifest. **Next:** tick 4.2 once #104's CI passes. Its first run failed before the upload, on the sample's 404, and on the secret scan: `.gitleaks.toml` allowed refmap's `APICC` and `APIME` checksums only in `refmap/data.json`, the manifest's name before group 1, so its allowlist now names `refmap/pins/<release>.json`.
 
 Done so far toward later tasks, for refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file; the CI logs are still to check) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
 
@@ -241,7 +241,7 @@ The example still shows a subfamily, a family and no hit on 20, so it can stay. 
 ### Blockers
 
 - **Step 2** waits on step 1's deploy (3.4).
-- **Group 4:** 4.2 waits on the engine developer's approval to publish `hmmscore-sample-2`, a public release asset. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
+- **Group 4:** 4.2 waits on #104's CI. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
 - **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).
 - **7.5, treegrafter's 20,** waits on its PAINT file being vetted and published.
 
@@ -281,4 +281,5 @@ From the reviews on #102, which merged on 2026-12-11:
 - **Check for a carve-out when a rule says "every command".** Pinning a new release must accept a value the rule refuses for every other command.
 - **Split a concept rather than add a merge rule.** One list meant both "the engine can use it" and "users can choose it", so pinning 20 would have offered it. A rule that a branch mustn't merge before a deploy is enforced by nothing. Two lists, `PINNED` and `RELEASES`, let every branch merge.
 - **A new release's data can change its layout without notice.** Survey it with the pin command before anything else: refmap 20's tarball renamed its folder, and hmmscore 20's has another member prefix.
+- **When a file moves, look for config that names its path.** Group 1 moved `refmap/data.json` to `pins/19.json`, but `.gitleaks.toml`'s allowlist still named the old path. Nothing failed until a new file at the new path, 20's pin, was scanned.
 - **A golden case built on particular models must be checked on each release.** Ties and cutoff cases depend on a family's shape and on scores near 1e-3, which a new release moves.

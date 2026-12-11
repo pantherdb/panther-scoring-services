@@ -44,7 +44,7 @@ The engine SHALL pin each treegrafter library, releases 19 and 20, in a committe
 #### Scenario: Release 20's pins
 
 - **WHEN** release 20's manifest is read
-- **THEN** it pins `https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER20.0_data.tar.gz` by size and sha256, with the member prefix and number of families that tarball has
+- **THEN** it pins `https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER20.0_data.tar.gz` at 3,036,908,051 bytes with sha256 `51e8205fdf1517062457adaef64743a11b0b45e5363b5f6f89abb0daa35e33ba`, the prefix `PANTHER20.0_data/` and 15,790 families
 
 #### Scenario: Checked by hand
 

@@ -1,0 +1,14 @@
+{
+  "families": 15790,
+  "files": {
+    "treegrafter/20/library.sha256": "d5c6c70b65009a7f6e0d0eafbcea331c5100dd534363aee5b59881fa8cdd834e"
+  },
+  "prefix": "PANTHER20.0_data/",
+  "releases": {},
+  "tarball": {
+    "bytes": 3036908051,
+    "sha256": "51e8205fdf1517062457adaef64743a11b0b45e5363b5f6f89abb0daa35e33ba",
+    "url": "https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER20.0_data.tar.gz"
+  },
+  "version": "20"
+}

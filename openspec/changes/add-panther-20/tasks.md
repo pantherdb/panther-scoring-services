@@ -119,7 +119,7 @@ Every task here merges to `main` as it's ready: a pinned release isn't served, s
   - check whether ENDPU and the form's six example IDs are in 20, and what they map to, and record it in Notes for 5.6.
 
   Verify with `pytest`, with both releases' data required (spec: refmap-engine, "Parity with the reference")
-- [ ] 4.2 hmmscore 20, published at `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`:
+- [x] 4.2 hmmscore 20, published at `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`:
   - `data manifest --panther 20` with the tarball's prefix, which pins 20. `RELEASES` gains it in 5.1;
   - build 20's data sample (spec: hmmscore-data, "A data sample for release 20"), publish it as a new release asset with its own manifest, and commit each architecture's `hmmscan` table;
   - the reference image (HMMER 3.1b2) makes 20's goldens on it, under `engine/tests/golden/hmmscore/20/`.
@@ -219,9 +219,11 @@ Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and
 
 Group 4 is on `feat/add-panther-20-group-4`. 4.1, refmap 20, is done (2026-12-10). 4.0, pinned isn't served, is done (2026-12-11): refmap and hmmscore pin 19 and 20, and serve 19 alone. The engine's 2,228 tests and the API's 682 pass natively; the engine image's run is the pull request's CI.
 
-4.2, hmmscore 20, is done but for publishing its sample (2026-12-10). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. `hmmscore-sample-2` is published as a pre-release (2026-12-11), and a fetch from GitHub into an empty folder matches its manifest. **Next:** tick 4.2 once #104's CI passes. Its first run failed before the upload, on the sample's 404, and on the secret scan: `.gitleaks.toml` allowed refmap's `APICC` and `APIME` checksums only in `refmap/data.json`, the manifest's name before group 1, so its allowlist now names `refmap/pins/<release>.json`.
+4.2, hmmscore 20, is done (2026-12-11). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. `hmmscore-sample-2` is published as a pre-release (2026-12-11), and a fetch from GitHub into an empty folder matches its manifest. #104's CI passed on `f032599`: the engine image ran 2,320 tests on amd64 and on arm64, none skipped, with data required. Its first run had failed before the upload, on the sample's 404, and on the secret scan: `.gitleaks.toml` allowed refmap's `APICC` and `APIME` checksums only in `refmap/data.json`, the manifest's name before group 1, so its allowlist now names `refmap/pins/<release>.json`.
 
-Done so far toward later tasks, for refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file; the CI logs are still to check) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
+**Next:** review and merge #104. Then 4.3, treegrafter 20's library, which can merge to `main` as it's ready.
+
+Done so far toward later tasks, for refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file, and #104's logs show no test needing either release's data skipped) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
 
 **`feat/add-panther-20-group-4` can merge to `main` before or after step 1's deploy (3.4).** With 4.0, 20 is pinned but not served: `RELEASES` is `("19",)` for the three services, so step 1's API offers 19 alone, whichever commit its image is built from. 20 is offered from 5.1's pull request, deployed with 20's data in 6.3.
 
@@ -241,7 +243,7 @@ The example still shows a subfamily, a family and no hit on 20, so it can stay. 
 ### Blockers
 
 - **Step 2** waits on step 1's deploy (3.4).
-- **Group 4:** 4.2 waits on #104's CI. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
+- **Group 4:** 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
 - **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).
 - **7.5, treegrafter's 20,** waits on its PAINT file being vetted and published.
 

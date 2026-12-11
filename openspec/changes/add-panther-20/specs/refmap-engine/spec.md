@@ -16,6 +16,20 @@ The engine SHALL publish the PANTHER releases refmap serves, `RELEASES`, `("19",
 - **WHEN** IDs are mapped for `ENDPU` in release `"18"`
 - **THEN** mapping fails with an error that isn't an input error, and no file is read
 
+### Requirement: Pinned releases
+
+The engine SHALL publish `PINNED`, the PANTHER releases refmap has pins for, in ascending order, from `panther_engine.refmap`, without needing the data folder. It MUST hold every release in `RELEASES`. Mapping, the data check and every command SHALL take any pinned release, whether or not refmap serves it yet. Only the API limits a request to `RELEASES`.
+
+#### Scenario: refmap's pinned releases
+
+- **WHEN** a caller reads `PINNED` and `RELEASES` from `panther_engine.refmap`, with `PANTHER_DATA_DIR` unset
+- **THEN** `PINNED` is `("19", "20")`, and holds every release in `RELEASES`
+
+#### Scenario: A pinned release that isn't served yet
+
+- **WHEN** a release is pinned, but isn't in `RELEASES` yet, and IDs are mapped for `ENDPU` in it
+- **THEN** they're mapped from that release's file under `refmap/<release>/`
+
 ## MODIFIED Requirements
 
 ### Requirement: Mapping IDs for one organism

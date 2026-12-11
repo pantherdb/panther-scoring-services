@@ -1,6 +1,8 @@
-"""The port against `map_panther.pl`'s output for each golden case (tests/golden/refmap/).
+"""The port against `map_panther.pl`'s output for each golden case of each release: release 19's
+in tests/golden/refmap/, and each later release's in a folder there named for it.
 
-The made-up files and the divergence cases need no data. The cases on ENDPU need the refmap data.
+The made-up files and the divergence cases need no data. The cases on ENDPU need the release's
+refmap data.
 """
 
 import json
@@ -8,46 +10,63 @@ import shutil
 from pathlib import Path
 
 import pytest
+from refmap_fixtures import EACH_RELEASE
 
 from panther_engine.cli import main
-from panther_engine.refmap import parity
-from panther_engine.refmap.mapping import read_id_list
-from panther_engine.refmap.organisms import CLASSIFICATION
+from panther_engine.refmap import PINNED, parity
+from panther_engine.refmap.mapping import classification_file, read_id_list
 
 GOLDEN = Path(__file__).parent / "golden" / "refmap"
-CASES = parity.read_cases(GOLDEN)
-WITHOUT_DATA = [case for case in CASES if case.file is not None or case.refused is not None]
-ON_DATA = [case for case in CASES if case.file is None and case.refused is None]
+# Each release's golden folder and its cases.
+FOLDERS = {release: parity.golden_folder(release, GOLDEN) for release in PINNED}
+CASES = {release: parity.read_cases(folder) for release, folder in FOLDERS.items()}
+# Release 19's, for the tests of the comparison itself.
+CASES_19 = CASES["19"]
+ON_DATA_19 = [case for case in CASES_19 if case.file is None and case.refused is None]
+WITHOUT_DATA = [
+    pytest.param(release, case, id=f"panther-{release}-{case.name}")
+    for release, cases in CASES.items()
+    for case in cases
+    if case.file is not None or case.refused is not None
+]
+ON_DATA = [
+    pytest.param(
+        release,
+        case,
+        marks=pytest.mark.data("refmap", panther=release),
+        id=f"panther-{release}-{case.name}",
+    )
+    for release, cases in CASES.items()
+    for case in cases
+    if case.file is None and case.refused is None
+]
 
 
-def name(case: parity.Case) -> str:
-    return case.name
-
-
-def test_every_case_has_its_output() -> None:
-    assert sorted(path.name for path in (GOLDEN / "out").iterdir()) == sorted(
-        f"{case.name}.out" for case in CASES
+@pytest.mark.parametrize("panther", PINNED)
+def test_every_case_has_its_output(panther: str) -> None:
+    assert sorted(path.name for path in (FOLDERS[panther] / "out").iterdir()) == sorted(
+        f"{case.name}.out" for case in CASES[panther]
     )
 
 
-@pytest.mark.parametrize("case", WITHOUT_DATA, ids=name)
-def test_made_up_and_divergence_cases(case: parity.Case, tmp_path: Path) -> None:
-    assert parity.check_case(case, GOLDEN, tmp_path / "no-data") == []
+@pytest.mark.parametrize(("panther", "case"), WITHOUT_DATA)
+def test_made_up_and_divergence_cases(panther: str, case: parity.Case, tmp_path: Path) -> None:
+    assert parity.check_case(case, FOLDERS[panther], tmp_path / "no-data", panther=panther) == []
 
 
-@pytest.mark.data("refmap")
-@pytest.mark.parametrize("case", ON_DATA, ids=name)
-def test_cases_on_the_pinned_data(case: parity.Case, refmap_data: Path) -> None:
-    assert parity.check_case(case, GOLDEN, refmap_data.parents[1]) == []
+@pytest.mark.parametrize(("panther", "case"), ON_DATA)
+def test_cases_on_the_pinned_data(panther: str, case: parity.Case, data_dir: Path) -> None:
+    assert parity.check_case(case, FOLDERS[panther], data_dir, panther=panther) == []
 
 
-@pytest.mark.data("refmap")
-def test_the_release_lists_cover_every_endpu_id(refmap_data: Path) -> None:
-    ids = parity.file_ids(refmap_data / CLASSIFICATION / "ENDPU")
-    listed = read_id_list((GOLDEN / "release" / "test_geneList_values").read_bytes())
+@pytest.mark.parametrize("panther", EACH_RELEASE)
+def test_the_release_lists_cover_every_endpu_id(panther: str, data_dir: Path) -> None:
+    ids = parity.file_ids(classification_file("ENDPU", data_dir, panther=panther))
+    release = FOLDERS[panther] / "release"
+    listed = read_id_list((release / "test_geneList_values").read_bytes())
 
     assert sorted(listed) == sorted(ids)
-    assert len(read_id_list((GOLDEN / "release" / "test_geneList").read_bytes())) == 450
+    assert len(read_id_list((release / "test_geneList").read_bytes())) == 450
 
 
 @pytest.fixture
@@ -135,7 +154,7 @@ def test_parity_check_without_a_data_folder_still_checks_what_needs_none(
         "0 differences" in captured.out
     )
     assert "test_geneList: not checked: it needs the refmap data" in captured.out
-    assert f"{len(ON_DATA)} cases not checked" in captured.err
+    assert f"{len(ON_DATA_19)} cases not checked" in captured.err
     assert "PANTHER_DATA_DIR" in captured.err
     assert "Traceback" not in captured.err
 

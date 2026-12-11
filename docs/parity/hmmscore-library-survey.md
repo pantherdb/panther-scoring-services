@@ -264,6 +264,46 @@ Every check on families or models that found something in the full library finds
 - **How it was pressed:** its records were cut out of `binHmm.h3m` and pressed as they are by HMMER 3.4, in the engine image on amd64 (decision of 2026-11-10, above), with the `sample build` of `b1a6db6`. Its `binHmm.h3m` is those records, byte for byte; the build checks that it is.
 - **Its scores, on amd64:** the same as the full library's for all 11 of the example's domains. For `test.fasta`, 256 of the 257 models both hit score the same; `PTHR24228.SF63` scores 47.7 bits instead of 47.8, from the sample's 3.4-pressed `.h3p`. Its E-values are smaller than the full library's: `hmmscan` multiplies each P-value by the 456 models searched instead of 144,361.
 
+## Release 20's Sample
+
+`hmmscore-sample-2` is release 20's sample, built on 2026-12-10 by `hmmscore-sample-1`'s rule, as far as release 20 has those families (`add-panther-20`, design.md). `engine/src/panther_engine/hmmscore/pins/20-sample.json` pins it.
+
+**Release 20's library.** `PANTHER20.0_hmmscoring.tgz`, 18,106,278,341 bytes, sha256 `6b05a77df3918347773019aaf88cab957e0d20f91677c12f61fe5fe9081cef7f`, from `https://data.pantherdb.org/ftp/hmm_scoring/20.0/`, downloaded on 2026-12-10. The survey read it in 203 s, natively on an Apple Silicon Mac, with `--prefix scratch2/debert/panther_build/target_seed_fix/famlib/rel/PANTHER20.0_altVersion/hmmscoring/PANTHER20.0/`, its members' folder:
+
+- **Members:** 298,639, none the layout lacks and none outside the prefix. 15,790 family and 117,735 subfamily model files, every one `HMMER3/f [3.1b2 | February 2015]`.
+- **`names.tab`:** 133,525 lines, an ID for each model file, none repeated, every one keyed by its ID.
+- **One-subfamily families:** 5,160, each subfamily's model file the family's (`model-legacy-id`, `one-subfamily-copy`).
+- **`binHmm`:** 134,047 models, 5,682 of them in no model file (`binhmm-not-in-books`): the 5,160 one-subfamily subfamilies' and 522 `PTHRnnnnn..pir` models.
+- **What changed from release 19:** `name-without-model` finds nothing. Every other check finds what it found in release 19, or nothing in both.
+
+**Its families.** All 14 of `hmmscore-sample-1`'s are in release 20, and are in `hmmscore-sample-2`. Two more are added:
+
+| Family | Model files | Bytes | Why it's in |
+| ------ | ----------- | ----- | ----------- |
+| `PTHR18976` | 8 | 1,512,514 | The example's hits: 7 of the 9 models that pass 1e-3 on release 20's full library. Its best is the example's best there, `PTHR18976.SF2.pir`, 482.9 bits, E-value 3.6e-144 |
+| `PTHR47970` | 24 | 12,334,660 | New. The example's other 2 hits that pass 1e-3: `SF38` at 27.6 bits and `SF41` at 21.4 |
+| `PTHR10489` | 48 | 8,194,395 | `test.fasta`'s best on release 20's full library: `PTHR10489.SF627.pir`, 310.7 bits |
+| `PTHR24232` | 36 | 5,947,218 | `test.fasta`'s hits: 186.0 bits, the family model |
+| `PTHR24226` | 6 | 1,016,153 | `test.fasta`'s hits: 176.6 bits, the family model |
+| `PTHR24229` | 41 | 8,001,616 | `test.fasta`'s hits: 174.6 bits, `SF112` |
+| `PTHR24237` | 11 | 1,787,158 | `test.fasta`'s hits: 170.3 bits, the family model |
+| `PTHR24231` | 19 | 3,129,943 | `test.fasta`'s hits: 169.8 bits, the family model |
+| `PTHR24228` | 30 | 5,246,318 | `test.fasta`'s hits: 166.7 bits, `SF8` |
+| `PTHR24230` | 45 | 7,888,100 | `test.fasta`'s hits: 165.5 bits, the family model |
+| `PTHR24225` | 39 | 6,487,361 | `test.fasta`'s hits: 164.9 bits, the family model |
+| `PTHR24234` | 11 | 1,824,357 | `test.fasta`'s hits: 162.4 bits, the family model |
+| `PTHR24068` | 137 | 12,160,442 | In `hmmscore-sample-1` for `name-without-model`, which release 20 doesn't have. Kept for its many subfamilies, 136, and its `..pir` model |
+| `PTHR34093` | 4 | 913,192 | A `..pir` model, as in `hmmscore-sample-1`. Its consensus gives release 19's |
+| `PTHR35774` | 3 | 50,518 | `hmmscore-sample-1`'s one-subfamily family, which has two subfamilies in release 20 |
+| `PTHR34812` | 2 | 39,264 | New. Release 20's smallest one-subfamily family, showing `model-legacy-id`, `one-subfamily-copy` and `binhmm-not-in-books`, and the golden tie |
+
+`test.fasta`'s ten families are release 19's ten: on release 20's full library, 817 models in 57 families pass the cutoff, and these ten's best models score highest. Release 20's `test.fasta` is release 19's, byte for byte.
+
+- **Its size:** 39,276,712 bytes as a tarball, and 159,634,051 unpacked, in 470 files: 464 model files, `names.tab`'s 464 lines, the README and the four pressed files, of 467 models.
+- **How it was pressed:** as `hmmscore-sample-1`, in the engine image under Docker's emulated amd64, with `sample build --panther 20`, in 6.5 minutes.
+- **Its scores:** the same as the full library's, on amd64, for all 15 of the example's domains that both have. For `test.fasta`, all 269 models that both hit score the same, the sample's on amd64 and the full library's on arm64.
+- **The survey's checks on it:** `model-legacy-id`, `one-subfamily-copy` and `binhmm-not-in-books` find something, and no other does, as on release 20's full library. `tests/test_hmmscore_sample_data.py` checks this for each release.
+
 ## HMMER 3.1b2 Against 3.4
 
 Production most likely ran HMMER 3.1b2 (engine developer, 2026-11-09). Task 10.1 compared it with 3.4, the image's, on amd64:

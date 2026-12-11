@@ -1,6 +1,7 @@
-"""treegrafter's PANTHER releases: each served release's pin file, the release every entry point
-reads, each release's own annotation releases and active one, and the refusal of a release
-treegrafter doesn't serve before anything is read, written or run."""
+"""treegrafter's PANTHER releases: each pinned release's pin file, the served releases among them,
+the release every entry point reads, any pinned release taken whether it's served or not, each
+release's own annotation releases and active one, and the refusal of a release treegrafter doesn't
+pin before anything is read, written or run."""
 
 import io
 import json
@@ -24,6 +25,7 @@ from panther_engine.core.data import MissingDataError
 from panther_engine.treegrafter import (
     DATA_VERSION,
     DEFAULT_RELEASE,
+    PINNED,
     RELEASES,
     TreegrafterInput,
     annotations,
@@ -35,7 +37,7 @@ from panther_engine.treegrafter import (
 from panther_engine.treegrafter import scoring as scoring_module
 
 UNPINNED = "18"
-# A made-up second PANTHER release, served only where a test patches it in.
+# A made-up second PANTHER release, pinned but not served, only where a test patches it in.
 SECOND = "98"
 URL = "https://data.example.org/TreeGrafter/library.tar.gz"
 FIRST_DATE, SECOND_DATE = "2026-08-28", "2026-12-12"
@@ -58,8 +60,13 @@ def test_the_releases_are_ascending_and_hold_the_default() -> None:
     assert DATA_VERSION == DEFAULT_RELEASE
 
 
+def test_every_served_release_is_pinned() -> None:
+    assert list(PINNED) == sorted(PINNED, key=int)
+    assert set(RELEASES) <= set(PINNED)
+
+
 def test_each_release_has_its_own_pin_file_naming_only_its_folder_and_paint_folder() -> None:
-    for release in RELEASES:
+    for release in PINNED:
         pinned = json.loads(data.manifest_path(release).read_text())
         assert pinned["version"] == release
         assert pinned["prefix"] == data.default_prefix(release)
@@ -115,7 +122,7 @@ def test_an_unpinned_release_is_refused_naming_the_releases_before_anything_else
     monkeypatch.setattr(scoring_module.hmmer, "hmmsearch", refuse)
     monkeypatch.setattr(data, "open_https", refuse)
 
-    with pytest.raises(ValueError, match=rf"'{UNPINNED}'.*{', '.join(RELEASES)}") as raised:
+    with pytest.raises(ValueError, match=rf"'{UNPINNED}'.*{', '.join(PINNED)}") as raised:
         REFUSING[name](None)
 
     assert "PANTHER_DATA_DIR" not in str(raised.value)
@@ -147,7 +154,7 @@ def test_every_command_refuses_an_unpinned_release_writing_nothing(
     assert exited.value.code != 0
     err = capsys.readouterr().err
     assert f"'{UNPINNED}'" in err
-    assert all(release in err for release in RELEASES)
+    assert all(release in err for release in PINNED)
     assert list(empty.iterdir()) == []
 
 
@@ -235,7 +242,7 @@ class Two:
 
 @pytest.fixture
 def two(tmp_path: Path, empty: Path, monkeypatch: pytest.MonkeyPatch) -> Two:
-    monkeypatch.setattr(data, "RELEASES", (*RELEASES, SECOND))
+    monkeypatch.setattr(data, "PINNED", (*PINNED, SECOND))
     monkeypatch.setattr(data, "open_https", refuse)
     pins: dict[str, Path] = {}
     files: dict[str, Path] = {}
@@ -363,7 +370,7 @@ def test_the_data_check_names_the_release_that_is_missing(
     two: Two, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     third = "97"
-    monkeypatch.setattr(data, "RELEASES", (*data.RELEASES, third))
+    monkeypatch.setattr(data, "PINNED", (*data.PINNED, third))
 
     with pytest.raises(MissingDataError, match=rf"PANTHER {third}, .*treegrafter/{third}"):
         check_data(two.folder, panther=third)

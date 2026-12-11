@@ -1,5 +1,6 @@
-"""refmap's PANTHER releases: each served release's pins, the release every entry point reads, and
-the refusal of a release refmap doesn't serve before anything is read or written."""
+"""refmap's PANTHER releases: each pinned release's pins, the served releases among them, the
+release every entry point reads, any pinned release taken whether it's served or not, and the
+refusal of a release refmap doesn't pin before anything is read or written."""
 
 import json
 from collections.abc import Callable, Mapping
@@ -13,6 +14,7 @@ from panther_engine.refmap import (
     DATA_VERSION,
     DEFAULT_RELEASE,
     ORGANISM_CODES,
+    PINNED,
     RELEASES,
     RefmapInput,
     check_classification_json,
@@ -45,8 +47,25 @@ def test_the_releases_are_ascending_and_hold_the_default() -> None:
     assert DATA_VERSION == DEFAULT_RELEASE
 
 
+def test_every_served_release_is_pinned() -> None:
+    assert list(PINNED) == sorted(PINNED, key=int)
+    assert set(RELEASES) <= set(PINNED)
+
+
+@pytest.mark.parametrize("panther", PINNED)
+def test_every_pinned_release_is_taken_whether_or_not_its_served(
+    panther: str, empty: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status = main(["refmap", "data", "verify", "--data-dir", str(empty), "--panther", panther])
+
+    # The folder is empty, so the check fails on the release's missing files, not its name.
+    assert status == 1
+    assert f"missing: refmap/{panther}/" in capsys.readouterr().out
+    assert organism_codes(panther)
+
+
 def test_each_release_has_its_own_pin_files_naming_only_its_folder() -> None:
-    for release in RELEASES:
+    for release in PINNED:
         manifest = json.loads(manifest_path(release).read_text())
         assert manifest["version"] == release
         assert all(name.startswith(f"refmap/{release}/") for name in manifest["files"])
@@ -92,7 +111,7 @@ def test_an_unpinned_release_is_refused_naming_the_releases_before_any_path_is_r
     # MissingDataError, so a ValueError shows the release was refused first.
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    with pytest.raises(ValueError, match=rf"'{UNPINNED}'.*{', '.join(RELEASES)}") as raised:
+    with pytest.raises(ValueError, match=rf"'{UNPINNED}'.*{', '.join(PINNED)}") as raised:
         REFUSING[name](None)
 
     assert "PANTHER_DATA_DIR" not in str(raised.value)
@@ -112,7 +131,7 @@ def test_a_fetch_of_an_unpinned_release_downloads_and_writes_nothing(
     assert exited.value.code != 0
     err = capsys.readouterr().err
     assert f"'{UNPINNED}'" in err
-    assert all(release in err for release in RELEASES)
+    assert all(release in err for release in PINNED)
     assert list(empty.iterdir()) == []
 
 
@@ -266,7 +285,8 @@ def test_a_fetch_refuses_a_manifest_for_another_release(
 
 @pytest.fixture
 def two_releases(monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
-    """The default release and a made-up second one, `98`, which maps for ENDPU alone."""
+    """The default release and a made-up second one, `98`, pinned but not served, which maps for
+    ENDPU alone."""
     second = "98"
     codes: Mapping[str, frozenset[str]] = {
         **organisms_module._CODES,  # pyright: ignore[reportPrivateUsage]
@@ -276,7 +296,7 @@ def two_releases(monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
         **organisms_module._NAMES,  # pyright: ignore[reportPrivateUsage]
         second: {"ENDPU": "Endocarpon pusillum"},
     }
-    monkeypatch.setattr(organisms_module, "RELEASES", (*RELEASES, second))
+    monkeypatch.setattr(organisms_module, "PINNED", (*PINNED, second))
     monkeypatch.setattr(organisms_module, "_CODES", codes)
     monkeypatch.setattr(organisms_module, "_NAMES", names)
     return DEFAULT_RELEASE, second
@@ -284,6 +304,7 @@ def two_releases(monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
 
 def test_each_release_maps_from_its_own_file(two_releases: tuple[str, str], empty: Path) -> None:
     first, second = two_releases
+    assert second not in RELEASES
     for release, family in ((first, "PTHR11111"), (second, "PTHR22222")):
         path = empty / "refmap" / release / "panther_classification" / "ENDPU"
         path.parent.mkdir(parents=True)

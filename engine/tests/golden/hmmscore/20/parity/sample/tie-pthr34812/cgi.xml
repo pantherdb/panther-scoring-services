@@ -1,0 +1,20 @@
+<scores>
+  <id>PTHR34812</id>
+  <eval>4.7e-30</eval>
+  <align>
+&gt;&gt; sequence  
+   #    score  bias  c-Evalue  i-Evalue hmmfrom  hmm to    alifrom  ali to    envfrom  env to     acc
+ ---   ------ ----- --------- --------- ------- -------    ------- -------    ------- -------    ----
+   1 !   98.0   7.4   1.1e-32   1.1e-32       1      40 []       1      40 []       1      40 [] 0.99
+
+  Alignments for each domain:
+  == domain 1  score: 98.0 bits;  conditional E-value: 1.1e-32
+  PTHR34812.orig.30.pir  1 madttgRIPLWliGtvaGilVIglvGvfFYGsYSgLGssl 40
+                           madttgRIPLWliGtvaGilVIglvGvfFYGsYSgLGssl
+               sequence  1 MADTTGRIPLWLIGTVAGILVIGLVGVFFYGSYSGLGSSL 40
+                           9**************************************8 PP
+
+
+
+  </align>
+</scores>

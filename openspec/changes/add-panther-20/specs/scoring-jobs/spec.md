@@ -33,7 +33,7 @@ A `csnp`, `refmap`, `hmmscore` or `treegrafter` job SHALL read the data of the r
 
 ### Requirement: Startup check of each PANTHER release
 
-When it starts, the API SHALL check each pinned release of the refmap, hmmscore and treegrafter data on its own, with the engine's data check for that release. For each release that is missing or incomplete, it MUST log one error naming the service and the release, and saying that service's jobs for that release will fail, and MUST still start.
+When it starts, the API SHALL check each release the refmap, hmmscore and treegrafter services serve on its own, with the engine's data check for that release. For each release that is missing or incomplete, it MUST log one error naming the service and the release, and saying that service's jobs for that release will fail, and MUST still start.
 
 #### Scenario: One release missing
 

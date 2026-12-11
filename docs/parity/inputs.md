@@ -131,7 +131,7 @@ The scoring form's example, from the legacy site's help page (`tips_exampleCsnpI
 
 ## `refmap`
 
-Quirk IDs (`REFMAP-1`, …) refer to [refmap-legacy-behaviour.md](refmap-legacy-behaviour.md). Each case is an ID list, mapped by `map_panther.pl` against one organism's classification file in the pinned release, or against a small made-up file. The cases are listed in `engine/tests/golden/refmap/cases.json`, in this order.
+Quirk IDs (`REFMAP-1`, …) refer to [refmap-legacy-behaviour.md](refmap-legacy-behaviour.md). Each case is an ID list, mapped by `map_panther.pl` against one organism's classification file in a pinned release, or against a small made-up file. The cases are listed in `engine/tests/golden/refmap/cases.json`, in this order, for release 19, and each later release has a golden folder of its own named for it, such as `engine/tests/golden/refmap/20/`, with the same cases and its own outputs.
 
 | Folder | What it is | Made by |
 | ------ | ---------- | ------- |
@@ -143,7 +143,9 @@ The parity tests compare the first two fields of each output line with the port'
 
 ### Against ENDPU
 
-`Endocarpon_pusillum_ENDPU`, the organism of the data's own test. Its file has 9,228 lines, 1,563 of them `NOHIT`. These cases need the refmap data.
+`Endocarpon_pusillum_ENDPU`, the organism of the data's own test. Its file has 9,228 lines in both releases: 1,563 of them `NOHIT` in 19, and 1,550 in 20. These cases need the refmap data.
+
+**In release 20,** every hand-made case gives the same output as in 19, so each still shows what the table says. Only the data's own test lists map differently: 137 of `test_geneList`'s 450 IDs, and 2,754 of `test_geneList_values`'s 9,228, mostly to another subfamily. 20's test lists are the same files as 19's.
 
 | Case | IDs | What it shows |
 | ---- | --- | ------------- |
@@ -192,11 +194,18 @@ The port refuses these, where the reference answered. Each case names the error 
 - **Differences:** none. The first two fields of every line of `map_panther.pl`'s output equal the port's mapping.
 - **Time:** 81 s.
 
+**Release 20.** On 2026-12-10, `panther-engine refmap parity full --panther 20` ran the same way, on the 2026-12-15 release (`engine/src/panther_engine/refmap/pins/20.json`), with the same seed:
+
+- **Organisms:** 1,457, every one in the release.
+- **IDs compared:** 22,678,216. That's the release's 22,532,516, and 100 extras for each organism.
+- **Differences:** none.
+- **Time:** 82 s.
+
 The extras are 20 of the organism's IDs repeated, 20 lower-cased, 20 with `-2`, 20 with `.1`, and 20 from the next organism's file. Divergences 9 and 10 can't arise in the run: every organism has its file, and every ID in the release is one the API accepts.
 
 ## `hmmscore`
 
-Quirk IDs (`HMMSCORE-1`, …) refer to [hmmscore-legacy-behaviour.md](hmmscore-legacy-behaviour.md), whose Golden Inputs proposed most of these cases. Each case is one protein, scored by the CGI, `scoreAlignXml.cgi`, and by `pantherScore.pl -D B -n`, with HMMER 3.1b2, against the data sample `hmmscore-sample-1`, and, in the staging run, against the full library. The cases are listed in `engine/tests/golden/hmmscore/parity/cases.json`, in this order, and each input's source and sha256 is in that folder's README.
+Quirk IDs (`HMMSCORE-1`, …) refer to [hmmscore-legacy-behaviour.md](hmmscore-legacy-behaviour.md), whose Golden Inputs proposed most of these cases. Each case is one protein, scored by the CGI, `scoreAlignXml.cgi`, and by `pantherScore.pl -D B -n`, with HMMER 3.1b2, against each release's data sample, `hmmscore-sample-1` for PANTHER 19 and `hmmscore-sample-2` for PANTHER 20, and, in the staging run, against release 19's full library. Release 19's cases are listed in `engine/tests/golden/hmmscore/parity/cases.json`, in this order, and release 20's in `20/parity/cases.json`. Each input's source and sha256 is in the golden folder's README. The table gives release 19's; release 20's differences are below it.
 
 | Folder | What it is | Made by |
 | ------ | ---------- | ------- |
@@ -220,6 +229,14 @@ A case's expected result comes from `best.tsv`: no hit when it's empty; otherwis
 | `apoe-uncommon` | The example with `B`, `J`, `O`, `U`, `X` and `Z` | The uncommon letters, which both versions read |
 | `apoe-dot`, `apoe-underscore`, `apoe-tilde`, `apoe-star` | The example with three of the character, after residues 80, 160 and 240 | What `add-hmmscore-job` left for the goldens: 3.4 scores them as 3.1b2 did, on PANTHER's models. All four give 417.9 bits |
 | `titin-10000` | The first 10,000 residues of titin, UniProt Q8WZ42 | The API's residue limit ([divergence 11](divergences.md)), and the time limit's check in the staging run. No family of titin's is in the sample, so there it has no hit. On the full library, it's `PTHR11100:SF29`, titin, at 19443.0 bits |
+
+**In release 20,** the cases are release 19's, on `hmmscore-sample-2`, and every case with a hit has the same hit as in 19. The example's is `PTHR18976:SF2` at 482.9 bits, and `test`'s `PTHR10489:SF627` at 310.7. `test.fasta` hits 817 models in 57 families on release 20's full library. Three cases needed new inputs, since release 20's models don't give what release 19's inputs were there for ([the golden README](../../engine/tests/golden/hmmscore/README.md#20parity)):
+
+| Case | Sequence in release 20 | What it shows |
+| ---- | ---------------------- | ------------- |
+| `tie-pthr34812`, for `tie-pthr35774` | PTHR34812's consensus, 40 residues. PTHR35774 has two subfamilies in 20, and its consensus gives SF2 alone | The family model and its one subfamily's tie, at 98.0 bits and 4.7e-30 on the sample. The CGI showed `PTHR34812`, and the port reports `PTHR34812:SF3` ([divergence 13](divergences.md)) |
+| `over-cutoff` | APOE's residues 190 to 209. Release 19's residues 189 to 208 give 0.001 in 20, on the cutoff | One row, `PTHR18976.SF2.pir` at 11.5 bits and 0.0039: no hit (`HMMSCORE-5`'s cutoff) |
+| `best-over-cutoff` | Residues 421 to 432 of the consensus of `PTHR47970.SF29.pir`. Release 19's input has its best model under 1e-3 in 20 | The best model by score, SF40 at 11.8 bits, is over 1e-3, at 0.0012, beside SF29 under it, at 11.6 bits and 0.00075: no hit. Found by release 19's search, on release 20's sample, and the same with 3.1b2 and 3.4 |
 
 ### What Isn't in the hmmscore Set
 

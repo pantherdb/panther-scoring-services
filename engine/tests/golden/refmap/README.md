@@ -1,6 +1,6 @@
 # refmap Golden Files
 
-The reference outputs the `refmap` port must match, and the inputs that produced them. The reference is RefProteomeMapper's `map_panther.pl` at `4fc6a09`, run in the `refmap-reference` image against the pinned PANTHER 19 release (`src/panther_engine/refmap/pins/19.json`). How they are made, and why each case is in the set, is in [docs/parity/](../../../../docs/parity/README.md): `golden-setup.md` and `inputs.md`.
+The reference outputs the `refmap` port must match, and the inputs that produced them. The reference is RefProteomeMapper's `map_panther.pl` at `4fc6a09`, run in the `refmap-reference` image against each pinned release: PANTHER 19's (`src/panther_engine/refmap/pins/19.json`) in this folder, and PANTHER 20's (`pins/20.json`) in `20/`. How they are made, and why each case is in the set, is in [docs/parity/](../../../../docs/parity/README.md): `golden-setup.md` and `inputs.md`.
 
 Every file here is stored byte for byte (`-text` in `.gitattributes`). `cases/crlf.classification` and `cases/list-endings.list` carry carriage returns on purpose, and `cases/non-ascii-id.list` a Latin-1 byte.
 
@@ -83,15 +83,28 @@ Written by `panther-engine refmap parity reference` in the `refmap-reference` im
 | `out/unknown-organism.out` | `unknown-organism`: refused by the port, divergence 9 | `0c5d7be678a51ca8b63fc39086c4d53d11822589c5cffb990a3e6cea1a4ad9b0` |
 | `out/missing-file.out` | `missing-file`: refused by the port, divergence 9 | `d40b386186a8ea17d67e88d8c7671cd5d63cb52d780362afe99a17c23fb4a88c` |
 
+## `20/`: Release 20
+
+Made on 2026-12-10 against the pinned PANTHER 20 release, the 2026-12-15 release in `generic_mapping/archive/2026-12-15/` (`src/panther_engine/refmap/pins/20.json`), with the same reference: the `map_panther.pl` published in that folder is byte for byte `4fc6a09`'s. It has the same layout as this folder:
+
+- **`20/cases.json` and `20/cases/`** are copies of this folder's, byte for byte, with the same sha256s.
+- **`20/release/`** holds 20's test lists, downloaded unchanged on 2026-12-10 from `archive/2026-12-15/`. They're the same files as 19's, with the same sha256s.
+- **`20/out/`** was written by `panther-engine refmap parity reference --panther 20` in the `refmap-reference` image, with Perl 5.40.1, on 2026-12-10. Running it again gives the same bytes. Every case's output is byte for byte release 19's, with the same sha256 as above, except the two test lists':
+
+| File | Case | sha256 |
+| ---- | ---- | ------ |
+| `20/out/test_geneList.out` | `test_geneList` | `bebdea0654575f0105cf61b763971eda7d154fd0fc2a7c498746be23321c2e13` |
+| `20/out/test_geneList_values.out` | `test_geneList_values` | `071a39b4fa12fc161f64074caf6eeaa4a4f69e9c8cded650d0814e433930deef` |
+
 ## Regenerating
 
-From the repository root, with the refmap data fetched into `.data/`, after building the image ([golden-setup.md](../../../../docs/parity/golden-setup.md#refmap)):
+From the repository root, with each release's refmap data fetched into `.data/`, after building the image ([golden-setup.md](../../../../docs/parity/golden-setup.md#refmap)). `--panther` picks the release, and its golden folder: 19 writes this folder's `out/`, and 20 writes `20/out/`:
 
 ```sh
 docker run --rm -v "$PWD/engine:/work/engine" -v "$PWD/.data:/data:ro" \
   -e PANTHER_DATA_DIR=/data -e PYTHONDONTWRITEBYTECODE=1 --user "$(id -u):$(id -g)" \
-  panther-refmap-reference panther-engine refmap parity reference
-(cd engine && uv run panther-engine refmap parity check --data-dir ../.data)
+  panther-refmap-reference panther-engine refmap parity reference --panther 20
+(cd engine && uv run panther-engine refmap parity check --panther 20 --data-dir ../.data)
 ```
 
 Then update the checksums here, and commit `out/` with them.

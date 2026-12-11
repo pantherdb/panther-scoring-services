@@ -28,14 +28,14 @@ So the API serves releases side by side, every job can name one, and 19 stays un
   4. The default flips to 20 at PANTHER 20's release for refmap and hmmscore, and for treegrafter when its 20 is added.
 - **A release on every scoring job:** an optional `input.panther`. For `refmap`, `hmmscore` and `treegrafter` it's `"19"` or `"20"`, and left out, the job reads the service's default release: `"19"` until step 4, then `"20"`. For `csnp` it's `"9"`, its only release. The schema lists the allowed values and the default, so clients learn them before a `422`. Any other value is a `422` on `panther`. `tools` inputs don't take it.
 - **Each job names the release it read:** its `versions.data` is that release's entry, as today, now with `"default": true` or `false`.
-- **The versions report lists every pinned release:** for each service, one entry per release it serves, in ascending order, each with `default`. **Changed shape:** every data entry gains `default`. For example: `{"service": "hmmscore", "panther": "19", "default": false}, {"service": "hmmscore", "panther": "20", "default": true}`.
+- **The versions report lists every served release:** for each service, one entry per release it serves, in ascending order, each with `default`. **Changed shape:** every data entry gains `default`. For example: `{"service": "hmmscore", "panther": "19", "default": false}, {"service": "hmmscore", "panther": "20", "default": true}`.
 - **The refmap routes take a release:** `GET /api/v1/refmap/organisms?panther=19` and `GET /api/v1/refmap/organisms/{code}/classification?panther=19`. Without it, they answer for the default release. A release refmap doesn't serve is a `404`, like an organism it doesn't map for. An organism is checked against the chosen release's list, in a job and in the classification route.
 - **The default flips to 20 at PANTHER 20's release (step 4) for every client that names no release,** and treegrafter's when its 20 is added. **This is a behaviour change** for those callers: a request that read 19 reads 20 after that deploy. The website isn't affected, since it names its release on every call. A client that must stay on 19 sends `"panther": "19"`.
-- **No setting switches a release on or off.** The API serves every release the engine pins. Dropping 19 later is a change that removes its pins.
+- **No setting switches a release on or off.** The API serves each service's `RELEASES`, as the engine lists them. A release is pinned, and proven by its goldens, before it's served: it joins `RELEASES` in the pull request that's deployed with its data (design.md, decision 2). Dropping 19 later is a change that removes it from `RELEASES`, then its pins.
 - **Each release's data is checked at startup on its own,** and a missing release fails only its own jobs, with the generic `500`, as a missing service does today.
 - **The engine:**
   - one pin file per release instead of one `data.json`, and one organism list per release for refmap;
-  - `RELEASES` and `DEFAULT_RELEASE` exported by each of the three services, in place of `DATA_VERSION`;
+  - `RELEASES` and `DEFAULT_RELEASE` exported by each of the three services, in place of `DATA_VERSION`, and `PINNED`, the releases with pin files, which every engine command and function takes, served or not;
   - the release passed through scoring, mapping, the data checks and every data command (`--panther`);
   - treegrafter's PAINT releases pinned per PANTHER release, with the URL built from it (`paint/<release>.0/<date>/`), and `current` resolved only among that release's pins;
   - each release's active annotation release kept apart, under `treegrafter/<release>/annotations/`.
@@ -62,11 +62,11 @@ None. The release belongs to each service's existing capabilities.
 - `api-service`: the versions report lists each service's releases with `default`. The refmap organism list and classification take `?panther=`, with a `404` for a release refmap doesn't serve.
 - `scoring-ui`: the release choice on three forms when a service lists more than one release, the release on the job page, and each service's releases in the footer.
 - `refmap-data`: pins, layout, fetch, verify, organism list, pinning, CI and the classification JSON, per release.
-- `refmap-engine`: mapping, organisms, data check, command line, parity and the whole classification, per release. `RELEASES` and `DEFAULT_RELEASE`.
+- `refmap-engine`: mapping, organisms, data check, command line, parity and the whole classification, per release. `PINNED`, `RELEASES` and `DEFAULT_RELEASE`.
 - `hmmscore-data`: pins, layout, pinning, fetch and verify per release. A data sample for 20.
-- `hmmscore-engine`: scoring, data check, command line and parity per release. `RELEASES` and `DEFAULT_RELEASE` replace `DATA_VERSION`.
+- `hmmscore-engine`: scoring, data check, command line and parity per release. `RELEASES` and `DEFAULT_RELEASE` replace `DATA_VERSION`, and `PINNED` lists the releases the engine takes.
 - `treegrafter-data`: pins, layout, pinning, fetch, verify, PAINT releases, `current`, the active release and the fixture, per release.
-- `treegrafter-engine`: grafting, the annotation release, data check, command line and parity per release. `RELEASES` and `DEFAULT_RELEASE` replace `DATA_VERSION`.
+- `treegrafter-engine`: grafting, the annotation release, data check, command line and parity per release. `RELEASES` and `DEFAULT_RELEASE` replace `DATA_VERSION`, and `PINNED` lists the releases the engine takes.
 
 ## Parity
 
@@ -105,8 +105,8 @@ This change needs **no divergence row.** A 20 golden that the engine can't match
 ## Open Questions
 
 - **The refmap example on 20.** The form's example is six `ENDPU` IDs. Whether ENDPU and those IDs are in 20's classification, and what they map to, is known only once 20 is pinned. The example may need to change.
-- **Samples and goldens for 20.** This change proposes a 20 hmmscore data sample and a 20 treegrafter fixture, cut the way 19's were, so CI proves parity for both releases. The engine developer may prefer to check 20's goldens by hand on the full data instead.
+- **Samples and goldens for 20 (answered on #102, 2026-12-11).** 20 gets an hmmscore data sample and a treegrafter fixture, cut the way 19's were, so CI proves parity for both releases. If refmap's or hmmscore's 20 sample or goldens aren't ready by 2026-12-13, that service's 20 is served on a full-library parity run with no differences, and its sample, goldens and CI follow before its default flips (design.md, decision 7).
 - **treegrafter 20's tarball layout.** Only the full `PANTHER20.0_data.tar.gz` is published, not a `_trees_hmms_only` variant. For 19, the full tarball held the same library plus an older annotation file. Whether the pin command accepts 20's, or must learn to skip members, is known only once it's surveyed.
 - **The 20 PAINT file.** It's generated, but may not be vetted by the release. Its date, its GO release, and whether every node of 20's trees has an entry, which `prepare` requires, are known once it's vetted and published.
-- **The PANTHER 20 website's tree grafting until treegrafter serves 20.** A call naming `"20"` for treegrafter gets a `422` naming 19 until then. The website sends `"19"` for treegrafter, or holds grafting back. This is the website developer's call.
+- **The PANTHER 20 website's tree grafting until treegrafter serves 20 (answered on #102, 2026-12-11).** A call naming `"20"` for treegrafter gets a `422` naming 19 until then. The website's developer holds grafting back on the PANTHER 20 site until treegrafter serves 20 (task 7.5).
 - **Server disk.** Whether the server has about 72 GB free for 20 beside 19 needs checking before the fetch.

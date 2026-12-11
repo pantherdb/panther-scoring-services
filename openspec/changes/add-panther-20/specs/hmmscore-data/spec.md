@@ -4,7 +4,7 @@
 
 ### Requirement: The release a command acts on
 
-Every `panther-engine hmmscore data` and `hmmscore sample` command SHALL take `--panther <release>`, naming one of the releases the engine pins, and act on that release alone, or on the default release, `20`, without it. A release the engine doesn't pin MUST be refused before anything is read or written, naming the pinned releases.
+Every `panther-engine hmmscore data` and `hmmscore sample` command SHALL take `--panther <release>`, naming one of the releases the engine pins, whether or not it serves it yet, and act on that release alone, or on the default release, `20`, without it. A release the engine doesn't pin MUST be refused before anything is read or written, naming the pinned releases.
 
 #### Scenario: The default release
 
@@ -35,7 +35,12 @@ Release 20 SHALL have a data sample of its own, built from release 20's pinned l
 - **WHEN** release 20's sample is published
 - **THEN** release 19's sample asset and manifest are unchanged
 
-### Requirement: Pinning a release that isn't served yet
+#### Scenario: A pinned release that isn't served yet
+
+- **WHEN** a release is pinned, but isn't in hmmscore's `RELEASES` yet, and a user runs `panther-engine hmmscore data fetch --panther` naming it
+- **THEN** it fetches that release into `hmmscore/<release>/`, as for a served release
+
+### Requirement: Pinning a new release
 
 `panther-engine hmmscore data manifest` and `hmmscore sample build`, which pin a release, SHALL take a release the engine doesn't pin yet. They MUST refuse a value that can't name a release, such as `..` or `019`, before anything is read or written.
 
@@ -48,7 +53,7 @@ Release 20 SHALL have a data sample of its own, built from release 20's pinned l
 
 ### Requirement: The pinned library
 
-The engine SHALL pin each hmmscore library it serves, releases 19 and 20, in a committed manifest of its own. Each gives:
+The engine SHALL pin each hmmscore library, releases 19 and 20, in a committed manifest of its own, before it serves it. Each gives:
 
 - the tarball, by URL, size and sha256;
 - its member prefix and the number of model files;
@@ -64,7 +69,7 @@ The engine SHALL pin each hmmscore library it serves, releases 19 and 20, in a c
 #### Scenario: Release 20's pins
 
 - **WHEN** release 20's manifest is read
-- **THEN** it pins `https://data.pantherdb.org/ftp/hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz` by size and sha256, with the member prefix that tarball has
+- **THEN** it pins `https://data.pantherdb.org/ftp/hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz` at 18,106,278,341 bytes with the sha256 `6b05a77df3918347773019aaf88cab957e0d20f91677c12f61fe5fe9081cef7f`, the prefix `scratch2/debert/panther_build/target_seed_fix/famlib/rel/PANTHER20.0_altVersion/hmmscoring/PANTHER20.0/`, and 133,525 model files
 
 #### Scenario: Checked by hand
 

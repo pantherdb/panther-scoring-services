@@ -127,7 +127,7 @@ alignment
 - **`--cpu N`** is `hmmscan`'s and `hmmsearch`'s `--cpu`, 0 by default, which uses the least memory. **`--timeout S`** limits the whole search to S seconds, as the API's time limit will. Past it, the engine raises its `TimeLimitError`, and the command prints its message, "The search took longer than this service allows. Try a shorter sequence.", and exits with status 1. The API writes its own message for a job past its limit (wire-hmmscore). With no `--timeout`, the search isn't limited.
 - **`--usage`** prints, to standard error, the wall time and the largest peak memory of the tools it ran, from the kernel's accounting of child processes. Run it in a fresh process for each query.
 - **`--json`** prints the result as `score()` returns it. **`--data-dir`** overrides `PANTHER_DATA_DIR`.
-- **`--panther`** is the PANTHER release whose library it scores against, under `hmmscore/<release>/`: 19 here. Without it, the command uses the default release, `DEFAULT_RELEASE` in `src/panther_engine/hmmscore/data.py`. A release hmmscore doesn't serve is refused, naming the ones it does, before any tool runs. Every hmmscore command takes it.
+- **`--panther`** is the PANTHER release whose library it scores against, under `hmmscore/<release>/`: 19 here. Without it, the command uses the default release, `DEFAULT_RELEASE` in `src/panther_engine/hmmscore/data.py`. A release hmmscore doesn't pin is refused, naming the ones it does, before any tool runs. Every hmmscore command takes any pinned release, served or not.
 - **Exit status 1** for input it can't score, missing data or a tool that fails, with the reason on standard error.
 
 `panther-engine treegrafter score` grafts one protein as the API's `treegrafter` job will (`add-treegrafter-job`), and as EBI's `treegrafter.sh search` does: `hmmsearch` against the library's `famhmm/binHmm`, EBI's best family and its 1e-8 cutoff, EPA-ng on that family's tree, then EBI's graft node, with the active annotation release. It needs HMMER 3.4 and EPA-ng 0.3.8, so run it in the image, with the treegrafter data ([Test Data](#the-treegrafter-data)). From the repository root:
@@ -183,7 +183,7 @@ U1GLV9  PTHR28011
 U1HQ27  NOHIT
 ```
 
-- **`--panther`** is the PANTHER release, 19 here, whose data is under `refmap/19/`. Without it, the command reads the default release, `DEFAULT_RELEASE` in `src/panther_engine/refmap/organisms.py`. Every refmap command takes it, and refuses a release refmap doesn't serve, naming the ones it does, before it reads anything.
+- **`--panther`** is the PANTHER release, 19 here, whose data is under `refmap/19/`. Without it, the command reads the default release, `DEFAULT_RELEASE` in `src/panther_engine/refmap/organisms.py`. Every refmap command takes any pinned release, served or not, and refuses a release refmap doesn't pin, naming the ones it does, before it reads anything.
 - **`--organism`** is the organism's code, such as `ENDPU`: the last part of its long name. Each release has its own list, `src/panther_engine/refmap/pins/<release>-organisms.json`, with each organism's genes and those with a PANTHER ID, from that release's `stats`. It holds no organism in PANTHER's own 143 genomes, such as `HUMAN`.
 - **The IDs** come from the arguments, or from a file with `--file FILE`, read as `map_panther.pl` read its list: the text before the first tab of each line, with every carriage return removed. `--file ../.data/refmap/19/panther_classification/ARAVE` maps the largest genome, 246,021 IDs, in about half a second.
 - **The lookup is exact,** as the legacy's was: case-sensitive, with no isoform or version stripped (`REFMAP-1`). A repeated ID is mapped each time.
@@ -251,12 +251,12 @@ uv run panther-engine refmap parity check --panther 19 --data-dir ../.data
 
 `--panther` picks the release's data and its golden folder; `--golden DIR` overrides the folder. It exits with status 1 if any line differs. Without a data folder, it still checks the made-up files and the refused cases, lists the cases on ENDPU as not checked, and exits with status 1. Making the goldens needs `map_panther.pl`, in the `refmap-reference` image: see [golden-setup.md](../parity/golden-setup.md#refmap).
 
-For `hmmscore`, `tests/test_hmmscore_parity.py` reads `tests/golden/hmmscore/parity/`. Each case's expected hit comes from the reference's files: `best.tsv`'s tied IDs, with divergence 13 picking one, its name, E-value and score from that line, and the alignment from that ID's `hmmsearch` report, by the CGI's rule:
+For `hmmscore`, `tests/test_hmmscore_parity.py` reads each release's goldens: 19's in `tests/golden/hmmscore/parity/`, and 20's in `tests/golden/hmmscore/20/parity/`. Each case's expected hit comes from the reference's files: `best.tsv`'s tied IDs, with divergence 13 picking one, its name, E-value and score from that line, and the alignment from that ID's `hmmsearch` report, by the CGI's rule:
 
 | Test | Needs | Checks |
 | ---- | ----- | ------ |
 | The goldens' own checks | Nothing | Every case's inputs and reference files are there; `cgi.xml` agrees with `best.tsv` and the reports; a hand-changed E-value fails, naming its case |
-| The cases on the sample | `tools("hmmscan", "hmmsearch")`, `data("hmmscore")` | Every case gives its golden hit, or no hit, on the data sample: `sample/` on amd64, and `sample-arm64/` where a case's result differs on arm64 |
+| The cases on the sample | `tools("hmmscan", "hmmsearch")`, `data("hmmscore", panther=<release>)` | Every case of each release gives its golden hit, or no hit, on that release's data sample: `sample/` on amd64, and `sample-arm64/` where a case's result differs on arm64 |
 
 `tests/test_hmmscore_scoring.py` tests each rule with fake tools, and `tests/test_hmmscore_scoring_tools.py` runs `score()` end to end with HMMER 3.4.
 
@@ -311,22 +311,30 @@ docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" engine
 
 ### The hmmscore Data Sample
 
-The hmmscore tests read a sample of PANTHER 19's HMM library: 14 whole families, chosen for the site's example, for `test.fasta`'s hits and for each variant the [library survey](../parity/hmmscore-library-survey.md#the-sample) found. It holds their `names.tab` lines, their models pressed by HMMER 3.4, and the library's README. The full library is 67 GB, too big for a laptop or a CI runner.
+The hmmscore tests read a sample of each release's HMM library: whole families, chosen for the site's example, for `test.fasta`'s hits and for each variant the [library survey](../parity/hmmscore-library-survey.md#the-sample) found. It holds their `names.tab` lines, their models pressed by HMMER 3.4, and the library's README. A full library is about 65 GB, too big for a laptop or a CI runner.
 
-- **Where it lives:** a public release asset of this repository, `hmmscore-sample-1.tar.gz` (33 MB, 135 MB unpacked), pinned by `engine/src/panther_engine/hmmscore/pins/19-sample.json`. Each PANTHER release has its own sample, pinned by `pins/<release>-sample.json`. The manifest holds the tarball's URL and sha256, the library tarball it was built from, the HMMER that pressed it, the families, and the sha256 of each file.
-- **What it holds:** under `hmmscore/19/`, laid out as the full library:
+- **Where it lives:** a public release asset of this repository for each PANTHER release, pinned by `engine/src/panther_engine/hmmscore/pins/<release>-sample.json`:
+
+  | Release | Asset | Families | Tarball | Unpacked |
+  | ------- | ----- | -------- | ------- | -------- |
+  | 19 | `hmmscore-sample-1.tar.gz` | 14 | 33 MB | 135 MB |
+  | 20 | `hmmscore-sample-2.tar.gz` | 16 ([why](../parity/hmmscore-library-survey.md#release-20s-sample)) | 39 MB | 160 MB |
+
+  The manifest holds the tarball's URL and sha256, the library tarball it was built from, the HMMER that pressed it, the families, and the sha256 of each file.
+- **What it holds:** under `hmmscore/<release>/`, laid out as the full library:
   - the README;
   - `globals/names.tab`;
   - the four pressed files, `globals/binHmm.h3f`, `.h3i`, `.h3m` and `.h3p`;
   - each family's model files in `books/`.
 
   Like the library, it has no flat `binHmm`. Given the path `globals/binHmm`, `hmmscan` reads the pressed files beside it.
-- **Where it goes:** the data folder, under `hmmscore/19/`, beside the cSNP sample.
+- **Where it goes:** the data folder, under `hmmscore/<release>/`, beside the cSNP sample.
 
 Fetch it natively, from `engine/`:
 
 ```sh
 uv run panther-engine hmmscore sample fetch --panther 19 --data-dir ../.data
+uv run panther-engine hmmscore sample fetch --panther 20 --data-dir ../.data
 uv run panther-engine hmmscore sample verify --panther 19 --data-dir ../.data    # optional: check every file again
 ```
 
@@ -341,17 +349,24 @@ docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" engine
 
 ### The refmap Data
 
-The refmap tests read the whole PANTHER 19 release of the classification files refmap maps against: one file for each of 1,533 Reference Proteome organisms, and the `stats` that lists them. At 157 MB it's the size of the cSNP sample, so there's no refmap sample.
+The refmap tests read the whole of each PANTHER release refmap pins, 19 and 20, of the classification files refmap maps against: one file for each Reference Proteome organism, and the `stats` that lists them. At about 150 MB a release, each is the size of the cSNP sample, so there's no refmap sample.
 
-- **Where it lives:** `data.pantherdb.org`, the 2024-06-20 release in `ftp/generic_mapping/archive/2024-06-20/`: a tarball of 157 MB, 523 MB unpacked, and `stats`. `engine/src/panther_engine/refmap/pins/19.json` pins both by URL, size and sha256, and lists the sha256 of every file as laid out in the data folder. What the release holds is in [refmap-legacy-behaviour.md](../parity/refmap-legacy-behaviour.md#the-pinned-release).
-- **Where it goes:** the data folder, under `refmap/19/`: `stats`, and each organism's classification file at `panther_classification/<code>`, such as `panther_classification/ENDPU`.
+- **Where it lives:** `data.pantherdb.org`, each release in a dated folder of `ftp/generic_mapping/archive/`, a tarball and `stats`. `engine/src/panther_engine/refmap/pins/<release>.json` pins both by URL, size and sha256, and lists the sha256 of every file as laid out in the data folder. What release 19 holds is in [refmap-legacy-behaviour.md](../parity/refmap-legacy-behaviour.md#the-pinned-release).
+
+  | Release | Folder | Organisms | Tarball | Unpacked |
+  | ------- | ------ | --------- | ------- | -------- |
+  | 19 | `archive/2024-06-20/` | 1,533 | 157 MB | 523 MB |
+  | 20 | `archive/2026-12-15/` | 1,457 | 149 MB | 497 MB |
+
+- **Where it goes:** the data folder, under `refmap/<release>/`: `stats`, and each organism's classification file at `panther_classification/<code>`, such as `refmap/20/panther_classification/ENDPU`.
 - **Each release on its own.** Every `refmap data` command acts on the release `--panther` names, under `refmap/<release>/`, with that release's pins in `src/panther_engine/refmap/pins/`, and never touches another release's files. Without `--panther`, it acts on the default release.
 
 Fetch it natively, from `engine/`:
 
 ```sh
 uv run panther-engine refmap data fetch --panther 19 --data-dir ../.data
-uv run panther-engine refmap data verify --panther 19 --data-dir ../.data    # optional: check every file again
+uv run panther-engine refmap data fetch --panther 20 --data-dir ../.data
+uv run panther-engine refmap data verify --panther 20 --data-dir ../.data    # optional: check every file again
 ```
 
 Or through compose, from the repository root, as for the sample:
@@ -367,6 +382,8 @@ docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/.data:/fetch" engine
 - **`refmap data build-json --panther 19`** writes each organism's whole classification file in the release as gzipped JSON, `refmap/19/classification_json/<code>.json.gz`, for the API's classification endpoint to send as it is: one mapping per line, in the file's order, read as `map_ids` reads it (`classification_mappings`). It took 53 s for the 1,533 organisms on 2026-11-13, 176 MB; the same file gives the same bytes. `--missing-only` builds only the organisms whose JSON isn't there. `--organisms FILE` can only narrow the release's list: a code the engine doesn't map for in that release is refused before anything is written. `fetch` doesn't run it: build it on the server in the API image, or elsewhere, such as the HPC system, and copy the folder to a live server with `rsync -p --delay-updates`, never in place, as [the runbook](../deployment/runbook-server.md#the-apis-data) shows.
 - **`verify`** lists each file of the release that is missing (`missing: PATH`) or differs (`differs: PATH`), and exits with status 1 if there is any. Files the manifest doesn't list, another release's included, are ignored.
 
+**The tarball's folder.** Each tarball holds its files in one folder, whose name differs: `panther_classifications/` in 19's, `panther_classification/` in 20's. `manifest` and `fetch` take the folder the tarball's first member names, and refuse any member that isn't that folder or a file directly in it.
+
 **Why the files are named by code.** The tarball names each file by its organism's long name, as `Escherichia_coli_O157:H7_ECO57`. Ten long names contain `:`, which Windows can't use in a file name, so `fetch` saves each file under its code, as `ECO57`. The code comes from the engine's organism list, never from the member's name, so no member of the tarball can write outside the folder. The published names don't change: `stats` and the organism list keep them (#52, the update to question 4).
 
 **Pinning a new release.** Each PANTHER release has two pin files in `src/panther_engine/refmap/pins/`: its manifest, `<release>.json`, and its organism list, `<release>-organisms.json`. Both are generated from the release's tarball and `stats`, never edited by hand. Pin each release from a dated folder under `generic_mapping/archive/`, never the top level, which moves with every release. Download both, then run from `engine/`, with `--panther` naming the release:
@@ -377,8 +394,9 @@ uv run panther-engine refmap data manifest panther_classifications.tar.gz stats 
   --stats-url https://data.pantherdb.org/ftp/generic_mapping/archive/<date>/stats
 ```
 
-- **`--panther` may name a release refmap doesn't serve yet:** this is how one is pinned, so only its shape is checked, such as `20`. It writes that release's two files, and leaves every other release's alone.
-- **Then serve it:** add the release to `RELEASES` in `src/panther_engine/refmap/organisms.py`, which lists them in ascending order. The engine reads each served release's organism list when it's imported, so a release's files must be in place before it's listed. `DEFAULT_RELEASE` names the release a request that names none reads; changing it is a decision of its own (`add-panther-20`, design.md, decision 2).
+- **`--panther` may name a release refmap doesn't pin yet:** this is how one is pinned, so only its shape is checked, such as `20`. It writes that release's two files, and leaves every other release's alone.
+- **Once its files are committed, the release is pinned.** The engine lists it in `PINNED`, reads its organism list when it's imported, and every command, test and parity run takes it. The API doesn't offer it yet.
+- **Serve it only with its data on the server:** add the release to `RELEASES` in `src/panther_engine/refmap/organisms.py`, which lists them in ascending order, in the pull request that's deployed with the release's data. `RELEASES` is what the API offers, and each release in it must be pinned. `DEFAULT_RELEASE` names the release a request that names none reads; changing it is a decision of its own (`add-panther-20`, design.md, decision 2).
 - **A change to the organism list's format** needs the new file in place before `panther-engine` runs: write it once from `stats` with a short script, then regenerate both files with the command above.
 - **It writes both files only if every check passes:** `stats` and the tarball list the same organisms; each file's lines, and its lines with a PANTHER ID, are the counts its `stats` line gives; and every code is unique, 1 to 5 upper-case letters or digits, and not a Windows device name. Otherwise it names each problem and writes nothing.
 - **It reads the tarball once, as a stream,** in about 6 s. The data's own release name in the manifest is the folder its tarball is in, such as `2024-06-20`, and its `version` is the PANTHER release.
@@ -387,7 +405,7 @@ uv run panther-engine refmap data manifest panther_classifications.tar.gz stats 
 
 ### The treegrafter Data
 
-`treegrafter` reads, for each PANTHER release it serves, that release's TreeGrafter library and one PAINT annotation release, its active one. Release 19 is described here. There's no sample: the tests use a committed fixture of three families (`engine/tests/fixtures/treegrafter/`), and the full data is for checks by hand and the full-library parity run.
+`treegrafter` reads, for each PANTHER release it pins, that release's TreeGrafter library and one PAINT annotation release, its active one. Release 19 is described here. There's no sample: the tests use a committed fixture of three families (`engine/tests/fixtures/treegrafter/`), and the full data is for checks by hand and the full-library parity run.
 
 - **The library:** `PANTHER19.0_data_trees_hmms_only.tar.gz` on `data.pantherdb.org`, 3.07 GB, 8.2 GB unpacked. `engine/src/panther_engine/treegrafter/pins/19.json` pins it by URL, size and sha256, with its member prefix, its 15,683 families and the sha256 of `library.sha256`, the list of every kept file's sha256.
 - **The annotation releases:** each `paint/19.0/<date>/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz`, about 24 MB, pinned in release 19's pin file by date, with its size and sha256, the GO release its README states, and the sha256 of its prepared files' list. 2026-01-05, 2026-06-02 and 2026-08-28 are pinned; the 19.0 releases before them have no TreeGrafter file. `paint/current/` holds the latest: 2026-08-28, on 2026-11-24. Each PANTHER release's annotation releases are pinned in its own pin file, under `paint/<release>.0/`.
@@ -434,7 +452,7 @@ release 2026-08-28 is active
 - **`--library FILE` and `--annotation-file FILE`** take local copies instead of downloading them, checked against the same pins. With `current`, a local release file is resolved by its sha256.
 - **`verify`** checks `library.sha256` and every library file it lists, then the active release's `prepared.sha256` and every prepared file it lists. It lists each file that is missing (`missing: PATH`) or differs (`differs: PATH`), and exits with status 1 if there is any, or if no release is active.
 
-**Pinning.** Each PANTHER release's pin file, `src/panther_engine/treegrafter/pins/<release>.json`, is generated, never edited by hand. `--panther` names the release, and may name one treegrafter doesn't serve yet: this is how one is pinned, so only its shape is checked. Every other release's file is left alone. The library's part, from its tarball, keeping the annotation releases already pinned:
+**Pinning.** Each PANTHER release's pin file, `src/panther_engine/treegrafter/pins/<release>.json`, is generated, never edited by hand. `--panther` names the release, and may name one treegrafter doesn't pin yet: this is how one is pinned, so only its shape is checked. Every other release's file is left alone. The library's part, from its tarball, keeping the annotation releases already pinned:
 
 ```sh
 uv run panther-engine treegrafter data manifest --panther 19 PANTHER19.0_data_trees_hmms_only.tar.gz \
@@ -448,29 +466,30 @@ uv run panther-engine treegrafter data manifest --panther 19 --release <date> \
   PAINT_TreeGrafter_Annotations_TOTAL.txt.gz --data-dir ../.data
 ```
 
-It downloads the release's README for its GO release, or takes `--readme FILE`, prepares the release in a temporary folder, and refuses it, naming them, if any tree node has no entry. It took about 1 minute for each of the three releases. Its default URL is `paint/<release>.0/<date>/` for the PANTHER release. The same inputs give the same bytes. Commit the pin file: a new annotation release ships as a pull request that pins it. A new PANTHER release is then served by adding it to `RELEASES` in `src/panther_engine/treegrafter/data.py`, which lists them in ascending order.
+It downloads the release's README for its GO release, or takes `--readme FILE`, prepares the release in a temporary folder, and refuses it, naming them, if any tree node has no entry. It took about 1 minute for each of the three releases. Its default URL is `paint/<release>.0/<date>/` for the PANTHER release. The same inputs give the same bytes. Commit the pin file: a new annotation release ships as a pull request that pins it. A new PANTHER release is pinned once its pin file is committed, and every command, test and parity run takes it. It's served by adding it to `RELEASES` in `src/panther_engine/treegrafter/data.py`, which lists them in ascending order, in the pull request that's deployed with its data.
 
 ### Tests That Need the Data
 
-A test that reads a service's data is marked with the service:
+A test that reads a service's data is marked with the service, and with the release when it isn't the one `tests/conftest.py` names for the service, `DATA_RELEASES`: 9 for csnp, 19 for refmap and hmmscore. They're named there, not taken from each service's `DEFAULT_RELEASE`, so a test reads the same data when the default moves on:
 
 ```python
 @pytest.mark.data("csnp")
 def test_reads_every_sample_family(csnp_data: Path) -> None: ...
 
 
-@pytest.mark.data("refmap")
-def test_every_file_matches_the_manifest(refmap_data: Path) -> None: ...
+@pytest.mark.data("refmap", panther="20")
+def test_reads_release_20(data_dir: Path) -> None: ...
 
 
 @pytest.mark.data("hmmscore")
 def test_every_names_tab_line_reads(hmmscore_data: Path) -> None: ...
 ```
 
-- **The data folder is `PANTHER_DATA_DIR`,** or `.data/` at the repository root where it isn't set. The `csnp_data` fixture is its `csnp/9/` folder, `hmmscore_data` its `hmmscore/19/` folder, and `refmap_data` its `refmap/19/` folder: the tests read release 19's data. compose mounts `.data/` read-only at `/data` and sets `PANTHER_DATA_DIR=/data`, so the same tests run in the image.
-- **Where the data isn't there,** the test is skipped, and the reason names the data and `PANTHER_DATA_DIR`: `needs the refmap data, not found in …`.
+- **The data folder is `PANTHER_DATA_DIR`,** or `.data/` at the repository root where it isn't set: the `data_dir` fixture. The `csnp_data` fixture is its `csnp/9/` folder, `hmmscore_data` its `hmmscore/19/` folder, and `refmap_data` its `refmap/19/` folder. compose mounts `.data/` read-only at `/data` and sets `PANTHER_DATA_DIR=/data`, so the same tests run in the image.
+- **A test of every release** takes refmap's as a parameter, `EACH_RELEASE` in `tests/refmap_fixtures.py`, which marks each with its release's data. The goldens and `tests/test_refmap_release_data.py` run this way.
+- **Where the data isn't there,** the test is skipped, and the reason names the data, its release and `PANTHER_DATA_DIR`: `needs the refmap data for PANTHER 20, not found in …`.
 - **With `PANTHER_REQUIRE_DATA=1`,** missing data fails the test instead. CI sets it. compose doesn't, so without the data `docker compose run --rm engine` still passes, listing the skips.
-- **Each test checks only that the files are there.** `test_the_sample_matches_its_manifest`, and refmap's `test_every_file_matches_the_manifest`, hash every file against their manifests. `test_the_organism_list_is_the_one_the_data_folders_stats_gives` regenerates the organism list from the folder's `stats`, and fails if it differs from the committed one.
+- **Each test checks only that the files are there.** `test_the_sample_matches_its_manifest`, and refmap's `test_every_file_matches_the_manifest` for each release, hash every file against their manifests. `test_the_organism_list_is_the_one_the_data_folders_stats_gives` regenerates the organism list from the folder's `stats`, and fails if it differs from the committed one.
 
 ### Using the Full Library
 
@@ -501,10 +520,16 @@ git diff --exit-code src/panther_engine/csnp/full.json
 
 ### The hmmscore Full Library
 
-PANTHER 19's HMM library is what production scores against. No test needs it; the hosting server will, and [the survey doc](../parity/hmmscore-library-survey.md#the-full-library) has what was measured on it.
+Each release's HMM library is what the server scores against. No test needs one, and [the survey doc](../parity/hmmscore-library-survey.md#the-full-library) has what was measured on release 19's.
 
-- **What's pinned:** `engine/src/panther_engine/hmmscore/pins/19.json` pins `PANTHER19.0_hmmscoring.tgz` on `data.pantherdb.org` by URL, size (18,494,793,691 bytes) and sha256. It also pins the sha256 of the README, of each `globals/` file, and of `books.sha256`, which lists the sha256 of each of the 143,693 model files.
-- **Where it goes:** the data folder, under `hmmscore/19/`:
+- **What's pinned:** `engine/src/panther_engine/hmmscore/pins/<release>.json` pins the release's tarball on `data.pantherdb.org` by URL, size and sha256, and the folder its members are below. It also pins the sha256 of the README, of each `globals/` file, and of `books.sha256`, which lists the sha256 of each model file.
+
+  | Release | Tarball | Size | Model files | Kept |
+  | ------- | ------- | ---- | ----------- | ---- |
+  | 19 | `hmm_scoring/19.0/PANTHER19.0_hmmscoring.tgz` | 18,494,793,691 bytes | 143,693 | 67.1 GB |
+  | 20 | `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz` | 18,106,278,341 bytes | 133,525 | 64.4 GB |
+
+- **Where it goes:** the data folder, under `hmmscore/<release>/`:
   - the README and `books.sha256`;
   - `globals/`: `names.tab`, and the four pressed `binHmm` files as the release ships them;
   - `books/`: each family's `hmmer.hmm`, and each subfamily's.
@@ -521,7 +546,7 @@ uv run panther-engine hmmscore data verify --panther 19 --data-dir ~/panther-dat
 - **Each release on its own.** `--panther` names the release, and its pin, `pins/<release>.json`. Every `hmmscore data` command acts on that release alone, under `hmmscore/<release>/`, or on the default release without it.
 - **It streams the tarball,** writing only the kept files into a temporary folder in the data folder. It checks the tarball's size and sha256, and every file, before moving them under `hmmscore/<release>/`. If anything fails, that folder is left as it was, and nothing is ever written outside it.
 - **It never presses.** The release's pressed files are kept as they are: HMMER 3.4 can't reproduce them, and its own would move a few scores ([the press check](../parity/hmmscore-library-survey.md#the-press-check)). So fetching needs no HMMER.
-- **The disk:** 67.1 GB for `hmmscore/19/`, and as much again while a new copy replaces an older one. Downloading doesn't keep the tarball.
+- **The disk:** the table's "Kept" for each release, such as 67.1 GB for `hmmscore/19/`, and as much again while a new copy replaces an older one. Downloading doesn't keep the tarball.
 - **The time:**
   - on CARC's Endeavour cluster, 19 minutes from the URL and 15 from a local copy, with 330 MiB of memory;
   - at the 6 MB/s measured from a developer's network, the download alone takes about 50 minutes;
@@ -559,11 +584,12 @@ uv run panther-engine hmmscore data manifest --panther <release> PANTHER<release
   --prefix <the folder its members are below>
 ```
 
-- **`--panther` may name a release hmmscore doesn't serve yet:** this is how one is pinned, so only its shape is checked, such as `20`. It writes that release's pin, and leaves every other release's alone.
+- **`--panther` may name a release hmmscore doesn't pin yet:** this is how one is pinned, so only its shape is checked, such as `20`. It writes that release's pin, and leaves every other release's alone.
 - **It reads the tarball once, as a stream,** in about 4 minutes. It writes nothing, and names the problem, if the tarball has an unexpected member, a member outside its prefix, or a model file that doesn't read.
 - **Each release has its own prefix,** the folder its members are below. `--prefix` defaults to release 19's, `target/famlib/rel/PANTHER19.0_altVersion/hmmscoring/PANTHER19.0/`, so pass the new tarball's.
 - **The same tarball gives the same bytes.** Run on release 19's tarball with `--panther 19`, it writes the committed pin unchanged. Commit the pin.
-- **Then serve it:** add the release to `RELEASES` in `src/panther_engine/hmmscore/data.py`, which lists them in ascending order. `DEFAULT_RELEASE` names the release a request that names none reads; changing it is a decision of its own (`add-panther-20`, design.md, decision 2).
+- **Once the pin is committed, the release is pinned:** the engine lists it in `PINNED`, and every command, test and parity run takes it. The API doesn't offer it yet.
+- **Serve it only with its data on the server:** add the release to `RELEASES` in `src/panther_engine/hmmscore/data.py`, which lists them in ascending order, in the pull request that's deployed with the release's data. `DEFAULT_RELEASE` names the release a request that names none reads; changing it is a decision of its own (`add-panther-20`, design.md, decision 2).
 
 ### Publishing a New Sample
 
@@ -607,7 +633,7 @@ As for the cSNP sample, a new sample is a new release tag and a new manifest, an
      --families /out/families.txt --tag hmmscore-sample-2 --out /out/hmmscore-sample-2.tar.gz
    ```
 
-   - **What it writes:** the tarball in that folder, and the release's sample manifest, `engine/src/panther_engine/hmmscore/pins/<release>-sample.json`, through the mount. `--panther` names the release, whose library must be pinned; it may be one hmmscore doesn't serve yet. `hmmscore-sample-1` took 6 minutes under emulation, and a second build gave the same bytes.
+   - **What it writes:** the tarball in that folder, and the release's sample manifest, `engine/src/panther_engine/hmmscore/pins/<release>-sample.json`, through the mount. `--panther` names the release, whose library must be pinned; its sample needn't be. `hmmscore-sample-1` took 6 minutes under emulation, and a second build gave the same bytes.
    - **What it checks:** the library tarball against the release's pin, and that `hmmpress` is HMMER 3.4. It also checks that the sample's `binHmm.h3m` is the library's records, byte for byte. Otherwise it writes nothing.
 3. **Fetch it** into `.data/` with `sample fetch --from` the tarball, and regenerate both `sample-hmmscan` tables ([`engine/tests/golden/hmmscore/README.md`](../../engine/tests/golden/hmmscore/README.md#regenerating)).
 4. **Publish** the tarball. It needs write access to the repository. From the folder the tarball is in, which is outside the repository, so `gh` needs `--repo`:

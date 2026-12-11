@@ -1,0 +1,35 @@
+<scores>
+  <id>PTHR10489:SF627</id>
+  <eval>2.5e-94</eval>
+  <align>
+&gt;&gt; sequence  
+   #    score  bias  c-Evalue  i-Evalue hmmfrom  hmm to    alifrom  ali to    envfrom  env to     acc
+ ---   ------ ----- --------- --------- ------- -------    ------- -------    ------- -------    ----
+   1 !  310.2  26.5     7e-97     7e-97       7     326 ..      55     371 ..      37     379 .. 0.89
+
+  Alignments for each domain:
+  == domain 1  score: 310.2 bits;  conditional E-value: 7e-97
+  PTHR10489.SF627.pir   7 sestvepsettttdeelsyedyksdaa.sp.ceeiekagklllavlYsllfvlgllGnslvilvvlaakklrsmtDvlLLnLaisDLlfv 94 
+                          s+ t+  ++t+ +d   +y+dy+ +    p c++   + +  l  lYs +f lgl Gn +v+ v+ +  k++++ D++LLnL++sDL+fv
+             sequence  55 SNYTTAYNTTYYSD---DYDDYEVSIVdIPhCDDGVDTTSFGLITLYSTIFFLGLFGNIIVLTVLRKY-KIKTIQDMFLLNLTLSDLIFV 140
+                          22233333333332...3446666555334599766667777999****************9999886.********************* PP
+
+  PTHR10489.SF627.pir  95 lslpflahya.ldqWvFGdamCkivsgvyyigfyssifFitlmsvdrYlAvvhavyAlkvRtalvgtvaslvvWlvallasvPeliflkv 183
+                          l +pf  + +  +qW  Gd +Ck  + +y++gfy s+ Fitlms+drYlAvvh+v  + +Rt+++g+v+s+vvW+v+++ s+P ++f+++
+             sequence 141 LVFPFNLYDSiAKQWSLGDCLCKFKAMFYFVGFYNSMSFITLMSIDRYLAVVHPVKSMPIRTKRYGIVLSMVVWIVSTIESFPIMLFYET 230
+                          *****99988479***************************************************************************** PP
+
+  PTHR10489.SF627.pir 184 aseeeklqClslyeessslkwkvftifklnilglllPlsilvfCYarilrklkksrsskktkairlvlvvvvvfflcWvPynivlflksL 273
+                          ++  + + C  +y+++  + wk+f +f++ni+g+++Pl+il++CY +il +lk+s++++k kai++v+++v+ ++l+  P+ +++f++sL
+             sequence 231 KKVYGITYCHVFYNDNA-KIWKLFINFEINIFGMIIPLTILLYCYYKILNTLKTSQTKNK-KAIKMVFLIVICSVLFLLPFSVTVFVSSL 318
+                          *************9998.67****************************************.***************************** PP
+
+  PTHR10489.SF627.pir 274 ellkilexcesskkltlalqvteviaysHcClnPviyvFvGekfkkhllellq 326
+                           ll++++ c + + ++la++v+e+++  Hc +nP+iy+F  + f k ll+l +
+             sequence 319 YLLNVFSGCMALRFVNLAVHVAEIVSLCHCFINPLIYAFCSREFTKKLLRLRT 371
+                          ************************************************99854 PP
+
+
+
+  </align>
+</scores>

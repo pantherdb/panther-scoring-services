@@ -1,0 +1,21 @@
+{
+  "books": {
+    "files": 133525
+  },
+  "files": {
+    "hmmscore/20/README": "b722dd13643c60b721845d82b7c3fa3f01a93502790edb8f80fcaf55c7e20b00",
+    "hmmscore/20/books.sha256": "6591cff4a4a1d8e151bf6d9c35639658e79950897633f61076548e3341791c05",
+    "hmmscore/20/globals/binHmm.h3f": "f5a4a94128e32fbfd30f4d38f1f414a05e7f1af1c3ccf73958489bbc157eb325",
+    "hmmscore/20/globals/binHmm.h3i": "3ad28c8efa7b56a6690365ec38b018639f10405bbc1ab5de2de93981dacf4b26",
+    "hmmscore/20/globals/binHmm.h3m": "349475c2faef0af93bb9fedda01535d773d3665c918d310b0af35f77ba35a9c2",
+    "hmmscore/20/globals/binHmm.h3p": "3abd5d35150d4403a3438c14522bfce080b49758e7300278ae5c466097c05c53",
+    "hmmscore/20/globals/names.tab": "d9aa136915f087a1df0c44417ce150440ed87b7347a1bb50b914b409bdc85609"
+  },
+  "prefix": "scratch2/debert/panther_build/target_seed_fix/famlib/rel/PANTHER20.0_altVersion/hmmscoring/PANTHER20.0/",
+  "tarball": {
+    "bytes": 18106278341,
+    "sha256": "6b05a77df3918347773019aaf88cab957e0d20f91677c12f61fe5fe9081cef7f",
+    "url": "https://data.pantherdb.org/ftp/hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz"
+  },
+  "version": "20"
+}

@@ -1,5 +1,6 @@
 """Small refmap releases, built in a test's tmp_path: a tarball of classification files in a
-`panther_classifications/` folder, as the published one is, and its `stats`.
+`panther_classifications/` folder, as release 19's is, and its `stats`. And refmap's releases, as
+test parameters that need each release's data.
 
 The organisms are a few of the real ones, with made-up files. `stats` lists them out of long-name
 order, as the published `stats` does, and one long name holds a `:`.
@@ -12,7 +13,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
 from panther_engine.cli import main
+from panther_engine.refmap import PINNED
 
 TARBALL_URL = "https://data.example.org/archive/2024-06-20/panther_classifications.tar.gz"
 STATS_URL = "https://data.example.org/archive/2024-06-20/stats"
@@ -21,6 +25,15 @@ ORGANISMS: Mapping[str, bytes] = {
     "Endocarpon_pusillum_ENDPU": (b"U1G4Q5\tPTHR11360:SF130\nU1GLV9\tPTHR28011\nU1HQ27\tNOHIT\n"),
     "Escherichia_coli_O157:H7_ECO57": b"Q1\tPTHR00001\n",
 }
+
+
+# Each release refmap pins, as a parameter that needs its data: `panther-19`, `panther-20`.
+EACH_RELEASE = [
+    pytest.param(
+        release, marks=pytest.mark.data("refmap", panther=release), id=f"panther-{release}"
+    )
+    for release in PINNED
+]
 
 
 @dataclass(frozen=True)

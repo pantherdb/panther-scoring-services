@@ -75,7 +75,7 @@ The port pins the dated copy in `archive/2024-06-20/` (#52, question 2). The fol
   - no ID repeats within a file, or across files.
 
   The service reads only the first two fields of each line. The site parses whole files the same way (`GeneListAnalysisAction.java` 828 to 829), and rejects any second field that isn't `PTHR…` or `NOHIT`.
-- **The tarball's folder is plural:** its members are `panther_classifications/<long name>`, after a folder member of that name. The published folder and the website's URLs use `panther_classification/`.
+- **The tarball's folder is plural:** its members are `panther_classifications/<long name>`, after a folder member of that name. The published folder and the website's URLs use `panther_classification/`. Release 20's tarball, of 2026-12-15, uses the singular, `panther_classification/`; the engine takes whichever folder a tarball's first member names.
 - **Ten long names contain `:`,** the serotype notation:
   - `Campylobacter_jejuni_subsp_jejuni_serotype_O:2_CAMJE`
   - `Escherichia_coli_O127:H6_ECO27`

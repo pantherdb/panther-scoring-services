@@ -1,0 +1,30 @@
+<scores>
+  <id>PTHR34093</id>
+  <eval>1.5e-175</eval>
+  <align>
+&gt;&gt; sequence  
+   #    score  bias  c-Evalue  i-Evalue hmmfrom  hmm to    alifrom  ali to    envfrom  env to     acc
+ ---   ------ ----- --------- --------- ------- -------    ------- -------    ------- -------    ----
+   1 !  247.4  12.4   1.6e-77   1.6e-77     173     381 ..      31     262 ..      15     269 .] 0.96
+
+  Alignments for each domain:
+  == domain 1  score: 247.4 bits;  conditional E-value: 1.6e-77
+  PTHR34093.orig.30.pir 173 wkwsfedtfgv.dvynvfmvvlcllclavlvateLwt............................gvswytqlkrvllisfliSvgWn 231
+                              ws+++ f + ++y++++++++l+c++v+++++Lw+                             ++w+++++++++++++iSv+W+
+               sequence  31 XXWSMRSPFPTxNIYSKAFLSASLMCYIVAFSMGLWQxxxxxxxxxxxxxxxxxxxxxxxxxxxxLATWNQMFTLFIILCLFISVPWE 118
+                            45************************************************************************************** PP
+
+  PTHR34093.orig.30.pir 232 WvylYklafakkqaelsknepipakCspkklswleslkewlrsswtyqddpCekYyeallVdPlweVpPtkalavtvtrfftepLkhi 319
+                            Wv+lY++++akk++ ls++++++  C++++ls++e+++ +l++++++++++Ce+Yy+a++VdP+weV+P++a+ ++vtr++++pL+++
+               sequence 119 WVRLYQMEVAKKTSVLSEGYRRQ--CDGQDLSLWETIRVLLSWNFSWASNSCEDYYKAIIVDPFWEVTPLMAIGSAVTRTTIHPLELL 204
+                            ***********************..*************************************************************** PP
+
+  PTHR34093.orig.30.pir 320 GegigeflrallkeiPvllqlpvlivvalvillflygagryrvrllrnltgperepptalsr 381
+                            ++++g++lr+++keiP+++qlpv++++ l++l++l++++  r+r+++    ++++++t+++r
+               sequence 205 SHVLGRSLRNIMKEIPSQWQLPVFLLFPLTLLTLLFTIYLGRNRTIQ----VTCQASTMKTR 262
+                            **********************************************9....79999999998 PP
+
+
+
+  </align>
+</scores>

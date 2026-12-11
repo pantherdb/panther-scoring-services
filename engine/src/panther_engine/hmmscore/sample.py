@@ -10,7 +10,7 @@ has. Every function acts on one release, the default release unless another is n
 
 - **build** makes the tarball from a release's pinned library tarball and a list of families,
   byte for byte the same each time on one machine (design.md, decisions 6 and 7). It's how a
-  release's sample is pinned, so it takes a release that isn't in `RELEASES` yet, as long as its
+  release's sample is pinned, so it takes a release whose sample isn't pinned yet, as long as its
   library is pinned. It refuses a tarball
   whose sha256 isn't the pin's and an `hmmpress` that isn't the pinned HMMER, and then writes
   nothing. `hmmpress` runs on the relative name `binHmm` in the build's temporary folder, so the
@@ -170,8 +170,8 @@ def build(
 ) -> dict[str, object]:
     """Build PANTHER release `panther`'s sample tarball at `out` and its manifest at `manifest`,
     the release's sample manifest in `pins/` by default, from the release's library pin, `pin`,
-    its file in `pins/` by default. Returns the manifest. `panther` may be a release that isn't
-    served yet, but must be shaped like one, such as `20`.
+    its file in `pins/` by default. Returns the manifest. `panther` may be a release whose sample
+    isn't pinned yet, but must be shaped like one, such as `20`.
 
     Nothing is written unless the tarball is the pinned one, `hmmpress` is the pinned HMMER, and
     the press gives back the records cut from `binHmm.h3m`.
@@ -358,7 +358,7 @@ def verify_folder(
 ) -> Mismatches:
     """Check the data folder (`PANTHER_DATA_DIR` by default) against a release's sample manifest,
     the one in `pins/` unless another is given. Raises ValueError for a release hmmscore doesn't
-    serve."""
+    pin."""
     data.check_release(panther)
     manifest = data.sample_path(panther) if manifest is None else manifest
     return verify(data_root(data_dir), data.release_files(read_manifest(manifest), panther))
@@ -376,7 +376,7 @@ def fetch(
 
     `manifest` is the release's sample manifest in `pins/` unless given. `source` is a local copy
     of the tarball; without one, it's downloaded from the manifest's URL. Raises ValueError for a
-    release hmmscore doesn't serve, before anything is read or written.
+    release hmmscore doesn't pin, before anything is read or written.
     """
     data.check_release(panther)
     manifest = data.sample_path(panther) if manifest is None else manifest

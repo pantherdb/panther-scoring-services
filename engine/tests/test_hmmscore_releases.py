@@ -1,6 +1,6 @@
-"""hmmscore's PANTHER releases: each served release's pins, the release every entry point reads,
-and the refusal of a release hmmscore doesn't serve before any tool runs or anything is read or
-written."""
+"""hmmscore's PANTHER releases: each pinned release's pins, the served releases among them, the
+release every entry point reads, any pinned release taken whether it's served or not, and the
+refusal of a release hmmscore doesn't pin before any tool runs or anything is read or written."""
 
 import json
 from collections.abc import Callable, Mapping
@@ -15,6 +15,7 @@ from panther_engine.core.data import MissingDataError
 from panther_engine.hmmscore import (
     DATA_VERSION,
     DEFAULT_RELEASE,
+    PINNED,
     RELEASES,
     HmmscoreInput,
     check_data,
@@ -61,8 +62,24 @@ def test_the_releases_are_ascending_and_hold_the_default() -> None:
     assert DATA_VERSION == DEFAULT_RELEASE
 
 
+def test_every_served_release_is_pinned() -> None:
+    assert list(PINNED) == sorted(PINNED, key=int)
+    assert set(RELEASES) <= set(PINNED)
+
+
+@pytest.mark.parametrize("panther", PINNED)
+def test_every_pinned_release_is_taken_whether_or_not_its_served(
+    panther: str, empty: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status = main(["hmmscore", "data", "verify", "--data-dir", str(empty), "--panther", panther])
+
+    # The folder is empty, so the check fails on the release's missing files, not its name.
+    assert status == 1
+    assert f"hmmscore/{panther}/" in capsys.readouterr().out
+
+
 def test_each_release_has_its_own_pins_naming_only_its_folder() -> None:
-    for release in RELEASES:
+    for release in PINNED:
         pin = json.loads(data.manifest_path(release).read_text())
         assert pin["version"] == release
         assert all(name.startswith(f"hmmscore/{release}/") for name in pin["files"])
@@ -97,7 +114,7 @@ def test_an_unpinned_release_is_refused_naming_the_releases_before_any_path_is_r
     # MissingDataError, so a ValueError shows the release was refused first.
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    with pytest.raises(ValueError, match=rf"'{UNPINNED}'.*{', '.join(RELEASES)}") as raised:
+    with pytest.raises(ValueError, match=rf"'{UNPINNED}'.*{', '.join(PINNED)}") as raised:
         REFUSING[name](None)
 
     assert "PANTHER_DATA_DIR" not in str(raised.value)
@@ -146,7 +163,7 @@ def test_every_command_refuses_an_unpinned_release_and_writes_nothing(
     assert exited.value.code != 0
     err = capsys.readouterr().err
     assert f"'{UNPINNED}'" in err
-    assert all(release in err for release in RELEASES)
+    assert all(release in err for release in PINNED)
     assert list(empty.iterdir()) == []
 
 
@@ -302,8 +319,8 @@ def test_a_sample_manifest_for_another_release_is_refused(tmp_path: Path, empty:
 
 @pytest.fixture
 def second(monkeypatch: pytest.MonkeyPatch) -> str:
-    """A made-up second release, `98`, served beside the default."""
-    monkeypatch.setattr(data, "RELEASES", (*RELEASES, "98"))
+    """A made-up second release, `98`, pinned beside the default but not served."""
+    monkeypatch.setattr(data, "PINNED", (*PINNED, "98"))
     return "98"
 
 

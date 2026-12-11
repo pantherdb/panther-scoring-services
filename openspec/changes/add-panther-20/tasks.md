@@ -67,7 +67,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
   Verify in `tests/test_versions.py` and the job tests (specs: api-service, "Versions report"; scoring-jobs, "Job shape", "A job reads its PANTHER release")
 - [ ] 2.5 `main.py`:
-  - the startup check runs per release, one line per missing release, naming it;
+  - the startup check runs per release in `RELEASES`, one line per missing release, naming it;
   - the classification JSON check runs per refmap release whose data is in place.
 
   Verify with patched checks and two made-up releases that a missing one logs one error naming it and none for the other, and that health is 200 (specs: scoring-jobs, "Startup check of each PANTHER release"; api-service, "refmap classification without its file")
@@ -103,21 +103,30 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
 ## 4. Step 3, engine: pin and prove 20
 
-- [ ] 4.1 refmap 20, published under `generic_mapping/archive/2026-12-15/` (design.md, decision 8):
-  - `data manifest --panther 20` writes 20's manifest and organism list, and `RELEASES` gains `"20"`;
+Every task here merges to `main` as it's ready: a pinned release isn't served, so the API doesn't offer 20 until a service's `RELEASES` gains it, in 5.1 or 7.5 (design.md, decision 2).
+
+- [x] 4.0 Pinned isn't served (design.md, decision 2):
+  - each service exports `PINNED`, the releases with a committed `pins/<release>.json`, read from its `pins/` folder by `core/release.py`'s `pinned_releases`;
+  - `check_release` and `--panther` check `PINNED`, so every engine entry point and command takes a pinned release that isn't served, and refmap's organism lists load for each pinned release;
+  - `RELEASES` is what the API offers, `("19",)` for the three services until step 3;
+  - the engine's tests that loop over releases for pins, goldens and samples loop over `PINNED`.
+
+  Verify that the engine's tests check that every release in `RELEASES` is pinned, that every pinned release is taken whether or not it's served, and that an unpinned one is refused, naming the pinned ones. Verify that the engine's checks pass and the API's tests pass unchanged (specs: refmap-engine, hmmscore-engine and treegrafter-engine, "Pinned releases"; the data specs, "The release a command acts on")
+- [x] 4.1 refmap 20, published under `generic_mapping/archive/2026-12-15/` (design.md, decision 8):
+  - `data manifest --panther 20` writes 20's manifest and organism list, which pin 20. `RELEASES` gains it in 5.1;
   - the reference image makes 20's goldens, under `engine/tests/golden/refmap/20/`, from 20's test list if the release has one, and from the hand-made and made-up cases;
   - `parity full --panther 20` reports no differences;
   - check whether ENDPU and the form's six example IDs are in 20, and what they map to, and record it in Notes for 5.6.
 
   Verify with `pytest`, with both releases' data required (spec: refmap-engine, "Parity with the reference")
 - [ ] 4.2 hmmscore 20, published at `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`:
-  - `data manifest --panther 20` with the tarball's prefix, and `RELEASES` gains `"20"`;
+  - `data manifest --panther 20` with the tarball's prefix, which pins 20. `RELEASES` gains it in 5.1;
   - build 20's data sample (spec: hmmscore-data, "A data sample for release 20"), publish it as a new release asset with its own manifest, and commit each architecture's `hmmscan` table;
   - the reference image (HMMER 3.1b2) makes 20's goldens on it, under `engine/tests/golden/hmmscore/20/`.
 
-  Verify with `pytest` in the engine image on both architectures, with both samples required
+  Verify with `pytest` in the engine image on both architectures, with both samples required. If the sample or goldens aren't ready by 2026-12-13, hmmscore's 20 is served on a parity run of 20's golden set on the full 20 library instead, with no differences, recorded in `docs/parity/`. The sample, goldens and CI then follow before 7.1 (design.md, decision 7)
 - [ ] 4.3 treegrafter 20's library:
-  - on the branch that ships 7.5, `RELEASES` gains `"20"` first, so `data fetch`, `verify`, `fixture` and `parity --panther 20` accept it. Never merge that branch before 7.5's deploy, or step 3 would serve treegrafter's 20 (design.md, decision 9);
+  - it merges to `main` as it's ready: once 20 is pinned, `data fetch`, `verify`, `fixture` and `parity --panther 20` take it, and the API doesn't offer it until 7.5 (design.md, decisions 2 and 9);
   - survey `PANTHER20.0_data.tar.gz` with `data manifest --panther 20`;
   - if it holds an annotation file or other members outside the layout, add them to fetch's skip list, never to the kept files;
   - pin it.
@@ -144,7 +153,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 
 refmap's and hmmscore's parts go ahead before the release. treegrafter's follow once 4.3 and 4.4 are done, which may be after the release, since its PAINT file may not be vetted by then (design.md, decision 9, and 7.5).
 
-- [ ] 5.1 API: 20's real jobs, against 20's sample, fixture and refmap data, and CI's `api-image` job provides both releases. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
+- [ ] 5.1 refmap's and hmmscore's `RELEASES` gain `"20"` in this pull request, the engine's one change in group 5. It's deployed with 20's data (6.3), so no image offers 20 before the server has it (design.md, decision 2). API: 20's real jobs, against 20's sample, fixture and refmap data, and CI's `api-image` job provides both releases. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
 - [ ] 5.2 API: regenerate `api/openapi.json`. Verify that `tests/test_openapi.py` passes, and that refmap's and hmmscore's `panther` becomes an `enum` of `"19"` and `"20"` with the default still `"19"`, while treegrafter's stays a `const` of `"19"` until 7.5. Update `docs/testing/api.md` for both releases' data in `.data/`, and run the API checks of 2.10
 - [ ] 5.3 `npm run api:types` regenerates `schema.d.ts` from 5.2's schema. Verify that CI's `frontend` job finds no difference, and that `npm run typecheck` passes
 - [ ] 5.4 The footer groups each service's releases and marks the default. Verify with unit tests for one release, two releases, and an answer with no data (spec: scoring-ui, "Versions on every page", "A service with two releases")
@@ -188,30 +197,51 @@ refmap's and hmmscore's parts go ahead before the release. treegrafter's follow 
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
 
-- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads refmap's or hmmscore's release 19 data, name 19 instead of the default-release aliases, which would then mean 20. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5
+- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads refmap's or hmmscore's release 19 data, name 19 instead of the default-release aliases, which would then mean 20. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5. If 4.2's fallback was used, 7.1 waits for that service's sample, goldens and CI (design.md, decision 7)
 - [ ] 7.2 Regenerate `api/openapi.json`, then `npm run api:types`. The mocks' default moves to 20. Verify that `tests/test_openapi.py` passes, that refmap's and hmmscore's `enum` defaults to `"20"`, that CI's `frontend` job finds no difference, and that the API's and frontend's checks pass
 - [ ] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
 - [ ] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. This is the engine developer's. Verify on the server that refmap's and hmmscore's examples with no `panther` read 20, and with `"panther": "19"` read 19
-- [ ] 7.5 treegrafter's 20, once its PAINT file is vetted, which may be after the release: 4.3, 4.4 and treegrafter's parts of groups 5 and 6, with its `DEFAULT_RELEASE` `"20"` and its `DATA_VERSION` gone, in one deploy, which is the engine developer's (design.md, decision 9). Every engine test that reads treegrafter's release 19 data names 19 instead of the default-release aliases, which would then mean 20. Regenerate the contract and types as in 7.2: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, with the default `"20"`. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, that the deployment record states the date, and then tell the website's developer that treegrafter serves 20
+- [ ] 7.5 treegrafter's 20, once its PAINT file is vetted, which may be after the release. 4.3 and 4.4 are on `main` by then. 7.5 adds `"20"` to treegrafter's `RELEASES`, with its `DEFAULT_RELEASE` `"20"` and its `DATA_VERSION` gone, with treegrafter's parts of groups 5 and 6, in one deploy, which is the engine developer's (design.md, decision 9). Every engine test that reads treegrafter's release 19 data names 19 instead of the default-release aliases, which would then mean 20. Regenerate the contract and types as in 7.2: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, with the default `"20"`. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, that the deployment record states the date, and then tell the website's developer that treegrafter serves 20
 - [ ] 7.6 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
 
 ## Workflow follow-up
 
 - **Review:** the engine, API and frontend developers each approve the artifacts before code is written. The engine developer owns groups 1 and 4, 7.1, the data steps and the server deploys.
 - **Publishing the data** is outside this repository: hmmscore's and refmap's 20 data, and treegrafter's 20 PAINT release, on `data.pantherdb.org` (design.md, decision 8).
-- **Step 2, the website:** once step 1 is live, `panther-site-java` sends its release on every call, `"9"` for cSNP and `"19"` for the rest, and the PANTHER 20 site sends `"20"`, for treegrafter only once 7.5 is deployed. This is in its own repository.
+- **Step 2, the website:** once step 1 is live, `panther-site-java` sends its release on every call, `"9"` for cSNP and `"19"` for the rest, and the PANTHER 20 site sends `"20"`. The PANTHER 20 site holds tree grafting back until 7.5 is deployed (#102). This is in its own repository.
 - **After 7.5's deploy,** archive with `/opsx:archive`. Before that, move into `CLAUDE.md` or `docs/` any lesson that applies beyond this change, such as how to add a PANTHER release.
 
 ## Notes
 
 ### Next action
 
-Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. The API and frontend owners approved the artifacts on #102 (2026-12-10, as of bcecdf8), and #99 merged on 2026-12-10 and is merged into this branch, so 0.1 is done. Next: group 2. The artifact updates from group 1's decisions are in (2026-12-10).
+Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. #102 merged on 2026-12-11, with the artifacts approved and 0.1 done. Group 2 is the API developer's.
+
+Group 4 is on `feat/add-panther-20-group-4`. 4.1, refmap 20, is done (2026-12-10). 4.0, pinned isn't served, is done (2026-12-11): refmap and hmmscore pin 19 and 20, and serve 19 alone. The engine's 2,228 tests and the API's 682 pass natively; the engine image's run is the pull request's CI.
+
+4.2, hmmscore 20, is done but for publishing its sample (2026-12-10). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. **Next:** publish `hmmscore-sample-2.tar.gz` as the public release `hmmscore-sample-2`, which waits on the engine developer's approval (`docs/testing/engine.md`, "Publishing a New hmmscore Sample", steps 4 and 5). The built tarball is outside the repository; its sha256 is in `pins/20-sample.json`. Until it's published, CI's fetch of 20's sample fails. Then tick 4.2 once the pull request's CI passes.
+
+Done so far toward later tasks, for refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file; the CI logs are still to check) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
+
+**`feat/add-panther-20-group-4` can merge to `main` before or after step 1's deploy (3.4).** With 4.0, 20 is pinned but not served: `RELEASES` is `("19",)` for the three services, so step 1's API offers 19 alone, whichever commit its image is built from. 20 is offered from 5.1's pull request, deployed with 20's data in 6.3.
+
+**For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
+
+| ID | 20 | 19 |
+| -- | -- | -- |
+| `U1G4Q5` | `PTHR11360:SF130` | |
+| `U1GCA1` | `PTHR21058:SF3` | `PTHR21058:SF0` |
+| `U1HRR6` | `PTHR42765:SF2` | |
+| `U1GLV9` | `PTHR28011` | |
+| `U1GJ40` | `PTHR13401:SF3` | `PTHR13401`, a family |
+| `U1HQ27` | `NOHIT` | |
+
+The example still shows a subfamily, a family and no hit on 20, so it can stay. But `example.ts`'s comment says `U1GJ40` maps to a family, which is true only of 19. The `@api` refmap spec checks 19's six mappings (`docs/testing/frontend.md`), so it must name release 19 (5.10) before the default moves to 20 (7.1).
 
 ### Blockers
 
 - **Step 2** waits on step 1's deploy (3.4).
-- **Group 4:** hmmscore's and refmap's 20 data are published (2026-12-09 and 2026-12-10), so 4.1 and 4.2 can start once step 1's engine work is in. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
+- **Group 4:** 4.2 waits on the engine developer's approval to publish `hmmscore-sample-2`, a public release asset. 4.4 waits on treegrafter's PAINT file, which is generated outside this repository, but may not be vetted by the release.
 - **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).
 - **7.5, treegrafter's 20,** waits on its PAINT file being vetted and published.
 
@@ -220,18 +250,35 @@ Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and
 The engine developer agreed on 2026-12-10 to the carve-out for pinning, the order of treegrafter's `RELEASES` in 4.3, and naming 19 in the engine's tests at 7.1 and 7.5. The spec deltas, design.md (decisions 3, 9 and 10) and tasks 4.3, 4.4, 7.1 and 7.5 now say so. The rest is recorded for review on #102.
 
 - **Pin file names** (design.md, decision 3, the engine developer's): `<service>/pins/<release>.json` for each service, `refmap/pins/<release>-organisms.json` and `hmmscore/pins/<release>-sample.json`. The five files moved unchanged with `git mv`.
-- **Shared release checks** in `core/release.py`: `check_release` (the releases a service serves), `release_name` (the shape alone, such as `20`), and `--panther` for the command line.
-- **Pinning takes an unserved release.** `data manifest` (each service, treegrafter's `--release` included) and `hmmscore sample build` accept a release that isn't in `RELEASES` yet, checking only its shape: they're how a release gets pinned. Every other command refuses it. The data specs' "The release a command acts on" says every data command refuses an unpinned release, so it needs that carve-out.
-- **treegrafter's order in 4.3 and 4.4.** `data fetch`, `verify`, `fixture` and `parity --panther 20` refuse 20 until it's in `RELEASES`, which 4.4 adds last. Agreed: add `"20"` to treegrafter's `RELEASES` first, on the branch that ships 7.5, and never merge it before 7.5's deploy, or step 3 would serve treegrafter's 20.
+- **Shared release checks** in `core/release.py`: `check_release` (the releases a service serves; those it pins since 4.0), `release_name` (the shape alone, such as `20`), and `--panther` for the command line.
+- **Pinning takes a release that isn't pinned yet.** `data manifest` (each service, treegrafter's `--release` included) and `hmmscore sample build` accept a release that isn't pinned yet, checking only its shape: they're how a release gets pinned. Every other command refuses it. The data specs' "The release a command acts on" says every data command refuses an unpinned release, so it needs that carve-out.
+- **treegrafter's order in 4.3 and 4.4.** Superseded on 2026-12-11 by 4.0: the engine's commands take a pinned release that isn't served, so 4.3 and 4.4 merge to `main` as they're ready, and 7.5 adds `"20"` to `RELEASES`. The agreement had been to add it first on a branch never merged before 7.5's deploy, a rule nothing enforced.
 - **Default-release aliases.** So the API and every existing test work unchanged, each service keeps the names it had for the default release: `DATA_VERSION`, `MANIFEST`, `FOLDER`, refmap's `ORGANISM_CODES`, `ORGANISM_NAMES`, `ORGANISM_GENES` and `ORGANISMS`, hmmscore's sample `MANIFEST` and `FOLDER`, treegrafter's `PREFIX`. The per-release functions are `organism_codes(panther)` and the like. The API moves to them in group 2. At 7.1 and 7.5, when a default becomes 20, `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads release 19's data, must name 19 rather than use an alias.
 - **Golden and fixture folders per release:** 19's stay where they are; a later release's are `tests/golden/refmap/20/`, `tests/golden/hmmscore/20/parity/`, `tests/golden/treegrafter/20/` and `tests/fixtures/treegrafter/20/`.
-- **For 4.2:** hmmscore's `data manifest --prefix` defaults to 19's prefix, so pass 20's tarball's. The parity reference's self-check expects 19's APOE hit (`PTHR18976:SF2`, 439.0), so 20 needs its own expected hit before `parity reference --panther 20`.
+- **For 4.2:** hmmscore's `data manifest --prefix` defaults to 19's prefix, so pass 20's tarball's; `hmmscore survey` now takes `--prefix` too. The parity reference's self-check reads each release's expected APOE hit from `SELF_CHECK_HITS` in `hmmscore/parity.py`: `PTHR18976:SF2` at 439.0 bits in 19, 482.9 in 20.
+- **hmmscore 20's sample (2026-12-10):** `hmmscore-sample-1`'s 14 families, all in 20, plus PTHR47970, for the example's two other hits on 20's full library, and PTHR34812, 20's smallest one-subfamily family, since PTHR35774 has two subfamilies in 20. The survey doc's "Release 20's Sample" has the table. 20's `names.tab` has no ID without a model file, so `name-without-model` finds nothing in 20.
 - **Left for later tasks:** `docs/design/tech-stack.md`'s data table still names `data.json` (7.3). `frontend/src/mocks/data/organisms.ts`'s comment names `refmap/organisms.json` (group 3 or 5, the frontend's).
+
+### Decisions (after #102 merged, 2026-12-11)
+
+From the reviews on #102, which merged on 2026-12-11:
+
+- **Pinned isn't served** (the API developer's proposal; design.md, decision 2). The engine takes any release in `PINNED`. `RELEASES` is only what the API offers, and gains a release in the pull request that's deployed with its data. Done in 4.0.
+- **Scoring takes a pinned release too.** The proposal kept scoring on `RELEASES`. 4.0 takes `PINNED` everywhere in the engine instead, since the parity commands score through it, and the API's `Literal` alone limits callers to `RELEASES`. Confirm in the reply on #102.
+- **The fallback for step 3** (design.md, decision 7). If refmap's or hmmscore's 20 sample or goldens aren't ready by 2026-12-13, that service's 20 is served on a full-library parity run with no differences, and its sample, goldens and CI follow before its default flips. refmap's goldens are done. hmmscore's wait only on publishing its sample.
+- **Tree grafting on the PANTHER 20 site** (the website developer, on #102): held back until 7.5.
+- **Step 1's date:** the API developer aims for step 1 live on 2026-12-12. The website then needs a few days to send `panther` before 2026-12-15.
 
 ### Failed approaches
 
-None yet.
+- **Copying hmmscore 19's golden inputs to 20 unchanged (2026-12-10).** Three cases no longer showed what they're for: PTHR35774's tie (two subfamilies in 20), `over-cutoff` (0.001 in 20, on the cutoff) and `best-over-cutoff` (its best model under 1e-3 in 20). 20 has `tie-pthr34812` and new cutoff inputs, from 19's window search run on 20's sample (82 minutes in the arm64 image), checked with 3.1b2 and 3.4 on amd64.
+- **Mounting a folder at `/lib` in the engine image** hides the image's own libraries, so every program fails with "no such file or directory". Mount data elsewhere, such as `/library`.
+
+- **Pinning refmap 20 as 19 was (2026-12-10).** `data manifest --panther 20` refused every member: 20's tarball holds its files in `panther_classification/`, where 19's has `panther_classifications/`, and the engine expected the plural. The engine now takes the one folder a tarball's first member names, and refuses any member that isn't that folder or a file directly in it. 19's pins regenerate byte for byte.
 
 ### Lessons learned
 
 - **Check for a carve-out when a rule says "every command".** Pinning a new release must accept a value the rule refuses for every other command.
+- **Split a concept rather than add a merge rule.** One list meant both "the engine can use it" and "users can choose it", so pinning 20 would have offered it. A rule that a branch mustn't merge before a deploy is enforced by nothing. Two lists, `PINNED` and `RELEASES`, let every branch merge.
+- **A new release's data can change its layout without notice.** Survey it with the pin command before anything else: refmap 20's tarball renamed its folder, and hmmscore 20's has another member prefix.
+- **A golden case built on particular models must be checked on each release.** Ties and cutoff cases depend on a family's shape and on scores near 1e-3, which a new release moves.

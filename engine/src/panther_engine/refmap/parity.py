@@ -71,7 +71,7 @@ class ParityError(Exception):
 
 def golden_folder(panther: str, golden: Path = GOLDEN) -> Path:
     """A release's golden folder: `golden` for release 19, and `golden/<release>` for a later
-    one. Raises ValueError for a release refmap doesn't serve."""
+    one. Raises ValueError for a release refmap doesn't pin."""
     check_release(panther)
     return golden if panther == FIRST_RELEASE else golden / panther
 

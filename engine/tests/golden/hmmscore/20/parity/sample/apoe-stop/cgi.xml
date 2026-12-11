@@ -1,0 +1,35 @@
+<scores>
+  <id>PTHR18976:SF2</id>
+  <eval>1.3e-146</eval>
+  <align>
+&gt;&gt; sequence  
+   #    score  bias  c-Evalue  i-Evalue hmmfrom  hmm to    alifrom  ali to    envfrom  env to     acc
+ ---   ------ ----- --------- --------- ------- -------    ------- -------    ------- -------    ----
+   1 !  482.7  22.9  3.1e-149  3.1e-149       1     317 []       1     317 [.       1     317 [. 0.95
+
+  Alignments for each domain:
+  == domain 1  score: 482.7 bits;  conditional E-value: 3.1e-149
+  PTHR18976.SF2.pir   1 mkvlavllllalLagcqaellke...eaepexxxxxxxxqgaprakweealgrfwdyvrwletladqveeevlnsqvtqeLtvLmeetmkEl 89 
+                        mkvl+++ll+++Lagcqa+++++   e+epe++      +g+   +we algrfwdy+rw++tl++qv+ee+l+sqvtqeL++Lm+etmkEl
+           sequence   1 MKVLWAALLVTFLAGCQAKVEQAvetEPEPELRQQTEWQSGQ---RWELALGRFWDYLRWVQTLSEQVQEELLSSQVTQELRALMDETMKEL 89 
+                        9******************98865333333333333334444...6********************************************** PP
+
+  PTHR18976.SF2.pir  90 kaYkeeLeeqLgPmaeetqarlakelqaaqarLgsdmedvrnrlaqYrsevqamlgqsaeelrgrlashlrkLrKRllrDaedlkkrlavYr 181
+                        kaYk+eLeeqL+P+aeet+arl+kelqaaqarLg+dmedv  rl+qYr+evqamlgqs+eelr rlashlrkLrKRllrDa+dl+krlavY+
+           sequence  90 KAYKSELEEQLTPVAEETRARLSKELQAAQARLGADMEDVCGRLVQYRGEVQAMLGQSTEELRVRLASHLRKLRKRLLRDADDLQKRLAVYQ 181
+                        ******************************************************************************************** PP
+
+  PTHR18976.SF2.pir 182 agvregaersvssirerlePlvexxxxxxxxxxxxxxxplreraealgqqlrgrleeqgeevrdrLdevreqveevrakveeqadqlrqqae 273
+                        ag+regaer++s+irerl+Plve  + +++   +++  pl+era+a+g++lr+r+ee+g+++rdrLdev+eqv+evrak+eeqa+q+r qae
+           sequence 182 AGAREGAERGLSAIRERLGPLVEQGRVRAATVGSLAGQPLQERAQAWGERLRARMEEMGSRTRDRLDEVKEQVAEVRAKLEEQAQQIRLQAE 273
+                        ******************************************************************************************** PP
+
+  PTHR18976.SF2.pir 274 afqarLkswfePlvedlqrqwaglveklqaavatspttapvekq 317
+                        afqarLkswfePlved+qrqwaglvek+qaav+ts++++p++++
+           sequence 274 AFQARLKSWFEPLVEDMQRQWAGLVEKVQAAVGTSAAPVPSDNH 317
+                        *****************************************986 PP
+
+
+
+  </align>
+</scores>

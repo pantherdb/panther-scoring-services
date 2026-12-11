@@ -11,7 +11,7 @@ on one release, the default release unless another is named, and never on anothe
   the tarball once as a stream, without unpacking it. It checks that `stats` and the tarball agree,
   file by file and count by count, and that every organism's code can be a file name on every
   platform. It writes nothing if any check fails. The same inputs give the same bytes. It's how a
-  release is pinned, so it takes a release that isn't in `RELEASES` yet.
+  release is pinned, so it takes a release that isn't pinned yet.
 - **fetch** downloads the tarball and `stats`, or takes local copies, checks each against its pin,
   and saves each classification file under its organism's code. A member's name is never used as
   a path. It does nothing when the folder already matches, and writes nothing under
@@ -68,8 +68,10 @@ from panther_engine.refmap.organisms import (
 
 # The default release's manifest, for callers that don't name a release.
 MANIFEST = manifest_path(DEFAULT_RELEASE)
-# The tarball's folder. The published folder, and the data folder's, are `panther_classification/`.
-TARBALL_FOLDER = "panther_classifications"
+# A name the tarball's one folder may have. Its name differs between releases: release 19's is
+# `panther_classifications`, and release 20's `panther_classification`, as the published folder,
+# and the data folder's, are.
+TARBALL_FOLDER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 WINDOWS_DEVICES = frozenset(
     {"CON", "PRN", "AUX", "NUL", *(f"COM{n}" for n in range(10)), *(f"LPT{n}" for n in range(10))}
 )
@@ -162,17 +164,30 @@ def code_problems(entries: list[StatsLine]) -> list[str]:
     return problems
 
 
-def long_name_of(member: tarfile.TarInfo) -> str | None:
-    """The long name a member is the classification file of, or None for the tarball's folder.
+class TarballFolder:
+    """The tarball's one folder, named by its first member that is the folder or a file in it,
+    as the members are read in order."""
 
-    Raises RefmapDataError for anything else: a link, another folder, or a file elsewhere.
-    """
-    if member.isdir() and member.name == TARBALL_FOLDER:
-        return None
-    path = PurePosixPath(member.name)
-    if member.isfile() and len(path.parts) == 2 and path.parts[0] == TARBALL_FOLDER:
-        return path.parts[1]
-    raise RefmapDataError(f"unexpected member in the tarball: {member.name!r}")
+    def __init__(self) -> None:
+        self.name: str | None = None
+
+    def long_name_of(self, member: tarfile.TarInfo) -> str | None:
+        """The long name a member is the classification file of, or None for the folder.
+
+        Raises RefmapDataError for anything else: a link, another folder, a file elsewhere, or a
+        folder whose name can't be one.
+        """
+        path = PurePosixPath(member.name)
+        names_folder = (member.isdir() and len(path.parts) == 1) or (
+            member.isfile() and len(path.parts) == 2
+        )
+        if self.name is None and names_folder and TARBALL_FOLDER.fullmatch(path.parts[0]):
+            self.name = path.parts[0]
+        if member.isdir() and member.name == self.name:
+            return None
+        if member.isfile() and len(path.parts) == 2 and path.parts[0] == self.name:
+            return path.parts[1]
+        raise RefmapDataError(f"unexpected member in the tarball: {member.name!r}")
 
 
 @dataclass(frozen=True)
@@ -192,13 +207,14 @@ def read_members(tarball: Path) -> tuple[Pin, dict[str, Member], list[str]]:
     problem for each member that isn't one. Reads the tarball once, as a stream."""
     members: dict[str, Member] = {}
     problems: list[str] = []
+    folder = TarballFolder()
     with tarball.open("rb") as raw:
         reader = HashingReader(raw)
         try:
             with tarfile.open(fileobj=cast(IO[bytes], reader), mode="r|gz") as tar:
                 for member in tar:
                     try:
-                        long_name = long_name_of(member)
+                        long_name = folder.long_name_of(member)
                     except RefmapDataError as error:
                         problems.append(str(error))
                         continue
@@ -334,7 +350,7 @@ def verify_folder(
 ) -> Mismatches:
     """Check the data folder (`PANTHER_DATA_DIR` by default) against a release's manifest, the
     one in `pins/` unless another is given. Raises ValueError for a release refmap doesn't
-    serve."""
+    pin."""
     check_release(panther)
     manifest = manifest_path(panther) if manifest is None else manifest
     return verify(data_root(data_dir), release_files(read_manifest(manifest), panther))
@@ -354,7 +370,7 @@ def fetch(
 
     `manifest` and `organisms` are the release's files in `pins/` unless given. `tarball` and
     `stats` are local copies; without them, each is downloaded from its pinned URL. Only the files
-    that are missing or differ are replaced. Raises ValueError for a release refmap doesn't serve,
+    that are missing or differ are replaced. Raises ValueError for a release refmap doesn't pin,
     before anything is read or written.
     """
     check_release(panther)
@@ -417,7 +433,7 @@ def build_classification_json(
     file, written beside its target and then moved into place, so the API never sends a partial
     file. The gzip header has no name or time, so the same file gives the same bytes.
 
-    Raises ValueError, before writing anything, for a release refmap doesn't serve, or if `codes`
+    Raises ValueError, before writing anything, for a release refmap doesn't pin, or if `codes`
     names an organism refmap doesn't map for in that release, naming them; and MissingDataError if
     an organism's classification file is missing.
     """
@@ -479,10 +495,11 @@ def save_classification_files(tarball: Path, codes: Mapping[str, str], folder: P
     stream. The path comes from the organism list, never from the member's name. Raises
     RefmapDataError for a member that isn't the file of an organism in the list."""
     folder.mkdir(parents=True)
+    tarball_folder = TarballFolder()
     try:
         with tarfile.open(tarball, mode="r|gz") as tar:
             for member in tar:
-                long_name = long_name_of(member)
+                long_name = tarball_folder.long_name_of(member)
                 if long_name is None:
                     continue
                 code = codes.get(long_name)

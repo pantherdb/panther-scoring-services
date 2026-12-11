@@ -2,6 +2,8 @@
 
 The files the `hmmscore` tests compare against, and the inputs that produce them. Every file here is stored byte for byte (`-text` in `.gitattributes`).
 
+Release 19's are in `sample-hmmscan/` and `parity/`. A later release's are in a folder named for it, laid out the same way: release 20's in [`20/`](#20-release-20). `example/` serves every release.
+
 ## `example/`: The HMM Scoring Form's Example
 
 The legacy site's example input for HMM scoring, human APOE.
@@ -193,11 +195,104 @@ dbf34b323681686dee5f90b4ce5d4e2dca7b42e7e426ab2189dd59ff8eda0bfa  full/titin-100
 91b1669d42f44f63b0b371f827c39b21037e5b25219ebf89d41b18c61a2448fa  full/titin-10000/hmmsearch/PTHR11100.SF29.out
 ```
 
+## `20/`: Release 20
+
+Release 20's tables and goldens, on its own data sample, `hmmscore-sample-2`, built on 2026-12-10 from `PANTHER20.0_hmmscoring.tgz`, pinned by `engine/src/panther_engine/hmmscore/pins/20.json` and `20-sample.json`. Which families it holds, and why, is in [the survey doc](../../../../docs/parity/hmmscore-library-survey.md#release-20s-sample).
+
+### `20/sample-hmmscan/`
+
+As release 19's [`sample-hmmscan/`](#sample-hmmscan-the-example-against-the-data-sample), against `hmmscore-sample-2`. The two tables are the same, 16 lines. The example's best hit is `PTHR18976.SF2.pir` at 482.9 bits, as on 20's full library.
+
+| File | Made on | sha256 |
+| ---- | ------- | ------ |
+| `amd64/apoe.domtblout` | `linux/amd64` | `8d83d079f57ffa3f074a86f68d9f50e3ee7bb950d809a9c9b9fad86459410503` |
+| `arm64/apoe.domtblout` | `linux/arm64` | `8d83d079f57ffa3f074a86f68d9f50e3ee7bb950d809a9c9b9fad86459410503` |
+
+### `20/parity/`
+
+Release 19's cases, made again on release 20's sample. 12 of the 15 inputs are release 19's, byte for byte. Release 20's `test.fasta` is 19's, sha256 `097bbf0c629a0b7aaa00c73c5368d11b9a5ba689412f4051ab5b353e03db2499`. Three cases changed, because release 20's models don't give what they are there for. `cases.json`'s sha256 is `883c65d2e0ef90ed018a569a68ec3e22ed77503f051c88fb052f78e3c672f850`.
+
+| Case | Release 19's | Release 20's | sha256 |
+| ---- | ------------ | ------------ | ------ |
+| `tie-pthr34812` | `tie-pthr35774`. PTHR35774 has two subfamilies in 20, and its consensus gives SF2 alone, at 92.2 bits | The consensus of the sample's `books/PTHR34812/hmmer.hmm`, by 3.4's `hmmemit -c`. PTHR34812, 20's smallest one-subfamily family, is in the sample for it. Its family model and SF3 tie at 98.0 bits and 4.7e-30 | `8fb0dde458051668fb742fa48ac70a24d1ff95a14a4d339e796c69b9b4c28119` |
+| `over-cutoff` | APOE's residues 189 to 208, whose row is at 0.001 in 20, on the cutoff | APOE's residues 190 to 209, whose only row is over 1e-3 | `0eefd24ae6eaadd2c3e23d414910b08d16b5bc1b23753cf832a741614fe57a98` |
+| `best-over-cutoff` | Residues of `PTHR24068.SF460.pir`'s consensus, whose best model is under 1e-3 in 20, at 0.00099 | Residues 421 to 432 of the consensus of the sample's `PTHR47970.SF29.pir`, by 3.4's `hmmemit -c` of `binHmm.txt` | `ba9774ec68acce8980b2d91a3d7e7d87d2fc17d52eef2b55c3f5ffa101257789` |
+
+`pir-pthr34093`'s input is unchanged: 3.4's `hmmemit -c` of release 20's `PTHR34093..pir` gives release 19's consensus, and it's still the best model.
+
+The two cutoff cases came from release 19's search, run on release 20's sample in the arm64 engine image: windows of 12, 16, 20, 25, 30 and 40 residues, at every 7th residue, of the consensus of each of the sample's 467 models, of APOE and of `test.fasta`, 133,548 queries in one `hmmscan`. It took 82 minutes. Six had their best model, by score, over 1e-3 beside a lower-scoring model under it. 3.4 on amd64 and 3.1b2 on its own presses gave all six the same rows. This one's lower-scoring model is the furthest under the cutoff, so `getBestHit` takes SF40 at 11.8 bits, whose 0.0012 fails the cutoff, and SF29's 0.00075 doesn't count. On amd64, at `--cpu 0`:
+
+```text
+PTHR47970.SF29.pir    -           1864 sequence             -             12   0.00075   11.6   0.9   1   1   4.7e-06   0.00073   11.6   0.9   421   432     1    12     1    12 0.99 -
+PTHR47970.SF40.pir    -            890 sequence             -             12    0.0012   11.8   0.6   1   1   7.8e-06    0.0012   11.8   0.6   430   441     1    12     1    12 0.99 -
+PTHR47970.orig.30.pir -           1075 sequence             -             12    0.0053    9.6   0.5   1   1   3.3e-05    0.0051    9.6   0.5   284   295     1    12     1    12 0.98 -
+```
+
+`over-cutoff` was the same search's APOE window of 20 residues with the largest E-value, 3.9 times the cutoff. The same with 3.1b2:
+
+```text
+PTHR18976.SF2.pir    -            317 sequence             -             20    0.0039   11.5   0.0   1   1   8.3e-06    0.0039   11.5   0.0   190   206     1    17     1    20 0.86 -
+```
+
+`20/parity/sample/` is `panther-engine hmmscore parity reference --panther 20` on `hmmscore-sample-2`, run on 2026-12-10 under Docker's emulated `linux/amd64` on an Apple Silicon Mac, as release 19's `sample/`. The self-check wants `PTHR18976:SF2` at 482.9 bits.
+
+- **`tie-pthr34812`'s `best.tsv` lists both IDs,** and its `cgi.xml` shows `PTHR34812`. The port reports `PTHR34812:SF3` (divergence 13).
+- **`no-hit`, `over-cutoff`, `best-over-cutoff` and `titin-10000` have no hit,** as in release 19. None of titin's families is in the sample.
+- **arm64:** HMMER 3.4 gave every case's result on arm64 too, so there's no `sample-arm64/`.
+- **No `full/` yet.** A staging run on release 20's full library would make it, as release 19's did.
+
+Each file's sha256, from `20/parity/`, for `sha256sum --check`:
+
+```text
+4017becf53992ce67d6c388fc1a67ba5e8b0c078752d5f19821da02f93d5c3ed  sample/apoe/best.tsv
+a078762177a7638aeeef999d500dbd7b927bbaba8ab717e66f8ebd55f469412b  sample/apoe/cgi.xml
+78013c7d54b9b6cdd21310989262d699c07203943e4d9618c86367f9739ead98  sample/apoe/hmmsearch/PTHR18976.SF2.out
+7321bccfbbdb40b328512caecb27c7e364df8b3c554b35af03e3fb15b8ad7c56  sample/apoe-dot/best.tsv
+6e194a7ce7213c4ace2d0b07758db97b7805b167f1a8b99f9e2772a25150f772  sample/apoe-dot/cgi.xml
+a805d79af682031bbef274c1a3386e02356d78274079e4913738f3c45a664aeb  sample/apoe-dot/hmmsearch/PTHR18976.SF2.out
+4017becf53992ce67d6c388fc1a67ba5e8b0c078752d5f19821da02f93d5c3ed  sample/apoe-lower/best.tsv
+a078762177a7638aeeef999d500dbd7b927bbaba8ab717e66f8ebd55f469412b  sample/apoe-lower/cgi.xml
+b0d43f6d2d8e52b07da83f5be9693d86ba36d39b5ef69e0d433fad65bf144626  sample/apoe-lower/hmmsearch/PTHR18976.SF2.out
+7321bccfbbdb40b328512caecb27c7e364df8b3c554b35af03e3fb15b8ad7c56  sample/apoe-star/best.tsv
+728a39faa8cc3e00631dd386a22af0e33ea87f4bb392f7df5b5acd22bad3433c  sample/apoe-star/cgi.xml
+bd43c1dae63024796bc3f4e29e276256bf8a216ecaf9246774204b300e38d5f6  sample/apoe-star/hmmsearch/PTHR18976.SF2.out
+4017becf53992ce67d6c388fc1a67ba5e8b0c078752d5f19821da02f93d5c3ed  sample/apoe-stop/best.tsv
+45396ccbb5244663f3ffce3f8a9586d1d4c0b452dd5527a09c101cbb46d787df  sample/apoe-stop/cgi.xml
+41ac1732ec9498d38c3c39037676a9927c3504078ec238ab867f9c8eca935bdd  sample/apoe-stop/hmmsearch/PTHR18976.SF2.out
+7321bccfbbdb40b328512caecb27c7e364df8b3c554b35af03e3fb15b8ad7c56  sample/apoe-tilde/best.tsv
+3c2d446767cb12005f4867ca1a6326c3ae3d150b542ee8245709d9713cf55eff  sample/apoe-tilde/cgi.xml
+ec6a37ecfc5310060a02b66119c6e6048f2df7e97c42fd443339a3a142e3948b  sample/apoe-tilde/hmmsearch/PTHR18976.SF2.out
+d7bf3a7b45f321b862bbd8c552321f3d8ba6ddde6d4cc964788ae77276a935c5  sample/apoe-uncommon/best.tsv
+60bcd1ca9eca9857bae5faf57270c11cf7d1dc7b66303f180a99fb4e8713f7b0  sample/apoe-uncommon/cgi.xml
+c6e7f70f622e3f8bb3c2282eb99ee74ac3b1504b7c56d4597ae2ddde1e1c32ac  sample/apoe-uncommon/hmmsearch/PTHR18976.SF2.out
+7321bccfbbdb40b328512caecb27c7e364df8b3c554b35af03e3fb15b8ad7c56  sample/apoe-underscore/best.tsv
+6e194a7ce7213c4ace2d0b07758db97b7805b167f1a8b99f9e2772a25150f772  sample/apoe-underscore/cgi.xml
+a805d79af682031bbef274c1a3386e02356d78274079e4913738f3c45a664aeb  sample/apoe-underscore/hmmsearch/PTHR18976.SF2.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sample/best-over-cutoff/best.tsv
+515ffdaa3c1ae8903eba8758b3e41cfbfd58f21436d8c088813db281f70b4c87  sample/best-over-cutoff/cgi.xml
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sample/no-hit/best.tsv
+515ffdaa3c1ae8903eba8758b3e41cfbfd58f21436d8c088813db281f70b4c87  sample/no-hit/cgi.xml
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sample/over-cutoff/best.tsv
+515ffdaa3c1ae8903eba8758b3e41cfbfd58f21436d8c088813db281f70b4c87  sample/over-cutoff/cgi.xml
+f589b49b84017fc946256ec5e1d12e5b35c872decf8776dc1810433e915ba878  sample/pir-pthr34093/best.tsv
+7eb661eba9480f6a5ec67fc8b83240c05ba4fb1cd3bf1c3ec758b52f7f853b2d  sample/pir-pthr34093/cgi.xml
+ae7335362fa66eea21be6f928161f4c72ae26763dd333e17ae7a9671b2ee4a8c  sample/pir-pthr34093/hmmsearch/PTHR34093.out
+2981d08b604b459d8db0c219099645d95a71b0ca6e81ec4164741c7656292377  sample/test/best.tsv
+a421594d561aec05b2de299f606c9e3211f207fe6364c967ce1e4261975cc61a  sample/test/cgi.xml
+59fc1d68e8f9ad6bcb7f2ed939e73ba100c49720b442f0c433e8e5f35eeecc95  sample/test/hmmsearch/PTHR10489.SF627.out
+db52e6e679afef3192c3be4a5fc1d35f218902de9db01c0e0f35b3efd61e5584  sample/tie-pthr34812/best.tsv
+83dbca434fe54f1aedd00d2cab3227fbe08098b2b2023259966b601ed42905ae  sample/tie-pthr34812/cgi.xml
+2f5e34ca71339c92dbccd5f293e91cbea10ca72d656d5ae8855ec212280635cc  sample/tie-pthr34812/hmmsearch/PTHR34812.SF3.out
+81e56c8c8e9820d97aaa5b53e07098c718610d4369be377fbc028e135fd6ce6d  sample/tie-pthr34812/hmmsearch/PTHR34812.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sample/titin-10000/best.tsv
+515ffdaa3c1ae8903eba8758b3e41cfbfd58f21436d8c088813db281f70b4c87  sample/titin-10000/cgi.xml
+```
+
 ## Regenerating
 
 `example/apoe.fasta` doesn't change.
 
-Regenerate both `sample-hmmscan/` tables when the sample or HMMER changes, with the new sample in `.data/`. From the repository root, for each architecture, in an engine image built for it:
+Regenerate a release's two `sample-hmmscan/` tables when its sample or HMMER changes, with the new sample in `.data/`. From the repository root, for each architecture, in an engine image built for it, for release 19:
 
 ```sh
 docker run --rm --platform linux/amd64 -v "$PWD/.data:/data:ro" \
@@ -206,4 +301,6 @@ docker run --rm --platform linux/amd64 -v "$PWD/.data:/data:ro" \
   > engine/tests/golden/hmmscore/sample-hmmscan/amd64/apoe.domtblout
 ```
 
-For arm64, `--platform linux/arm64`, an engine image built for arm64, and `arm64/` in the output's path. An Apple Silicon Mac runs both: Docker's emulated amd64 gives real amd64's numbers. Then update the sha256s above.
+For arm64, `--platform linux/arm64`, an engine image built for arm64, and `arm64/` in the output's path. For release 20, `/data/hmmscore/20/` and `engine/tests/golden/hmmscore/20/sample-hmmscan/`. An Apple Silicon Mac runs both: Docker's emulated amd64 gives real amd64's numbers. Then update the sha256s above.
+
+Regenerate a release's `parity/` goldens with `panther-engine hmmscore parity reference --panther <release>` ([golden-setup.md](../../../../docs/parity/golden-setup.md#regenerating-the-hmmscore-goldens)).

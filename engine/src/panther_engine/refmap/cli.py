@@ -16,7 +16,7 @@ from panther_engine.refmap import data, parity
 from panther_engine.refmap.mapping import RefmapInput, map_ids, read_id_list, render
 from panther_engine.refmap.organisms import (
     DEFAULT_RELEASE,
-    RELEASES,
+    PINNED,
     SERVICE,
     organism_names,
     organisms_path,
@@ -25,7 +25,7 @@ from panther_engine.refmap.organisms import (
 
 
 def add_release(parser: argparse.ArgumentParser) -> None:
-    release.add_release(parser, SERVICE, RELEASES, DEFAULT_RELEASE)
+    release.add_release(parser, SERVICE, PINNED, DEFAULT_RELEASE)
 
 
 def configure(parser: argparse.ArgumentParser) -> None:

@@ -98,6 +98,48 @@ def test_the_same_inputs_give_the_same_bytes(release: Release, tmp_path: Path) -
         assert first.endswith(b"}\n") or first.endswith(b"]\n")
 
 
+def singular_release(folder: Path) -> Release:
+    """A release whose tarball's folder is `panther_classification`, as release 20's is, where
+    release 19's is `panther_classifications`."""
+    directory = tarfile.TarInfo("panther_classification")
+    directory.type = tarfile.DIRTYPE
+    directory.mode = 0o755
+    return make_release(
+        folder,
+        members=[
+            directory,
+            *((f"panther_classification/{name}", content) for name, content in ORGANISMS.items()),
+        ],
+    )
+
+
+def test_the_tarballs_folder_may_have_another_name(release: Release, tmp_path: Path) -> None:
+    assert write_manifest(release, tmp_path / "plural") == 0
+    assert write_manifest(singular_release(tmp_path / "singular"), tmp_path / "out") == 0
+
+    plural = json.loads((tmp_path / "plural" / "data.json").read_text())
+    singular = json.loads((tmp_path / "out" / "data.json").read_text())
+    assert singular["files"] == plural["files"]
+    organisms = (tmp_path / "out" / "organisms.json").read_bytes()
+    assert organisms == (tmp_path / "plural" / "organisms.json").read_bytes()
+
+
+@pytest.mark.parametrize("name", ["..", ".hidden", "a b", "-x"])
+def test_a_folder_that_cant_be_a_name_is_named(
+    name: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = tarfile.TarInfo(name)
+    directory.type = tarfile.DIRTYPE
+    members: list[tarfile.TarInfo | tuple[str, bytes]] = [
+        directory,
+        *((f"{name}/{long}", content) for long, content in ORGANISMS.items()),
+    ]
+
+    err = refused(make_release(tmp_path / "release", members=members), tmp_path, capsys)
+
+    assert repr(name) in err
+
+
 def refused(release: Release, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> str:
     """Runs `data manifest`, expects it to fail and write nothing, and returns its stderr."""
     out = tmp_path / "out"
@@ -358,6 +400,22 @@ def test_local_copies_are_used_without_the_network(
     pinned: Pinned, data: Path, no_network: None
 ) -> None:
     assert fetch(pinned, data, *local(pinned)) == 0
+    assert verify(pinned, data) == 0
+
+
+def test_a_tarball_whose_folder_has_another_name_is_fetched(
+    tmp_path: Path, data: Path, no_network: None
+) -> None:
+    release = singular_release(tmp_path / "singular")
+    assert write_manifest(release, tmp_path / "pins") == 0
+    pinned = Pinned(release, tmp_path / "pins" / "data.json", tmp_path / "pins" / "organisms.json")
+
+    assert fetch(pinned, data, *local(pinned)) == 0
+
+    assert (
+        snapshot(data)["refmap/19/panther_classification/ENDPU"]
+        == (ORGANISMS["Endocarpon_pusillum_ENDPU"])
+    )
     assert verify(pinned, data) == 0
 
 

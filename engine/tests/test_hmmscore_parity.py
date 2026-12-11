@@ -1,6 +1,7 @@
-"""Parity with the legacy CGI and `pantherScore.pl`: the goldens in tests/golden/hmmscore/parity/,
-how a case's expected result comes from the reference's files, and the reference's commands,
-tested without Perl."""
+"""Parity with the legacy CGI and `pantherScore.pl`: each release's goldens, release 19's in
+tests/golden/hmmscore/parity/ and a later one's in tests/golden/hmmscore/<release>/parity/, how a
+case's expected result comes from the reference's files, and the reference's commands, tested
+without Perl."""
 
 import json
 import re
@@ -12,10 +13,28 @@ import pytest
 from hmmscore_fixtures import TABLES, install_fake_hmmer, scoring_folder
 
 from panther_engine.hmmscore import HmmHit, HmmscoreResult, parity
+from panther_engine.hmmscore.data import PINNED
 from panther_engine.hmmscore.scoring import alignment
 
 GOLDEN = Path(__file__).parent / "golden" / "hmmscore" / "parity"
-CASES = parity.read_cases(GOLDEN)
+FOLDERS = {release: parity.golden_folder(release, GOLDEN) for release in PINNED}
+CASES = {release: parity.read_cases(FOLDERS[release]) for release in PINNED}
+# Each release's cases, and the same needing that release's data sample.
+EACH_CASE = [
+    pytest.param(release, case, id=f"panther-{release}-{case.name}")
+    for release in PINNED
+    for case in CASES[release]
+]
+ON_DATA = [
+    pytest.param(
+        release,
+        case,
+        marks=pytest.mark.data("hmmscore", panther=release),
+        id=f"panther-{release}-{case.name}",
+    )
+    for release in PINNED
+    for case in CASES[release]
+]
 REPORT = (TABLES / "apoe.hmmsearch").read_bytes()
 ALIGNMENT = alignment(REPORT)
 
@@ -55,32 +74,34 @@ TIE = (
 # The goldens
 
 
-def test_cases_json_lists_every_input() -> None:
-    listed = {f"{case.name}.txt" for case in CASES}
+@pytest.mark.parametrize("panther", PINNED)
+def test_cases_json_lists_every_input(panther: str) -> None:
+    listed = {f"{case.name}.txt" for case in CASES[panther]}
 
-    assert listed == {path.name for path in (GOLDEN / parity.INPUTS).iterdir()}
+    assert listed == {path.name for path in (FOLDERS[panther] / parity.INPUTS).iterdir()}
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
-def test_each_input_holds_only_what_the_api_sends(case: parity.Case) -> None:
-    sequence = case.sequence(GOLDEN)
+@pytest.mark.parametrize(("panther", "case"), EACH_CASE)
+def test_each_input_holds_only_what_the_api_sends(panther: str, case: parity.Case) -> None:
+    sequence = case.sequence(FOLDERS[panther])
 
     assert re.fullmatch(r"[A-Z._~*]*[A-Z][A-Z._~*]*", sequence)
     assert len(sequence.removesuffix("*")) <= 10_000
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
-def test_each_sample_golden_agrees_with_itself(case: parity.Case) -> None:
-    folder = GOLDEN / "sample" / case.name
+@pytest.mark.parametrize(("panther", "case"), EACH_CASE)
+def test_each_sample_golden_agrees_with_itself(panther: str, case: parity.Case) -> None:
+    folder = FOLDERS[panther] / "sample" / case.name
 
     assert parity.cross_check(case.name, folder) == []
 
 
 @pytest.mark.tools("hmmscan", "hmmsearch")
-@pytest.mark.data("hmmscore")
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
-def test_each_sample_case_gives_its_golden_result(case: parity.Case, hmmscore_data: Path) -> None:
-    checked = parity.check_case(case, GOLDEN, "sample", hmmscore_data.parents[1])
+@pytest.mark.parametrize(("panther", "case"), ON_DATA)
+def test_each_sample_case_gives_its_golden_result(
+    panther: str, case: parity.Case, data_dir: Path
+) -> None:
+    checked = parity.check_case(case, FOLDERS[panther], "sample", data_dir, panther=panther)
 
     assert checked.differences == ()
 
@@ -340,3 +361,16 @@ def test_the_self_check_wants_the_example_at_439_bits() -> None:
     assert parity.self_check_problem(APOE_LINE) is None
     assert parity.self_check_problem(APOE_LINE.replace("439.0", "438.9")) is not None
     assert parity.self_check_problem("") is not None
+
+
+def test_the_self_check_wants_each_releases_score() -> None:
+    line_20 = APOE_LINE.replace("439.0", "482.9")
+
+    assert parity.self_check_problem(line_20, panther="20") is None
+    assert parity.self_check_problem(APOE_LINE, panther="20") == (
+        f"the example gave {APOE_LINE.rstrip()!r}, not PTHR18976:SF2 at 482.9 bits"
+    )
+    assert parity.self_check_problem(line_20, panther="19") is not None
+    assert parity.self_check_problem(APOE_LINE, panther="21") == (
+        "the self-check has no expected hit for PANTHER 21"
+    )

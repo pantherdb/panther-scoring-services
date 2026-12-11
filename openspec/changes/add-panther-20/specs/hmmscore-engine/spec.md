@@ -1,5 +1,21 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Pinned releases
+
+The engine SHALL publish `PINNED`, the PANTHER releases hmmscore has pins for, in ascending order, from `panther_engine.hmmscore`, without needing the data folder. It MUST hold every release in `RELEASES`. Scoring, the data check and every command SHALL take any pinned release, whether or not hmmscore serves it yet. Only the API limits a request to `RELEASES`.
+
+#### Scenario: hmmscore's pinned releases
+
+- **WHEN** a caller reads `PINNED` and `RELEASES` from `panther_engine.hmmscore`, with `PANTHER_DATA_DIR` unset
+- **THEN** `PINNED` is `("19", "20")`, and holds every release in `RELEASES`
+
+#### Scenario: A pinned release that isn't served yet
+
+- **WHEN** a release is pinned, but isn't in `RELEASES` yet, and APOE is scored in it
+- **THEN** it's scored against that release's library under `hmmscore/<release>/`
+
 ## MODIFIED Requirements
 
 ### Requirement: Scoring one protein

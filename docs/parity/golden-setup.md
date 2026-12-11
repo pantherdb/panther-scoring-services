@@ -141,7 +141,7 @@ The reference is `map_panther.pl` at `pantherdb/RefProteomeMapper` `4fc6a09`. It
 | ----- | ------- |
 | The script | `4fc6a09`, pinned by sha256 in the root `Dockerfile` |
 | Perl | 5.40.1, Debian trixie's `perl` package `5.40.1-6+deb13u1`, as for `csnp` |
-| The data | The PANTHER 19 release of 2024-06-20, pinned by `engine/src/panther_engine/refmap/pins/19.json` ([engine.md](../testing/engine.md#the-refmap-data)) |
+| The data | Each release refmap pins: PANTHER 19's of 2024-06-20, pinned by `engine/src/panther_engine/refmap/pins/19.json`, and PANTHER 20's of 2026-12-15, pinned by `pins/20.json` ([engine.md](../testing/engine.md#the-refmap-data)). 20's folder publishes the same `map_panther.pl`, byte for byte |
 
 ### The refmap Reference Image
 
@@ -158,13 +158,15 @@ docker buildx build --load --target refmap-reference -t panther-refmap-reference
 
 ### Regenerating the refmap Goldens
 
-The cases are in `engine/tests/golden/refmap/cases.json`; why each is there is in [inputs.md](inputs.md#refmap). The image runs them with your working copy mounted over the engine and your data folder read-only, from the repository root:
+The cases are in `engine/tests/golden/refmap/cases.json` for release 19, and in a folder named for each later release, such as `engine/tests/golden/refmap/20/`; why each is there is in [inputs.md](inputs.md#refmap). The image runs one release's, `--panther`, with your working copy mounted over the engine and your data folder read-only, from the repository root:
 
 ```sh
 docker run --rm -v "$PWD/engine:/work/engine" -v "$PWD/.data:/data:ro" \
   -e PANTHER_DATA_DIR=/data -e PYTHONDONTWRITEBYTECODE=1 --user "$(id -u):$(id -g)" \
-  panther-refmap-reference panther-engine refmap parity reference
+  panther-refmap-reference panther-engine refmap parity reference --panther 19
 ```
+
+- **A new release's goldens** start from copies of 19's `cases.json` and `cases/`, and the release's own test lists in `release/`, downloaded from its archive folder. Then run the command above with `--panther <release>`. 20's were made this way on 2026-12-10 ([the golden README](../../engine/tests/golden/refmap/README.md#20-release-20)).
 
 - **It writes `out/<case>.out`,** the script's standard output for each case, byte for byte, in about 2 s. It's sent to a file rather than captured as text, which would turn each carriage return into a line feed. A second run gives the same bytes.
 - **The outputs go to a temporary folder first,** and into `out/` only once every case has run. If one case fails, `out/` is left as it was.
@@ -178,14 +180,15 @@ M1's acceptance for refmap's engine: every ID of every organism in the release, 
 ```sh
 docker run --rm -v "$PWD/engine:/work/engine" -v "$PWD/.data:/data:ro" \
   -e PANTHER_DATA_DIR=/data -e PYTHONDONTWRITEBYTECODE=1 \
-  panther-refmap-reference panther-engine refmap parity full
+  panther-refmap-reference panther-engine refmap parity full --panther 20
 ```
 
+- **`--panther`** names the release whose organisms it runs, 19 or 20, each against its own data.
 - **For each organism, one at a time,** it writes a list of every ID in the organism's file, in file order, then extras from a generator seeded with `port-refmap:<code>`: up to 20 of its IDs repeated, 20 lower-cased, 20 with `-2`, 20 with `.1`, and 20 from the next organism's file. The same data and seed give the same lists. `--seed` changes the seed.
 - **It runs `map_panther.pl` on the list,** maps the same IDs with `map_ids()`, and compares each line's first two fields.
 - **It prints each organism's IDs and differences** as it goes, the first 20 differences of each, and a total. It exits with status 1 if any line differs.
 - **`--organism CODE`** runs only that organism; repeat it for more. Its extras still come from the next organism in the list, so a rerun of one organism checks the IDs the full run did, and that organism's file must be in the data folder too.
-- **It writes nothing** outside the container's `/tmp`, so it needs no `--user`. On 2026-11-06 it took 81 s on an Apple Silicon Mac. The result is in [inputs.md](inputs.md#the-refmap-full-run).
+- **It writes nothing** outside the container's `/tmp`, so it needs no `--user`. On an Apple Silicon Mac it took 81 s for 19, on 2026-11-06, and 82 s for 20, on 2026-12-10. The results are in [inputs.md](inputs.md#the-refmap-full-run).
 
 ## `hmmscore`
 
@@ -196,7 +199,7 @@ The reference is `pantherdb/pantherScoring` at `89ea0ae`: `scoreAlignXml.cgi`, w
 | The scripts | `scoreAlignXml.cgi`, `pantherScore.pl` and `lib/` at `89ea0ae`, each pinned by sha256 in the root `Dockerfile` |
 | Perl | 5.40.1, Debian trixie's `perl` package, as for `csnp`, with `libyaml-libyaml-perl` for YAML::XS, which the CGI reads its `config.yaml` with |
 | HMMER | 3.1b2, Bioconda's `quay.io/biocontainers/hmmer:3.1b2--3` at digest `sha256:e7b1a7a131b7acd6546a6a77cfffc3007fc80f74f7b40b5c660fe29fda122158`, the survey's: `hmmscan`, `hmmsearch`, `hmmpress` and `hmmconvert`, in `/opt/hmmer-3.1b2/bin` |
-| The data | The data sample `hmmscore-sample-1` for `sample/`; the full library, pinned by `engine/src/panther_engine/hmmscore/pins/19.json`, for `full/` ([engine.md](../testing/engine.md#the-hmmscore-data-sample)) |
+| The data | Each release's data sample for `sample/`: `hmmscore-sample-1` for PANTHER 19, pinned by `engine/src/panther_engine/hmmscore/pins/19-sample.json`, and `hmmscore-sample-2` for PANTHER 20, pinned by `pins/20-sample.json`. The full library, pinned by `pins/<release>.json`, for `full/`: so far release 19's ([engine.md](../testing/engine.md#the-hmmscore-data-sample)) |
 
 ### The hmmscore Reference Image
 
@@ -219,15 +222,15 @@ docker buildx build --platform linux/amd64 --load \
 
 ### Regenerating the hmmscore Goldens
 
-The cases are in `engine/tests/golden/hmmscore/parity/cases.json`; why each is there is in [inputs.md](inputs.md#hmmscore). The image runs them with your working copy mounted over the engine and your data folder read-only, from the repository root:
+The cases are in `engine/tests/golden/hmmscore/parity/cases.json` for release 19, and in `<release>/parity/` beside it for a later release, such as `engine/tests/golden/hmmscore/20/parity/`; why each is there is in [inputs.md](inputs.md#hmmscore). The image runs one release's, `--panther`, with your working copy mounted over the engine and your data folder read-only, from the repository root:
 
 ```sh
 docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" -v "$PWD/.data:/data:ro" \
   -e PANTHER_DATA_DIR=/data -e PYTHONDONTWRITEBYTECODE=1 --user "$(id -u):$(id -g)" \
-  panther-hmmscore-reference panther-engine hmmscore parity reference
+  panther-hmmscore-reference panther-engine hmmscore parity reference --panther 19
 ```
 
-- **The self-check comes first:** `pantherScore.pl` on the example must give one line, `PTHR18976:SF2` at 439.0 bits, as the survey and `sample-hmmscan/amd64/apoe.domtblout` say. It catches an image that reads the library wrongly. Nothing is written unless it passes.
+- **The self-check comes first:** `pantherScore.pl` on the example must give one line, the release's hit in `SELF_CHECK_HITS` (`src/panther_engine/hmmscore/parity.py`): `PTHR18976:SF2` at 439.0 bits in 19 and 482.9 in 20, as the survey and each release's `sample-hmmscan/amd64/apoe.domtblout` say. It catches an image that reads the library wrongly. Nothing is written unless it passes. A new release needs its hit added there.
 - **For each case, one at a time,** in a fresh folder holding the CGI's `config.yaml` and links to the scripts, which the CGI finds by relative path:
   1. the CGI, run with `REQUEST_METHOD=POST` and posted `sequence=<text>` on standard input. Its output, without the `Content-type` header, is `cgi.xml`;
   2. `pantherScore.pl -l <library> -D B -n -i <query> -o best.tsv -H /opt/hmmer-3.1b2/bin`, the CGI's command with `-n` for the names. `best.tsv` lists every tied best ID, where the CGI shows only the first;
@@ -236,11 +239,12 @@ docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" -v "$PWD/.d
   One at a time, because `pantherScore.pl` writes `hmmscan`'s table to a fixed `/tmp/temp.domtblout` (`HMMSCORE-7`). Each case's outputs replace its folder in `sample/` only once it has run; a case that fails leaves its goldens as they were.
 - **`--goldens sample`, the default,** has 3.1b2 read its own presses of the sample's models, as in the survey's task 10.1: `hmmconvert` turns `binHmm.h3m` back to text, `hmmpress` presses it, and `names.tab` and `books/` are linked beside it, since `FamLibBuilder::exists` needs both folders. The sample's own pressed files are 3.4's.
 - **`--case NAME`** runs one case; repeat it for more. **`--data-dir`** overrides `PANTHER_DATA_DIR`.
+- **A new release's goldens** start from copies of 19's `cases.json` and `inputs/`. Check that each case still shows what its `why` says on the new sample, and replace the inputs of those that don't, as the golden README says for 20. Then run the command above with `--panther <release>`. 20's were made this way on 2026-12-10, from `pins/20.json` and `pins/20-sample.json` ([the golden README](../../engine/tests/golden/hmmscore/README.md#20-release-20)). It has no `full/` yet.
 - **It takes about 30 s** for the fifteen cases on an Apple Silicon Mac. The reports end with the run's CPU time, so a second run gives the same `best.tsv` and the same alignments, but not the same bytes. A tie's `best.tsv` and `cgi.xml` can list its IDs in another order.
 - **Then check the port against them,** in the engine image, natively on each architecture, and in the reference image for amd64:
 
   ```sh
-  docker compose run --rm -T engine panther-engine hmmscore parity check
+  docker compose run --rm -T engine panther-engine hmmscore parity check --panther 19
   ```
 
   It prints each case's time, every difference, and how many cases match, and exits with status 1 if any differs. CI runs the same comparison in `tests/test_hmmscore_parity.py`, on both `engine-image` legs. Where a case's arm64 result differs from the amd64 golden, save the port's arm64 result as `sample-arm64/<case>.json` with `parity.write_result`, and list what differs in the golden folder's README.

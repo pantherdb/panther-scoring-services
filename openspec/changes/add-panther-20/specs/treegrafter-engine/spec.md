@@ -1,5 +1,21 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Pinned releases
+
+The engine SHALL publish `PINNED`, the PANTHER releases treegrafter has pins for, in ascending order, from `panther_engine.treegrafter`, without needing the data folder. It MUST hold every release in `RELEASES`. Grafting, the data check and every command SHALL take any pinned release, whether or not treegrafter serves it yet. Only the API limits a request to `RELEASES`.
+
+#### Scenario: treegrafter's pinned releases
+
+- **WHEN** a caller reads `PINNED` and `RELEASES` from `panther_engine.treegrafter`, with `PANTHER_DATA_DIR` unset
+- **THEN** `PINNED` is `("19", "20")`, and holds every release in `RELEASES`
+
+#### Scenario: A pinned release that isn't served yet
+
+- **WHEN** a release is pinned, but isn't in `RELEASES` yet, and APOE is grafted in it
+- **THEN** it's grafted onto that release's library under `treegrafter/<release>/`
+
 ## MODIFIED Requirements
 
 ### Requirement: Grafting one protein

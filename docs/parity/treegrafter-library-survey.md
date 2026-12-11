@@ -1,6 +1,6 @@
 # treegrafter Library Survey
 
-What PANTHER 19's TreeGrafter library and its PAINT annotation releases hold, the data the `treegrafter` service grafts with, and what EBI's `treegrafter` does with them on the full library. It gathers three records from `adopt-treegrafter`:
+What PANTHER 19's TreeGrafter library and its PAINT annotation releases hold, the data the `treegrafter` service grafts with, and what EBI's `treegrafter` does with them on the full library. Release 20's library is in [its own section](#release-20s-library). The rest gathers three records from `adopt-treegrafter`:
 
 - **The spike, 2026-11-24:** EBI's `treegrafter.py` at `5ef350f`, unchanged, run as `treegrafter.sh search` runs it, one job at a time, in the engine image (HMMER 3.4, EPA-ng 0.3.8, Python 3.13.18) with Biopython 1.88 and NumPy 2.5.5, on an M1 Pro with Docker Desktop's 10 CPUs and 12.5 GB. Its scratch scripts weren't kept; `tasks.md`'s Notes and design.md's decisions keep its numbers, and the engine's commands replace its scripts.
 - **The pinning, 2026-11-24 (task 3.4):** `panther-engine treegrafter data manifest`, `data fetch` and `data verify` on the same M1 Pro, natively.
@@ -131,3 +131,19 @@ On 2026-11-24, `panther-engine treegrafter parity reference` and `check`, with `
 - **The spike's answers hold:** OR1A1 SF50, MAPK1 SF584, H3.1 SF242, GroEL SF3, actin SF575 and calmodulin PTHR23048:SF0 are the subfamilies the spike recorded, and the SARS-CoV-2 spike again has no hit.
 - **Without a protein class:** DYNC1H1, titin, GroEL, polyubiquitin-B and bacteriorhodopsin graft to nodes whose entry has no `PC` term.
 - **Time:** 43 to 103 s a protein for the engine, a median of 50 s; titin's first 10,000 residues took the longest, 103 s, then DYNC1H1's 89 s and Notch's 86 s.
+
+## Release 20's Library
+
+Surveyed on 2026-12-11 (`add-panther-20`, task 4.3) with `panther-engine treegrafter data manifest --panther 20`, `data fetch` and `data verify`, on the same M1 Pro, natively. `engine/src/panther_engine/treegrafter/pins/20.json` pins it. Release 20 has no annotation release pinned yet: its PAINT file isn't published under `paint/20.0/` (task 4.4).
+
+| Input | Where it came from | sha256 |
+| ----- | ------------------ | ------ |
+| `PANTHER20.0_data.tar.gz`, 3,036,908,051 bytes | `https://data.pantherdb.org/ftp/downloads/TreeGrafter/`, published on 2026-12-03, downloaded on 2026-12-11 | `51e8205fdf1517062457adaef64743a11b0b45e5363b5f6f89abb0daa35e33ba` |
+
+- **No `_trees_hmms_only` variant,** but none is needed. Its members are 19's `_trees_hmms_only` layout: 63,170, every one below `PANTHER20.0_data/`: the prefix's folder, `PAINT_Annotations_README`, `Tree_MSF/` with four files for each of 15,790 families, `famhmm/` with `binHmm` and its four pressed files, and an empty `tmp/`. 8.08 GB unpacked.
+- **No annotation file.** Its `PAINT_Annotations_README` says the annotation file was removed from the library download, to keep the library apart from the GO and PAINT annotations, which are updated more often, and points to `paint/20.0/<date>/`. So `data manifest` found no member outside the layout, and fetch's skip list is unchanged.
+- **What the fetch keeps:** 47,371 files listed in `library.sha256` (sha256 `d5c6c70b…`), 4.26 GB.
+- **The families:** 15,644 in both releases, 39 only in 19 and 146 only in 20. The fixture's three, PTHR18976, PTHR11442 and PTHR11034, are all in 20.
+- **The trees:** 3,031,802 nodes in the `.newick` trees, 15% fewer than 19's, 1,742,087 of them leaves. The largest tree is still PTHR11654's, with 2,483 leaves.
+- **No leaf without an alignment row.** Every leaf of every bifurcating tree has a row in its family's alignment, so none of 20's families has the fault of [the ten families](#ten-families-that-cant-be-placed) that 19 can't place, PTHR11034 among them. The golden case `pthr11034` shows whether EPA-ng places NDRG1 in 20, once 20's goldens are made (task 4.4).
+- **Times:** `data manifest` read the tarball in 20 s; `data fetch` from a local copy took 85 s; `data verify` takes 14 s.

@@ -125,13 +125,13 @@ Every task here merges to `main` as it's ready: a pinned release isn't served, s
   - the reference image (HMMER 3.1b2) makes 20's goldens on it, under `engine/tests/golden/hmmscore/20/`.
 
   Verify with `pytest` in the engine image on both architectures, with both samples required. If the sample or goldens aren't ready by 2026-12-13, hmmscore's 20 is served on a parity run of 20's golden set on the full 20 library instead, with no differences, recorded in `docs/parity/`. The sample, goldens and CI then follow before 7.1 (design.md, decision 7)
-- [ ] 4.3 treegrafter 20's library:
+- [x] 4.3 treegrafter 20's library:
   - it merges to `main` as it's ready: once 20 is pinned, `data fetch`, `verify`, `fixture` and `parity --panther 20` take it, and the API doesn't offer it until 7.5 (design.md, decisions 2 and 9);
   - survey `PANTHER20.0_data.tar.gz` with `data manifest --panther 20`;
   - if it holds an annotation file or other members outside the layout, add them to fetch's skip list, never to the kept files;
   - pin it.
 
-  Verify that `data fetch --panther 20` on a machine with room writes only the layout's files, and that `verify --panther 20` passes (spec: treegrafter-data, "Data layout", "Skipped files")
+  Verify that `data fetch --panther 20` on a machine with room writes only the layout's files, and checks every one, and that `verify --panther 20` lists nothing missing or differing but `annotations/active`, which needs 20's annotation release; the full `verify --panther 20` is 4.4's (decided 2026-12-11) (spec: treegrafter-data, "Data layout", "Skipped files")
 - [ ] 4.4 treegrafter 20's PAINT release, once generated:
   - before publishing, run `data manifest --release <date> --panther 20` against the full 20 library with `--readme FILE`, and fix the file until every tree node has an entry;
   - publish it once at `paint/20.0/<date>/` with its README;
@@ -140,7 +140,7 @@ Every task here merges to `main` as it's ready: a pinned release isn't served, s
   - EBI's command line at the pinned commit makes 20's goldens on it, under `engine/tests/golden/treegrafter/20/`;
   - run `parity check --panther 20` on the full 20 library.
 
-  Verify with `pytest`, and with the parity run's report of no differences (specs: treegrafter-data, "Preparing a release", "Release 20's annotations"; treegrafter-engine, "Parity with the reference")
+  Verify with `pytest`, with `verify --panther 20` passing on the full 20 library once its annotation release is active, and with the parity run's report of no differences (specs: treegrafter-data, "Preparing a release", "Release 20's annotations", "Verifying the data"; treegrafter-engine, "Parity with the reference")
 - [ ] 4.5 This change's spec deltas: replace the release 20 pin scenarios' placeholders with the real URLs, sizes, sha256s, prefixes, family counts, PAINT date and GO release, as 19's scenarios state them. Do this in refmap-data, hmmscore-data and treegrafter-data. Verify with `npx openspec validate add-panther-20 --strict`
 - [ ] 4.6 CI:
   - the engine jobs fetch refmap's data and hmmscore's sample for both releases, each cached on its own pin file;
@@ -221,9 +221,15 @@ Group 4 is on `feat/add-panther-20-group-4`. 4.1, refmap 20, is done (2026-12-10
 
 4.2, hmmscore 20, is done (2026-12-11). `pins/20.json` and `pins/20-sample.json` are written, so 20 is pinned, each architecture's `hmmscan` table and 20's goldens are committed, and the engine's 2,310 tests pass in the engine image on arm64 and amd64 (under emulation) with both samples required. `hmmscore-sample-2` is published as a pre-release (2026-12-11), and a fetch from GitHub into an empty folder matches its manifest. #104's CI passed on `f032599`: the engine image ran 2,320 tests on amd64 and on arm64, none skipped, with data required. Its first run had failed before the upload, on the sample's 404, and on the secret scan: `.gitleaks.toml` allowed refmap's `APICC` and `APIME` checksums only in `refmap/data.json`, the manifest's name before group 1, so its allowlist now names `refmap/pins/<release>.json`.
 
-**Next:** review and merge #104. Then 4.3, treegrafter 20's library, which can merge to `main` as it's ready.
+Pull request #104 merged on 2026-12-11.
 
-Done so far toward later tasks, for refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file, and #104's logs show no test needing either release's data skipped) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
+**4.3, treegrafter 20's library, is done (2026-12-11).** `PANTHER20.0_data.tar.gz` holds no annotation file: its members are 19's `_trees_hmms_only` layout, and its `PAINT_Annotations_README` says the file was removed from the library download. So `data manifest --panther 20` found no member outside the layout, fetch's skip list is unchanged, and `pins/20.json` pins it: 3,036,908,051 bytes, sha256 `51e8205f…`, 15,790 families, with no annotation release yet. 20 is pinned, and treegrafter's `RELEASES` is still `("19",)`. `data fetch --panther 20 --library` wrote only the layout's files under `treegrafter/20/`: 47,372, the 47,371 in `library.sha256` and the list itself, every line OK in `shasum -c`. Then it stopped at the annotation release, as it must with none pinned for 20: `paint/current/` still holds 19's 2026-08-28 file, and `paint/20.0/` doesn't exist yet. `verify --panther 20` lists only `treegrafter/20/annotations/active` as missing. The engine developer decided on 2026-12-11 to tick 4.3 on the library's checks, and move the full `verify --panther 20` to 4.4, once 20's annotation release is pinned and active. `verify --panther 19` still passes. The engine's 2,229 tests pass natively, and the API's 682. `test_treegrafter_releases.py` now asks only a served release to pin an annotation release, since 20's library is pinned before its first one. The survey is in `docs/parity/treegrafter-library-survey.md`, "Release 20's Library", and `docs/testing/engine.md` names 20's library.
+
+**For 4.4, from the survey.** The fixture's three families are in 20. But no family of 20 has a leaf without an alignment row: the ten that 19 can't place, PTHR11034 among them, have none in 20. So 19's golden case `pthr11034`, "the family alone, with no node", likely grafts to a node on 20, and no family of 20 can show that path. Whether 20's fixture keeps PTHR11034 and its goldens drop or rename that case is the engine developer's call.
+
+**Next:** a pull request for 4.3, which can merge to `main` before 4.4. Then 4.4, once 20's PAINT file is published.
+
+Done so far toward later tasks, for treegrafter: 4.5's library scenario ("Release 20's pins"). For refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file, and #104's logs show no test needing either release's data skipped) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
 
 **`feat/add-panther-20-group-4` can merge to `main` before or after step 1's deploy (3.4).** With 4.0, 20 is pinned but not served: `RELEASES` is `("19",)` for the three services, so step 1's API offers 19 alone, whichever commit its image is built from. 20 is offered from 5.1's pull request, deployed with 20's data in 6.3.
 

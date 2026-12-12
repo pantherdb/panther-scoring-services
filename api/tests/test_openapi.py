@@ -191,6 +191,17 @@ def properties(schema: dict[str, Any], model: str) -> dict[str, Any]:
     }
 
 
+def release_19() -> dict[str, Any]:
+    """An input's `panther` in step 1, when refmap, hmmscore and treegrafter serve only 19
+    (openspec add-panther-20: scoring-input, "The releases in the schema")."""
+    return {
+        "type": "string",
+        "const": "19",
+        "default": "19",
+        "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+    }
+
+
 def test_the_csnp_request_and_input(client: TestClient) -> None:
     schema = served_schema(client)
     components = schema["components"]["schemas"]
@@ -204,6 +215,13 @@ def test_the_csnp_request_and_input(client: TestClient) -> None:
     assert csnp_input["additionalProperties"] is False
     assert csnp_input["properties"]["substitutions"]["type"] == "array"
     assert csnp_input["properties"]["substitutions"]["items"]["type"] == "string"
+    # cSNP's one release, PANTHER 9, as a const: the field is the API's alone.
+    assert properties(schema, "CsnpInput")["panther"] == {
+        "type": "string",
+        "const": "9",
+        "default": "9",
+        "description": "The PANTHER release whose data the job reads: 9. Left out, it's 9.",
+    }
 
 
 def test_the_csnp_result_in_the_schema(client: TestClient) -> None:
@@ -239,6 +257,7 @@ def test_the_refmap_request_and_input(client: TestClient) -> None:
     refmap_input = components["RefmapInput"]
     assert sorted(refmap_input["required"]) == ["ids", "organism"]
     assert refmap_input["additionalProperties"] is False
+    assert properties(schema, "RefmapInput")["panther"] == release_19()
     assert refmap_input["properties"]["organism"] == {
         "type": "string",
         "title": "Organism",
@@ -352,6 +371,7 @@ def test_the_hmmscore_request_and_input(client: TestClient) -> None:
     assert hmmscore_input["additionalProperties"] is False
     assert properties(schema, "HmmscoreInput") == {
         "sequence": {"type": "string", "maxLength": 1_000_000},
+        "panther": release_19(),
     }
     # The configured residue limit isn't in the schema, which must equal the committed one; the
     # description gives it in words (openspec add-hmmscore-job, design.md, decision 7).
@@ -371,6 +391,7 @@ def test_the_treegrafter_request_and_input(client: TestClient) -> None:
     assert treegrafter_input["additionalProperties"] is False
     assert properties(schema, "TreegrafterInput") == {
         "sequence": {"type": "string", "maxLength": 1_000_000},
+        "panther": release_19(),
     }
     # The configured residue limit is the router's, given in words.
     assert "10,000 by default" in treegrafter_input["description"]
@@ -432,10 +453,11 @@ def test_the_versions_name_each_services_data(client: TestClient) -> None:
     assert components["Versions"]["properties"]["data"]["items"] == {
         "$ref": f"{SCHEMAS}DataVersion"
     }
-    assert sorted(components["DataVersion"]["required"]) == ["panther", "service"]
+    assert sorted(components["DataVersion"]["required"]) == ["default", "panther", "service"]
     assert properties(schema, "DataVersion") == {
         "service": {"type": "string"},
         "panther": {"type": "string"},
+        "default": {"type": "boolean"},
     }
 
 

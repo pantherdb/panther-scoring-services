@@ -306,7 +306,7 @@ describe('a csnp job on the job page', () => {
   it("shows the data version the job reports, not the service's current one", async () => {
     serveJob({
       ...csnpJob(ID, 'succeeded'),
-      versions: { ...versions, data: [{ service: 'csnp', panther: '8' }] },
+      versions: { ...versions, data: [{ service: 'csnp', panther: '8', default: true }] },
     })
     renderRoute(`/jobs/${ID}`)
 

@@ -51,7 +51,7 @@ def test_every_engine_organism_is_accepted() -> None:
 
 
 # PANTHER's own genomes, such as HUMAN, aren't in the generic mapping data (#52).
-@pytest.mark.parametrize("organism", ["HUMAN", "ECOLI", "ZZZZZ", "A"])
+@pytest.mark.parametrize("organism", ["HUMAN", "ECOLI", "ZZZZZ", "Q"])
 def test_a_code_the_engine_doesnt_map_for_is_rejected(organism: str) -> None:
     assert rejected(organism, organism=organism) == [("organism",)]
 
@@ -264,6 +264,6 @@ def test_every_invalid_field_is_listed() -> None:
 def test_the_log_summary_gives_the_organism_and_a_count_not_the_ids() -> None:
     summary = RefmapInput.model_validate(VALID).log_summary()
 
-    assert summary == "ENDPU, 2 IDs"
+    assert summary == "ENDPU, PANTHER 19, 2 IDs"
     for value in VALID["ids"]:
         assert value not in summary

@@ -19,7 +19,10 @@ VERSIONS = Versions(
     api="1.0",
     engine="2.0",
     tools=[ToolVersion(name="blastp", version="2.17.0")],
-    data=[DataVersion(service="csnp", panther="9"), DataVersion(service="refmap", panther="19")],
+    data=[
+        DataVersion(service="csnp", panther="9", default=True),
+        DataVersion(service="refmap", panther="19", default=True),
+    ],
 )
 RESULT = ToolsResult(tools=[ToolVersion(name="blastp", version="2.17.0")])
 ERROR = Problem(title="Internal Server Error", status=500, detail="It failed.")
@@ -138,7 +141,7 @@ def test_a_job_keeps_its_inputs_size_not_the_input(store: JobStore) -> None:
 
     job = store.add(request, VERSIONS)
 
-    assert (job.service, job.summary) == ("refmap", "ENDPU, 1000 IDs")
+    assert (job.service, job.summary) == ("refmap", "ENDPU, PANTHER 19, 1000 IDs")
     assert "U00001" not in repr(job)
 
 
@@ -148,7 +151,7 @@ def test_a_job_carries_only_its_own_services_data_version(store: JobStore) -> No
         VERSIONS,
     )
 
-    assert refmap.versions.data == [DataVersion(service="refmap", panther="19")]
+    assert refmap.versions.data == [DataVersion(service="refmap", panther="19", default=True)]
     assert (refmap.versions.api, refmap.versions.tools) == (VERSIONS.api, VERSIONS.tools)
 
 

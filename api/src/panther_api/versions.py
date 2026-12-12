@@ -2,29 +2,31 @@
 external tool's.
 
 The image fixes all of them, so the app reads them once when it starts (main.py), and every job
-carries them, with only its own service's data (`Versions.for_service`).
+carries them, with only the data it read: its service's entry for its release (`Versions.for_job`).
 """
 
 import logging
 from importlib.metadata import version as package_version
 
+import panther_engine.csnp
+import panther_engine.hmmscore
+import panther_engine.refmap
+import panther_engine.treegrafter
 from panther_engine.core.tools import TOOLS, report_tools
-from panther_engine.csnp import DATA_VERSION as CSNP_DATA_VERSION
-from panther_engine.hmmscore import DATA_VERSION as HMMSCORE_DATA_VERSION
-from panther_engine.refmap import DATA_VERSION as REFMAP_DATA_VERSION
-from panther_engine.treegrafter import DATA_VERSION as TREEGRAFTER_DATA_VERSION
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
 
 class DataVersion(BaseModel):
-    """The PANTHER release whose data a scoring service reads, such as "9" for cSNP's frozen
-    PANTHER 9 data, or "19" for refmap's, hmmscore's and treegrafter's. It names the release the
-    engine reads, not whether the data is installed."""
+    """A PANTHER release a scoring service serves, such as "9" for cSNP's frozen PANTHER 9 data,
+    or "19" for refmap's, hmmscore's and treegrafter's. `default` is true for the release a
+    request that names none reads, one per service. It names a release the engine serves, not
+    whether its data is installed."""
 
     service: str
     panther: str
+    default: bool
 
 
 class ToolVersion(BaseModel):
@@ -37,8 +39,8 @@ class ToolVersion(BaseModel):
 class Versions(BaseModel):
     """The API, engine, tool and data versions. Never includes where a tool or data was found.
 
-    The versions report lists every ported service's data. A job's `versions` list only its own
-    service's, and none for a `tools` job, which reads no data.
+    The versions report lists every release of every ported service's data. A job's `versions`
+    list only the one it read, and none for a `tools` job, which reads no data.
     """
 
     api: str
@@ -46,12 +48,19 @@ class Versions(BaseModel):
     tools: list[ToolVersion]
     data: list[DataVersion]
 
-    def for_service(self, service: str) -> "Versions":
-        """The versions a job of `service` carries: these, with only that service's data, so a
-        refmap job names PANTHER 19 and not cSNP's PANTHER 9. A service that reads no data, such
-        as `tools`, gets none."""
+    def for_job(self, service: str, panther: str | None) -> "Versions":
+        """The versions a job of `service` for release `panther` carries: these, with only that
+        release's entry, so a refmap job for 19 names PANTHER 19, and not cSNP's 9 or another
+        refmap release. A job that reads no data, such as `tools`, gives no release and gets
+        none."""
         return self.model_copy(
-            update={"data": [item for item in self.data if item.service == service]}
+            update={
+                "data": [
+                    item
+                    for item in self.data
+                    if item.service == service and item.panther == panther
+                ]
+            }
         )
 
 
@@ -70,11 +79,31 @@ def read_versions() -> Versions:
         api=package_version("panther-api"),
         engine=package_version("panther-engine"),
         tools=tools,
-        # One entry per ported service, in the order the services were ported.
-        data=[
-            DataVersion(service="csnp", panther=CSNP_DATA_VERSION),
-            DataVersion(service="refmap", panther=REFMAP_DATA_VERSION),
-            DataVersion(service="hmmscore", panther=HMMSCORE_DATA_VERSION),
-            DataVersion(service="treegrafter", panther=TREEGRAFTER_DATA_VERSION),
-        ],
+        data=data_versions(),
     )
+
+
+def service_releases() -> list[tuple[str, tuple[str, ...], str]]:
+    """Each ported service, in the order the services were ported, with the releases it serves,
+    in ascending order, and its default release. Read from the engine when called, so a test can
+    patch a service's releases. cSNP serves one, its frozen PANTHER 9 data."""
+    csnp = panther_engine.csnp.DATA_VERSION
+    return [
+        ("csnp", (csnp,), csnp),
+        ("refmap", panther_engine.refmap.RELEASES, panther_engine.refmap.DEFAULT_RELEASE),
+        ("hmmscore", panther_engine.hmmscore.RELEASES, panther_engine.hmmscore.DEFAULT_RELEASE),
+        (
+            "treegrafter",
+            panther_engine.treegrafter.RELEASES,
+            panther_engine.treegrafter.DEFAULT_RELEASE,
+        ),
+    ]
+
+
+def data_versions() -> list[DataVersion]:
+    """One entry for each release of each ported service, as `service_releases` orders them."""
+    return [
+        DataVersion(service=service, panther=release, default=release == default)
+        for service, releases, default in service_releases()
+        for release in releases
+    ]

@@ -227,13 +227,13 @@ def test_the_log_summary_gives_the_residues_not_the_sequence() -> None:
         given(">sp|header\nMKVLW AALLV\nQWERT*")
     ).log_summary()
 
-    assert summary == "15 residues"
+    assert summary == "PANTHER 19, 15 residues"
     for value in ("MKVLW", "QWERT", "header"):
         assert value not in summary
 
 
 def test_the_log_summary_says_one_in_the_singular() -> None:
-    assert TreegrafterInput.model_validate(given("M")).log_summary() == "1 residue"
+    assert TreegrafterInput.model_validate(given("M")).log_summary() == "PANTHER 19, 1 residue"
 
 
 # The result: every field required; only `hit` and three of its fields nullable.

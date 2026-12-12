@@ -5,7 +5,10 @@ The input rules are openspec's `scoring-input`. They follow the legacy website's
 `add-csnp-job` gives the legacy line for each. No message quotes the submitted value.
 
 The result mirrors the engine's `panther_engine.csnp` dataclasses, field for field, and
-`run_csnp()` converts between the two: it's what a worker runs for a `csnp` job. A worker process
+`run_csnp()` converts between the two: it's what a worker runs for a `csnp` job. The one
+exception is `panther`: cSNP serves only its frozen PANTHER 9 data, so the field takes only `"9"`
+and stays in the API, and the engine's input has no such field (openspec add-panther-20,
+design.md, decision 3). A worker process
 imports this module, so keep its imports light and set up no state at import time.
 """
 
@@ -23,6 +26,7 @@ from panther_api.jobs.fields import (
     count,
     normalise_sequence,
 )
+from panther_api.jobs.release import release_check, release_schema
 
 LONGEST_SEQUENCE = 50_000
 """Residues, after normalising: the website's limit (`errors.sequence.too.long`)."""
@@ -108,7 +112,8 @@ class CsnpInput(BaseModel):
     as `L46P`, positions counted from 1 in this sequence; each is upper-cased and must be a
     residue letter, a position and a residue letter. One that can't be mapped onto the sequence,
     such as a wrong wild-type residue, is reported in the result, not rejected. `species` is a
-    PANTHER species code such as `HUMAN`, one of the species in cSNP's data.
+    PANTHER species code such as `HUMAN`, one of the species in cSNP's data. `panther` is the
+    release, `"9"`, cSNP's only one, whether given or left out.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -117,6 +122,11 @@ class CsnpInput(BaseModel):
     substitutions: Annotated[list[Substitution], Field(min_length=1, max_length=MOST_SUBSTITUTIONS)]
     # Validators run in order, and the second only if the first passed: one error per species.
     species: Annotated[str, AfterValidator(_check_species), AfterValidator(_check_species_scored)]
+    panther: Annotated[
+        str,
+        release_check("cSNP", lambda: (engine.DATA_VERSION,)),
+        release_schema((engine.DATA_VERSION,), engine.DATA_VERSION),
+    ] = engine.DATA_VERSION
 
     def log_summary(self) -> str:
         """The input's size for the log: the species and counts, never the residues or tokens."""
@@ -151,6 +161,7 @@ class CsnpResult(BaseModel):
 def run_csnp(request: CsnpInput) -> CsnpResult:
     """Score the input with the engine. Runs in a worker process, never on the event loop.
 
+    `panther` isn't passed on: it can only be cSNP's one release, which the engine always reads.
     The engine reads its data folder from `PANTHER_DATA_DIR`, which a worker inherits. Its
     exceptions pass through unchanged: the runner turns an `InputError` into a 422 problem, and
     anything else into the generic 500.

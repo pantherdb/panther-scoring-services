@@ -2,19 +2,21 @@
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
-from panther_engine.refmap import ORGANISM_CODES, ORGANISM_GENES, ORGANISM_NAMES
+from panther_engine.refmap import ORGANISM_CODES, ORGANISM_GENES, ORGANISM_NAMES, GeneCounts
 from pydantic import TypeAdapter
 
 from panther_api.jobs.refmap import RefmapInput
 from panther_api.main import create_app
-from panther_api.routers.refmap import ORGANISMS, RefmapOrganism
+from panther_api.routers import refmap
+from panther_api.routers.refmap import RefmapOrganism, organisms, organisms_json
 
 PATH = "/api/v1/refmap/organisms"
 
 
-def listed(client: TestClient) -> list[dict[str, Any]]:
-    response = client.get(PATH)
+def listed(client: TestClient, **params: str) -> list[dict[str, Any]]:
+    response = client.get(PATH, params=params)
     assert response.status_code == 200
     return response.json()
 
@@ -85,4 +87,69 @@ def test_the_list_is_the_json_the_model_gives(client: TestClient) -> None:
     # Serialised once at import, not by FastAPI on each request: the bytes must be the model's.
     adapter = TypeAdapter(list[RefmapOrganism])
 
-    assert client.get(PATH).content == adapter.dump_json(list(ORGANISMS))
+    assert client.get(PATH).content == adapter.dump_json(list(organisms("19")))
+
+
+# The release (openspec add-panther-20: api-service, refmap routes take a PANTHER release).
+
+
+def test_release_19_is_the_default_list(client: TestClient) -> None:
+    assert listed(client, panther="19") == listed(client)
+
+
+def test_a_named_release_may_be_cached_for_an_hour(client: TestClient) -> None:
+    response = client.get(PATH, params={"panther": "19"})
+
+    assert response.headers["cache-control"] == "public, max-age=3600"
+
+
+@pytest.mark.parametrize("panther", ["18", "21", "19.0", "PANTHER19", "../19", "", "X9X9X"])
+def test_a_release_refmap_doesnt_serve_is_a_404(client: TestClient, panther: str) -> None:
+    response = client.get(PATH, params={"panther": panther})
+
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["detail"] == ("refmap doesn't serve that PANTHER release. It serves 19.")
+    assert "X9X9X" not in response.text
+
+
+@pytest.fixture
+def two_releases(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """refmap serving made-up releases 19 and 20, with 20 the default: ENDPU only in 19."""
+    genes = ORGANISM_GENES["ENDPU"]
+    names = {"19": {"ENDPU": "Endocarpon pusillum"}, "20": {"ABSGL": "Absidia glauca"}}
+    monkeypatch.setattr("panther_engine.refmap.RELEASES", ("19", "20"))
+    monkeypatch.setattr("panther_engine.refmap.DEFAULT_RELEASE", "20")
+
+    def organism_names(panther: str) -> dict[str, str]:
+        return names[panther]
+
+    def organism_genes(panther: str) -> dict[str, GeneCounts]:
+        return dict.fromkeys(names[panther], genes)
+
+    monkeypatch.setattr(refmap, "organism_names", organism_names)
+    monkeypatch.setattr(refmap, "organism_genes", organism_genes)
+    organisms_json.cache_clear()
+    yield
+    organisms_json.cache_clear()
+
+
+@pytest.mark.usefixtures("two_releases")
+def test_each_release_lists_its_own_organisms(client: TestClient) -> None:
+    assert [item["code"] for item in listed(client, panther="19")] == ["ENDPU"]
+    assert [item["code"] for item in listed(client)] == ["ABSGL"]
+
+
+def test_the_release_is_in_the_lists_schema(client: TestClient) -> None:
+    schema = client.get("/api/v1/openapi.json").json()
+    entry = schema["paths"][PATH]["get"]
+
+    (parameter,) = entry["parameters"]
+    assert (parameter["name"], parameter["in"], parameter["required"]) == (
+        "panther",
+        "query",
+        False,
+    )
+    assert "19" in parameter["description"]
+    assert "422" not in entry["responses"]
+    assert "x-no-validation-problem" not in entry

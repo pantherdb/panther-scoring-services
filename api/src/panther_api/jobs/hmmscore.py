@@ -25,6 +25,7 @@ from panther_api.jobs.fields import (
     count,
     normalise_sequence,
 )
+from panther_api.jobs.release import release_check, release_schema
 
 HMMSCORE_MAX_RESIDUES = 10_000
 """The most residues an hmmscore sequence may ever have, and the setting's default: the product
@@ -74,7 +75,8 @@ class HmmscoreInput(BaseModel):
 
     `sequence` is the protein, as plain residues or FASTA with one header line. Whitespace and the
     header are removed and letters upper-cased before scoring. It may hold only the letters A to
-    Z, `.`, `_`, `~` and `*`, and at least one letter. It may have at most as many residues as the
+    Z, `.`, `_`, `~` and `*`, and at least one letter. `panther` is the release whose library
+    scores it, hmmscore's default release when left out. It may have at most as many residues as the
     API is configured to take, 10,000 by default and never more. Residues here are the positions
     `hmmscan` reads: every character but a final `*`, so `.`, `_`, `~` and an inner `*` count. A
     longer sequence is a 422 naming the limit.
@@ -83,6 +85,11 @@ class HmmscoreInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sequence: Sequence
+    panther: Annotated[
+        str,
+        release_check("hmmscore", lambda: engine.RELEASES),
+        release_schema(engine.RELEASES, engine.DEFAULT_RELEASE),
+    ] = engine.DEFAULT_RELEASE
 
     @property
     def residues(self) -> int:
@@ -91,8 +98,8 @@ class HmmscoreInput(BaseModel):
         return len(self.sequence.removesuffix(STOP))
 
     def log_summary(self) -> str:
-        """The input's size for the log: the residues, never the sequence."""
-        return count(self.residues, "residue")
+        """The input's size for the log: the release and the residues, never the sequence."""
+        return f"PANTHER {self.panther}, {count(self.residues, 'residue')}"
 
 
 class HmmHit(BaseModel):
@@ -127,7 +134,9 @@ def run_hmmscore(request: HmmscoreInput, *, cpu: int, timeout: float) -> Hmmscor
     pass through unchanged, for the runner to sort.
     """
     hit = engine.score(
-        engine.HmmscoreInput(sequence=request.sequence), cpu=cpu, timeout=timeout
+        engine.HmmscoreInput(sequence=request.sequence, panther=request.panther),
+        cpu=cpu,
+        timeout=timeout,
     ).hit
     if hit is None:
         return HmmscoreResult(hit=None)

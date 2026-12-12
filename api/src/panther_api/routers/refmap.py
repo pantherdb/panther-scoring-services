@@ -1,6 +1,12 @@
 """refmap's reference data: the organisms a `refmap` job maps for, with their names and gene
-counts, and each organism's whole classification file."""
+counts, and each organism's whole classification file, for one PANTHER release.
 
+Each route takes the release as `?panther=`, refmap's default release without it. It's checked
+against the engine's releases before anything else, and one refmap doesn't serve is a 404, as an
+organism it doesn't map for is (openspec add-panther-20, design.md, decision 5).
+"""
+
+import functools
 import gzip
 import logging
 import os
@@ -9,20 +15,22 @@ from collections.abc import Iterator
 from http import HTTPStatus
 from typing import Annotated, BinaryIO
 
-from fastapi import APIRouter, Header, HTTPException, Path, Response, status
+import panther_engine.refmap as engine
+from fastapi import APIRouter, Header, HTTPException, Path, Query, Response, status
 from fastapi.responses import StreamingResponse
 from panther_engine.core.data import DataFolderError
 from panther_engine.refmap import (
-    ORGANISM_CODES,
-    ORGANISM_GENES,
-    ORGANISM_NAMES,
     classification_json_file,
+    organism_codes,
+    organism_genes,
+    organism_names,
 )
 from pydantic import BaseModel, ConfigDict
 from starlette.background import BackgroundTask
 
 from panther_api.jobs.fields import LONGEST_SPECIES_CODE, SPECIES_CODE, schema_pattern
 from panther_api.jobs.refmap import RefmapResult
+from panther_api.jobs.release import release_names
 from panther_api.problems import (
     NO_VALIDATION_PROBLEM,
     UNEXPECTED_DETAIL,
@@ -49,19 +57,53 @@ class RefmapOrganism(BaseModel):
     genes_with_panther_id: int
 
 
-# Built once, from the engine, in its order. The request model checks `organism` against the same
-# codes (jobs/refmap.py), so every listed code is accepted, and no other.
-ORGANISMS: tuple[RefmapOrganism, ...] = tuple(
-    RefmapOrganism(
-        code=code,
-        name=name,
-        genes=ORGANISM_GENES[code].genes,
-        genes_with_panther_id=ORGANISM_GENES[code].genes_with_panther_id,
+def organisms(panther: str) -> tuple[RefmapOrganism, ...]:
+    """The organisms refmap maps for in release `panther`, from the engine, in its order. The
+    request model checks `organism` against the same codes (jobs/refmap.py), so every listed code
+    is accepted, and no other."""
+    genes = organism_genes(panther)
+    return tuple(
+        RefmapOrganism(
+            code=code,
+            name=name,
+            genes=genes[code].genes,
+            genes_with_panther_id=genes[code].genes_with_panther_id,
+        )
+        for code, name in organism_names(panther).items()
     )
-    for code, name in ORGANISM_NAMES.items()
-)
-# 1,533 entries, about 110 KB: serialised once, not on every request (review of #64).
-_ORGANISMS_JSON = list_json(ORGANISMS)
+
+
+@functools.cache
+def organisms_json(panther: str) -> bytes:
+    """A release's organisms as the response's bytes, made once per release, not on every
+    request: 1,533 entries for 19, about 110 KB (review of #64)."""
+    return list_json(organisms(panther))
+
+
+def _release_not_served() -> str:
+    # Names the releases, never the requested value.
+    return f"refmap doesn't serve that PANTHER release. It serves {release_names(engine.RELEASES)}."
+
+
+def check_release(panther: str | None) -> str:
+    """The release a request asked for, or refmap's default release without one. One refmap
+    doesn't serve is a 404, before anything else is looked up or any path built."""
+    if panther is None:
+        return engine.DEFAULT_RELEASE
+    if panther not in engine.RELEASES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=_release_not_served())
+    return panther
+
+
+def _release_description() -> str:
+    return (
+        f"The PANTHER release: {release_names(engine.RELEASES)}. Without it, refmap's default "
+        f"release, {engine.DEFAULT_RELEASE}. A release refmap doesn't serve is a 404."
+    )
+
+
+# A plain string the route checks itself, so it can't fail validation: no 422.
+Release = Annotated[str | None, Query(description=_release_description())]
 
 
 # The response is the bytes made at import, so FastAPI documents the list but doesn't build it.
@@ -69,22 +111,33 @@ _ORGANISMS_JSON = list_json(ORGANISMS)
     "/organisms",
     summary="The organisms refmap maps for",
     response_model=list[RefmapOrganism],
-    responses=list_responses("organism"),
+    responses={
+        **list_responses("organism"),
+        status.HTTP_404_NOT_FOUND: {
+            "model": Problem,
+            "description": "refmap doesn't serve the PANTHER release asked for.",
+        },
+    },
+    openapi_extra={NO_VALIDATION_PROBLEM: True},
 )
-async def refmap_organisms() -> Response:
-    """Every organism a `refmap` job's `organism` may name, with its name and gene counts, in the
-    engine's order.
+async def refmap_organisms(panther: Release = None) -> Response:
+    """Every organism a `refmap` job's `organism` may name in the PANTHER release, with its name
+    and gene counts, in the engine's order.
 
     Needs no data folder. The response may be cached for an hour.
     """
-    return list_response(_ORGANISMS_JSON)
+    return list_response(organisms_json(check_release(panther)))
 
 
-# No form shows it, so it can name the list (unlike a job's organism message, review of #64).
-ORGANISM_NOT_FOUND = (
-    "refmap doesn't map for an organism with that code. "
-    "GET /api/v1/refmap/organisms lists every code it does."
-)
+def organism_not_found(panther: str) -> str:
+    """No form shows it, so it can name the list (unlike a job's organism message, review of
+    #64)."""
+    return (
+        f"refmap doesn't map for an organism with that code in PANTHER {panther}. "
+        f"GET /api/v1/refmap/organisms?panther={panther} lists every code it does."
+    )
+
+
 # What the file is sent in, read a piece at a time.
 CHUNK = 64 * 1024
 # A missing file is logged at most once in this long, as a job's unexpected error is
@@ -156,10 +209,11 @@ def _gunzipped_chunks(stream: BinaryIO) -> Iterator[bytes]:
         },
         status.HTTP_404_NOT_FOUND: {
             "model": Problem,
-            "description": "No organism refmap maps for has that code.",
+            "description": "No organism refmap maps for in the PANTHER release has that code, "
+            "or refmap doesn't serve the release.",
         },
     },
-    # `code` is a plain string and every bad value is a 404, so no 422 is possible.
+    # `code` and `panther` are plain strings and every bad value is a 404, so no 422 is possible.
     openapi_extra={NO_VALIDATION_PROBLEM: True},
 )
 async def refmap_classification(
@@ -174,6 +228,7 @@ async def refmap_classification(
             },
         ),
     ],
+    panther: Release = None,
     accept_encoding: Annotated[str | None, Header(include_in_schema=False)] = None,
 ) -> Response:
     """Every gene of the organism and its PANTHER ID, one mapping per line of its classification
@@ -184,15 +239,16 @@ async def refmap_classification(
 
     The response is built ahead of time (`panther-engine refmap data build-json`) and sent from
     disk as it is, a piece at a time: nothing is built or kept in memory, and no cache header or
-    ETag is sent. The code is checked against the engine's organisms before any path is built
-    from it. Without the built file, the request fails with the generic 500.
+    ETag is sent. The release, then the code, is checked against the engine's before any path is
+    built from either. Without the built file, the request fails with the generic 500.
     """
-    if code not in ORGANISM_CODES:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=ORGANISM_NOT_FOUND)
+    release = check_release(panther)
+    if code not in organism_codes(release):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=organism_not_found(release))
     # Opened first, and its size taken from the open file: a copy replacing the file by renaming
     # it into place can't change what this response sends, or its length.
     try:
-        stream: BinaryIO = classification_json_file(code).open("rb")
+        stream: BinaryIO = classification_json_file(code, panther=release).open("rb")
     except (DataFolderError, OSError) as error:
         return _unsent(code, error)
     try:

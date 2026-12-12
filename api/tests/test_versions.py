@@ -74,22 +74,67 @@ def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) 
 
 
 @pytest.mark.parametrize(
-    ("service", "data"),
+    ("service", "panther", "data"),
     [
-        ("csnp", [("csnp", "9")]),
-        ("refmap", [("refmap", "19")]),
-        ("hmmscore", [("hmmscore", "19")]),
-        ("treegrafter", [("treegrafter", "19")]),
-        ("tools", []),
+        ("csnp", "9", [("csnp", "9")]),
+        ("refmap", "19", [("refmap", "19")]),
+        ("hmmscore", "19", [("hmmscore", "19")]),
+        ("treegrafter", "19", [("treegrafter", "19")]),
+        ("tools", None, []),
     ],
 )
-def test_a_job_carries_only_its_services_data(service: str, data: list[tuple[str, str]]) -> None:
+def test_a_job_carries_only_its_releases_data(
+    service: str, panther: str | None, data: list[tuple[str, str]]
+) -> None:
     versions = read_versions()
 
-    for_job = versions.for_service(service)
+    for_job = versions.for_job(service, panther)
 
     assert [(item.service, item.panther) for item in for_job.data] == data
     assert for_job.model_dump(exclude={"data"}) == versions.model_dump(exclude={"data"})
+
+
+def test_each_service_has_one_default() -> None:
+    data = read_versions().data
+
+    for service in ("csnp", "refmap", "hmmscore", "treegrafter"):
+        assert [item.default for item in data if item.service == service].count(True) == 1
+
+
+@pytest.fixture
+def two_hmmscore_releases(monkeypatch: pytest.MonkeyPatch) -> None:
+    """hmmscore serving made-up releases 19 and 20, with 20 the default, as from step 4."""
+    monkeypatch.setattr("panther_engine.hmmscore.RELEASES", ("19", "20"))
+    monkeypatch.setattr("panther_engine.hmmscore.DEFAULT_RELEASE", "20")
+
+
+@pytest.mark.usefixtures("two_hmmscore_releases")
+def test_every_release_is_listed_in_order_with_its_default() -> None:
+    data = [item.model_dump() for item in read_versions().data]
+
+    assert data == [
+        {"service": "csnp", "panther": "9", "default": True},
+        {"service": "refmap", "panther": "19", "default": True},
+        {"service": "hmmscore", "panther": "19", "default": False},
+        {"service": "hmmscore", "panther": "20", "default": True},
+        {"service": "treegrafter", "panther": "19", "default": True},
+    ]
+
+
+@pytest.mark.usefixtures("two_hmmscore_releases")
+@pytest.mark.parametrize(
+    ("panther", "data"),
+    [
+        ("19", [{"service": "hmmscore", "panther": "19", "default": False}]),
+        ("20", [{"service": "hmmscore", "panther": "20", "default": True}]),
+    ],
+)
+def test_a_job_carries_the_entry_of_the_release_it_reads(
+    panther: str, data: list[dict[str, object]]
+) -> None:
+    for_job = read_versions().for_job("hmmscore", panther)
+
+    assert [item.model_dump() for item in for_job.data] == data
 
 
 def test_read_versions_leaves_out_the_paths() -> None:
@@ -111,10 +156,10 @@ def test_versions_lists_every_tool(client: TestClient) -> None:
             {"name": "epa-ng", "version": "0.3.8"},
         ],
         "data": [
-            {"service": "csnp", "panther": "9"},
-            {"service": "refmap", "panther": "19"},
-            {"service": "hmmscore", "panther": "19"},
-            {"service": "treegrafter", "panther": "19"},
+            {"service": "csnp", "panther": "9", "default": True},
+            {"service": "refmap", "panther": "19", "default": True},
+            {"service": "hmmscore", "panther": "19", "default": True},
+            {"service": "treegrafter", "panther": "19", "default": True},
         ],
     }
 

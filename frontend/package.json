@@ -22,7 +22,7 @@
     "test:e2e": "playwright test",
     "test:e2e:api": "cross-env E2E_MODE=api playwright test",
     "test:e2e:site": "cross-env E2E_MODE=site playwright test",
-    "api:types": "openapi-typescript ../api/openapi.json -o src/app/api/schema.d.ts",
+    "api:types": "openapi-typescript ../api/openapi.json -o src/app/api/schema.d.ts --default-non-nullable false",
     "api:types:check": "npm run api:types -- --check"
   },
   "dependencies": {

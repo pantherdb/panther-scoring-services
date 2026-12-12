@@ -75,7 +75,7 @@ The `treegrafter` settings' defaults were checked against five grafts on the ser
 
 The five `hmmscore` settings' defaults are starting points: the engine developer sets the server's own once they're measured there with the full library (#68). The time limit's 720 s was scaled from the [library survey](../parity/hmmscore-library-survey.md)'s times ([`add-hmmscore-job`](../../openspec/changes/archive/2026-11-16-add-hmmscore-job/design.md), decision 5); `titin-10000` later took 231 s on the full library at `--cpu 0` (#68). The minimum covers what every search costs, whatever its length: `hmmscan` reads all of `binHmm.h3f` (`wire-hmmscore`, design.md, decision 3). A job's time limit counts from when its search starts, so a job that waited for a worker or for the running cap still has all of it.
 
-At startup, the API checks each service's data with the engine's `check_data()`: the cSNP data, the refmap data, the hmmscore data and the treegrafter data. If `PANTHER_DATA_DIR` isn't set, or the folder lacks part of a service's data, it logs an error for that service, such as `csnp jobs will fail until the cSNP data is in place: the cSNP data folder … lacks: …` `refmap jobs will fail until the refmap data is in place: the refmap data folder … lacks 1,534 of 1,534 files: …` or `hmmscore jobs will fail until the hmmscore data is in place: the hmmscore data folder … lacks: globals/names.tab, …`, and starts anyway: everything but that service's jobs works without it. The checks are independent, so one service's missing data doesn't stop another's jobs. Natively without the data, expect the four lines, the last `treegrafter jobs will fail until the treegrafter data is in place: …`. The hmmscore data sample passes the check, as the full library does: it holds the same parts. With the refmap data in place, it also checks the classification JSON built from it, and logs `refmap classifications will fail until the classification JSON is built (panther-engine refmap data build-json): …` if any organism's is missing ([An Organism's Classification](#an-organisms-classification)).
+At startup, the API checks each release of each service's data with the engine's `check_data()`: the cSNP data, and each PANTHER release the refmap, hmmscore and treegrafter services serve, today 19 alone. If `PANTHER_DATA_DIR` isn't set, or the folder lacks part of a release's data, it logs an error for that release, such as `csnp jobs will fail until the cSNP data is in place: the cSNP data folder … lacks: …` `refmap jobs for PANTHER 19 will fail until the refmap data is in place: the refmap data folder for PANTHER 19, … lacks 1,534 of 1,534 files: …` or `hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place: the hmmscore data folder for PANTHER 19, … lacks: globals/names.tab, …`, and starts anyway: everything but that release's jobs works without it. The checks are independent, so one release's missing data doesn't stop another's jobs. Natively without the data, expect the four lines, the last `treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place: …`. The hmmscore data sample passes the check, as the full library does: it holds the same parts. For each refmap release whose data is in place, it also checks the classification JSON built from it, and logs `refmap classifications for PANTHER 19 will fail until the classification JSON is built (panther-engine refmap data build-json --panther 19): …` if any organism's is missing ([An Organism's Classification](#an-organisms-classification)).
 
 ### CORS
 
@@ -189,7 +189,11 @@ A finished job looks like this:
 }
 ```
 
-`GET /api/v1/versions` lists, in `data`, the PANTHER release each service's data comes from: cSNP's frozen PANTHER 9 data and refmap's PANTHER 19. It's the release the engine reads, read from the engine at startup, not a check that the data is there. A job's `versions.data` has only its own service's entry, such as `[{ "service": "refmap", "panther": "19" }]` for a `refmap` job, and a `tools` job, which reads no data, has none.
+`GET /api/v1/versions` lists, in `data`, every PANTHER release each service serves, with `default` true for the one a request that names none reads: cSNP's frozen PANTHER 9 data, and PANTHER 19 for refmap, hmmscore and treegrafter. They're the releases the engine serves, read from the engine at startup, not a check that the data is there. A job's `versions.data` has only the entry of the release it read, such as `[{ "service": "refmap", "panther": "19", "default": true }]` for a `refmap` job, and a `tools` job, which reads no data, has none.
+
+### The PANTHER Release
+
+Every `csnp`, `refmap`, `hmmscore` and `treegrafter` input takes an optional `panther`, the PANTHER release whose data the job reads, as a string (`add-panther-20`). cSNP takes only `"9"`, its frozen data. refmap, hmmscore and treegrafter take the releases the engine serves for them, `"19"` for now; left out, a job reads the service's default release, and the schema gives both. Any other value, a number included, is a `422` on `panther` naming the releases, such as "The PANTHER release must be one that hmmscore serves: 19.", without the value. A `tools` input refuses the field, as any field it doesn't take. The PANTHER website names the release on every call, so a change of the default never changes what it shows. The refmap routes take it as `?panther=`; one refmap doesn't serve is a `404` naming the releases. The examples below name it.
 
 What else to try:
 
@@ -220,7 +224,7 @@ The first protein of the release sample, P26439 (family `PTHR10366`), with three
 ```sh
 sequence=$(sed -n 2p engine/tests/golden/csnp/release/sample.fasta)
 curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
-  -d "{\"service\": \"csnp\", \"input\": {\"sequence\": \"$sequence\", \"substitutions\": [\"A10E\", \"G15D\", \"S213G\"], \"species\": \"HUMAN\"}}"
+  -d "{\"service\": \"csnp\", \"input\": {\"sequence\": \"$sequence\", \"substitutions\": [\"A10E\", \"G15D\", \"S213G\"], \"species\": \"HUMAN\", \"panther\": \"9\"}}"
 curl -s localhost:8000/api/v1/jobs/<id>
 ```
 
@@ -325,10 +329,10 @@ Without it, every `refmap` job fails with the generic `500`, and the API logs wh
 
 #### The Organism List
 
-`GET /api/v1/refmap/organisms` lists the 1,533 organisms a `refmap` job's `organism` may name, in the engine's order (by code), each with its name and its gene counts: the genes in its classification file, and how many of them have a PANTHER ID. The form's organism selector reads it. It needs no data, so it works natively too:
+`GET /api/v1/refmap/organisms?panther=19` lists the 1,533 organisms a `refmap` job's `organism` may name in PANTHER 19, in the engine's order (by code), each with its name and its gene counts: the genes in its classification file, and how many of them have a PANTHER ID. Without `?panther=`, it lists the default release's. The form's organism selector reads it. It needs no data, so it works natively too:
 
 ```sh
-curl -si localhost:8000/api/v1/refmap/organisms
+curl -si 'localhost:8000/api/v1/refmap/organisms?panther=19'
 ```
 
 ENDPU's entry is among them:
@@ -352,7 +356,7 @@ uv run panther-engine refmap data build-json --data-dir ../.data
 Then:
 
 ```sh
-curl -si localhost:8000/api/v1/refmap/organisms/ENDPU/classification --compressed
+curl -si 'localhost:8000/api/v1/refmap/organisms/ENDPU/classification?panther=19' --compressed
 ```
 
 ```json
@@ -367,7 +371,7 @@ The form's example, six IDs from the release's own test list for the lichen *End
 
 ```sh
 curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
-  -d '{"service": "refmap", "input": {"organism": "ENDPU", "ids": ["U1G4Q5", "U1GCA1", "U1HRR6", "U1GLV9", "U1GJ40", "U1HQ27"]}}'
+  -d '{"service": "refmap", "input": {"organism": "ENDPU", "ids": ["U1G4Q5", "U1GCA1", "U1HRR6", "U1GLV9", "U1GJ40", "U1HQ27"], "panther": "19"}}'
 curl -s localhost:8000/api/v1/jobs/<id>
 ```
 
@@ -391,7 +395,7 @@ Each ID is looked up exactly as given, not trimmed or upper-cased, and a repeate
 
 #### Requests That Are Refused (refmap)
 
-An invalid request gets the `422` validation problem, without the submitted values, and no job is created. `organism` must be one of the codes [the organism list](#the-organism-list) gives (`panther_engine.refmap.ORGANISM_CODES`): `HUMAN`, though of the right shape, gets "The organism must be the code of an organism refmap maps for, such as ENDPU." on `organism`. Each of `ids` must be 1 to 64 printable ASCII characters with no whitespace, and there can be up to 100,000.
+An invalid request gets the `422` validation problem, without the submitted values, and no job is created. `organism` must be one of the codes [the organism list](#the-organism-list) gives (`panther_engine.refmap.ORGANISM_CODES`): It's checked against the organisms of the input's release: `HUMAN`, though of the right shape, gets "The organism must be the code of an organism refmap maps for in PANTHER 19, such as ENDPU." on `organism`. When `panther` itself is refused, only the organism's shape is checked, so the input gets one error, on `panther`. Each of `ids` must be 1 to 64 printable ASCII characters with no whitespace, and there can be up to 100,000.
 
 A `422` lists at most the first 100 failing fields, for any service; when there are more, its `detail` says how many there were in all, such as "Request validation failed: 100,000 fields are invalid, and the first 100 are listed." A list of 100,000 bad IDs is checked in one pass, so its `422` takes about as long as a valid list's (#41). Here the organism is `HUMAN` and the second ID holds two:
 
@@ -407,7 +411,7 @@ curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
   "status": 422,
   "detail": "Request validation failed",
   "errors": [
-    { "loc": ["body", "refmap", "input", "organism"], "msg": "The organism must be the code of an organism refmap maps for, such as ENDPU.", "type": "value_error" },
+    { "loc": ["body", "refmap", "input", "organism"], "msg": "The organism must be the code of an organism refmap maps for in PANTHER 19, such as ENDPU.", "type": "value_error" },
     { "loc": ["body", "refmap", "input", "ids", 1], "msg": "Each ID must be 1 to 64 printable ASCII characters, with no spaces, such as P04217.", "type": "value_error" }
   ]
 }
@@ -434,7 +438,7 @@ The form's example, human APOE (P02649), from the repository root:
 ```sh
 sequence=$(grep -v '>' engine/tests/golden/hmmscore/example/apoe.fasta | tr -d '\n')
 curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
-  -d "{\"service\": \"hmmscore\", \"input\": {\"sequence\": \"$sequence\"}}"
+  -d "{\"service\": \"hmmscore\", \"input\": {\"sequence\": \"$sequence\", \"panther\": \"19\"}}"
 curl -s localhost:8000/api/v1/jobs/<id>
 ```
 
@@ -465,7 +469,7 @@ Each job's search has a time limit that grows with its length ([Settings](#setti
 }
 ```
 
-The log has its finish line at `WARNING`, without a traceback, such as `Job <id> hmmscore, 317 residues: failed 503, past its time limit of 139 s, waited 0.0 s, ran 139.0 s`. On the sample, a search finishes within a second, the least the setting allows, so a job can't be made to reach its limit here; the API's tests cover it.
+The log has its finish line at `WARNING`, without a traceback, such as `Job <id> hmmscore, PANTHER 19, 317 residues: failed 503, past its time limit of 139 s, waited 0.0 s, ran 139.0 s`. On the sample, a search finishes within a second, the least the setting allows, so a job can't be made to reach its limit here; the API's tests cover it.
 
 #### Requests That Are Refused (hmmscore)
 
@@ -509,7 +513,7 @@ The form's example, human APOE (P02649), from the repository root:
 ```sh
 sequence=$(grep -v '>' engine/tests/golden/treegrafter/example/apoe.fasta | tr -d '\n')
 curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
-  -d "{\"service\": \"treegrafter\", \"input\": {\"sequence\": \"$sequence\"}}"
+  -d "{\"service\": \"treegrafter\", \"input\": {\"sequence\": \"$sequence\", \"panther\": \"19\"}}"
 curl -s localhost:8000/api/v1/jobs/<id>
 ```
 

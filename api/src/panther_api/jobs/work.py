@@ -84,6 +84,16 @@ test_jobs.py compares the two."""
 SERVICES: frozenset[str] = frozenset(get_args(Service))
 
 
+def job_release(request: JobRequest) -> str | None:
+    """The PANTHER release a job reads, the default one when its input names none, or None for a
+    `tools` job, which reads no data."""
+    match request:
+        case ToolsJobRequest():
+            return None
+        case _:
+            return request.input.panther
+
+
 @dataclass(frozen=True)
 class JobOptions:
     """What a job's work needs from the API's settings, which only the API process reads.

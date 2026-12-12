@@ -115,7 +115,7 @@ def test_a_sample_protein_gets_its_spec_7_3_scores(client: TestClient, protein: 
         "family": rows[0]["family"],
         "scores": [row["score"] for row in rows],
     }
-    assert job["versions"]["data"] == [{"service": "csnp", "panther": "9"}]
+    assert job["versions"]["data"] == [{"service": "csnp", "panther": "9", "default": True}]
 
 
 def test_the_forms_example_gets_the_legacy_scripts_scores(client: TestClient) -> None:
@@ -127,7 +127,7 @@ def test_the_forms_example_gets_the_legacy_scripts_scores(client: TestClient) ->
         "family": EXAMPLE[0]["family"],
         "scores": [row["score"] for row in EXAMPLE],
     }
-    assert job["versions"]["data"] == [{"service": "csnp", "panther": "9"}]
+    assert job["versions"]["data"] == [{"service": "csnp", "panther": "9", "default": True}]
 
 
 def test_a_species_without_a_hit_succeeds_with_no_family(client: TestClient) -> None:

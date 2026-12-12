@@ -25,6 +25,7 @@ from panther_api.jobs.fields import (
     count,
     normalise_sequence,
 )
+from panther_api.jobs.release import release_check, release_schema
 
 TREEGRAFTER_MAX_RESIDUES = 10_000
 """The most residues a treegrafter sequence may ever have, and the setting's default, as for
@@ -73,11 +74,18 @@ class TreegrafterInput(BaseModel):
     Z, `.`, `_` and `*`, and at least one letter: `~` and `-` are refused. It may have at most as
     many residues as the API is configured to take, 10,000 by default and never more. Residues are
     every character but a final `*`, as for hmmscore. A longer sequence is a 422 naming the limit.
+    `panther` is the release whose library and trees graft it, treegrafter's default release when
+    left out.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     sequence: Sequence
+    panther: Annotated[
+        str,
+        release_check("treegrafter", lambda: engine.RELEASES),
+        release_schema(engine.RELEASES, engine.DEFAULT_RELEASE),
+    ] = engine.DEFAULT_RELEASE
 
     @property
     def residues(self) -> int:
@@ -85,8 +93,8 @@ class TreegrafterInput(BaseModel):
         return len(self.sequence.removesuffix(STOP))
 
     def log_summary(self) -> str:
-        """The input's size for the log: the residues, never the sequence."""
-        return count(self.residues, "residue")
+        """The input's size for the log: the release and the residues, never the sequence."""
+        return f"PANTHER {self.panther}, {count(self.residues, 'residue')}"
 
 
 class TreegrafterHit(BaseModel):
@@ -136,7 +144,10 @@ def run_treegrafter(request: TreegrafterInput, *, timeout: float) -> Treegrafter
     `PANTHER_DATA_DIR`, which a worker inherits. Its exceptions pass through unchanged, for the
     runner to sort.
     """
-    result = engine.score(engine.TreegrafterInput(sequence=request.sequence), timeout=timeout)
+    result = engine.score(
+        engine.TreegrafterInput(sequence=request.sequence, panther=request.panther),
+        timeout=timeout,
+    )
     hit = result.hit
     if hit is None:
         return TreegrafterResult(hit=None, annotations=result.annotations)

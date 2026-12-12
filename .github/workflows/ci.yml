@@ -452,7 +452,7 @@ jobs:
           jq . job.json
           jq -e '
             .status == "succeeded"
-            and .versions.data == [{service: "csnp", panther: "9"}]
+            and .versions.data == [{service: "csnp", panther: "9", default: true}]
             and .result == {
               family: "PTHR10366",
               scores: [
@@ -478,7 +478,7 @@ jobs:
           jq 'del(.result.hit.alignment)' job.json
           jq -e '
             .status == "succeeded"
-            and .versions.data == [{service: "hmmscore", panther: "19"}]
+            and .versions.data == [{service: "hmmscore", panther: "19", default: true}]
             and .result.hit.panther_id == "PTHR18976:SF2"
             and .result.hit.name == "APOLIPOPROTEIN E"
             and (.result.hit.alignment | startswith(">> sequence"))' job.json

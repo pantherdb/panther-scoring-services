@@ -45,42 +45,62 @@ DATA_CHECKS = (
     ("treegrafter", "treegrafter", panther_engine.treegrafter),
 )
 """Each service whose jobs need data: its name, its data's name, and the engine module whose
-`check_data()` checks it. Looked up when called, so a test can patch a module's check."""
+`check_data()` checks it. Looked up when called, so a test can patch a module's check or its
+releases."""
+
+
+def _releases(service: str, module: Any) -> tuple[str | None, ...]:
+    """The releases to check for `service`: each it serves, or None for cSNP, whose one release
+    `check_data()` checks without naming it."""
+    if service == "csnp":
+        return (None,)
+    return tuple(module.RELEASES)
 
 
 def check_data() -> None:
-    """Check each service's data, and log an error for each one that's missing or incomplete, then
-    carry on.
+    """Check each release of each service's data, and log an error for each one that's missing or
+    incomplete, then carry on.
 
-    The API still starts: a developer runs it natively without the data, and only that service's
-    jobs need it. Each check is independent, so one service's missing data neither hides nor stops
+    The API still starts: a developer runs it natively without the data, and only that release's
+    jobs need it. Each check is independent, so one release's missing data neither hides nor stops
     another's. Each job checks again, and fails with the generic 500 while its data is missing.
 
-    Once the refmap data is in place, the classification JSON built from it is checked too, for
-    `GET /refmap/organisms/{code}/classification`; without the refmap data, its line would only
-    repeat refmap's.
+    For each refmap release whose data is in place, the classification JSON built from it is
+    checked too, for `GET /refmap/organisms/{code}/classification`; without that release's data,
+    its line would only repeat refmap's.
     """
-    refmap_data = False
+    refmap_releases: list[str] = []
     for service, data, module in DATA_CHECKS:
+        for release in _releases(service, module):
+            try:
+                if release is None:
+                    module.check_data()
+                else:
+                    module.check_data(panther=release)
+            except Exception as error:
+                # The engine's message names the folder and what's missing; it goes only to the
+                # log.
+                logger.error(
+                    "%s jobs%s will fail until the %s data is in place: %s",
+                    service,
+                    "" if release is None else f" for PANTHER {release}",
+                    data,
+                    error,
+                )
+            else:
+                if service == "refmap" and release is not None:
+                    refmap_releases.append(release)
+    for release in refmap_releases:
         try:
-            module.check_data()
+            panther_engine.refmap.check_classification_json(panther=release)
         except Exception as error:
-            # The engine's message names the folder and what's missing; it goes only to the log.
             logger.error(
-                "%s jobs will fail until the %s data is in place: %s", service, data, error
+                "refmap classifications for PANTHER %s will fail until the classification JSON "
+                "is built (panther-engine refmap data build-json --panther %s): %s",
+                release,
+                release,
+                error,
             )
-        else:
-            refmap_data = refmap_data or service == "refmap"
-    if not refmap_data:
-        return
-    try:
-        panther_engine.refmap.check_classification_json()
-    except Exception as error:
-        logger.error(
-            "refmap classifications will fail until the classification JSON is built "
-            "(panther-engine refmap data build-json): %s",
-            error,
-        )
 
 
 def job_options(settings: Settings) -> JobOptions:

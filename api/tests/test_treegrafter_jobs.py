@@ -294,7 +294,7 @@ def test_a_treegrafter_job_names_only_its_own_data(client: TestClient) -> None:
 
     assert job["versions"] == {
         **client.get("/api/v1/versions").json(),
-        "data": [{"service": "treegrafter", "panther": "19"}],
+        "data": [{"service": "treegrafter", "panther": "19", "default": True}],
     }
 
 

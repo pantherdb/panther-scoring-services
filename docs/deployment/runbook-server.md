@@ -126,7 +126,7 @@ The same as the `web` image's nginx config, `frontend/nginx/default.conf.templat
 
 ## The API's Data
 
-The API reads each service's data from the folder `PANTHER_DATA_DIR` names, mounted read-only into its container: the cSNP data under `csnp/`; for ID mapping, the refmap data under `refmap/19/`, PANTHER 19's generic mapping release; for HMM scoring, PANTHER 19's HMM library under `hmmscore/19/` ([below](#the-hmm-library)); and for TreeGrafter, PANTHER 19's TreeGrafter library and a PAINT annotation release under `treegrafter/19/` ([below](#the-treegrafter-data)). Until the refmap data is there, every `refmap` job fails with the generic error, and the API's log says at startup which files are missing (`refmap jobs will fail until the refmap data is in place: …`); everything else works.
+The API reads each service's data from the folder `PANTHER_DATA_DIR` names, mounted read-only into its container: the cSNP data under `csnp/`; for ID mapping, the refmap data under `refmap/19/`, PANTHER 19's generic mapping release; for HMM scoring, PANTHER 19's HMM library under `hmmscore/19/` ([below](#the-hmm-library)); and for TreeGrafter, PANTHER 19's TreeGrafter library and a PAINT annotation release under `treegrafter/19/` ([below](#the-treegrafter-data)). Until the refmap data is there, every `refmap` job fails with the generic error, and the API's log says at startup which files are missing (`refmap jobs for PANTHER 19 will fail until the refmap data is in place: …`); everything else works.
 
 Fetch it into the same folder once, before or with the deploy that wires `refmap` in. The server's outbound HTTPS goes through a TLS-inspecting proxy whose CA the container doesn't trust: the CA secret is used only while the image builds, and leaves nothing in it. So download the release on the host, which trusts the CA, then hand the local copies to the engine's CLI in the API image, as the user who owns the data folder. From a new, empty folder:
 
@@ -162,7 +162,7 @@ rsync -rtp --delay-updates --chmod=D755,F644 <the data folder>/refmap/19/classif
   <server>:<the server's data folder>/refmap/19/classification_json/
 ```
 
-Don't use `cp` or `scp` into the live folder: they write the server's copy in place. The build takes about a minute, and the same release gives the same bytes. Until the files are there, that endpoint answers the generic error, and the API's startup log says how many are missing (`refmap classifications will fail until the classification JSON is built …`). Build them again whenever the refmap data changes.
+Don't use `cp` or `scp` into the live folder: they write the server's copy in place. The build takes about a minute, and the same release gives the same bytes. Until the files are there, that endpoint answers the generic error, and the API's startup log says how many are missing (`refmap classifications for PANTHER 19 will fail until the classification JSON is built …`). Build them again whenever the refmap data changes.
 
 ### The HMM Library
 
@@ -215,6 +215,8 @@ The five `treegrafter` settings do the same for a graft: `PANTHER_API_TREEGRAFTE
 ### The API's Container
 
 Start the API's container with an init process: `--init` on its `docker run`, as compose's `init: true` does for the `api` service. When a worker process dies, however it dies, the kernel kills the tool it was running (`hmmscan`, `hmmsearch`, `blastp` or `epa-ng`), so no search or graft runs on without its time limit: the engine starts each search tool with `PR_SET_PDEATHSIG` (`wire-hmmscore`, design.md, decision 9). The killed tool is left to the container's first process to reap. Without an init, that's the API, which doesn't, so each such tool stays a zombie until the container restarts: harmless, but it shouldn't build up.
+
+**Rolling the API back:** run the previous image, as for the `web` container. But once the PANTHER website names the release in its calls (`panther`, `add-panther-20`), never roll back to an API image from before that change: it refuses the field, so every call from the website gets a `422`. The dated deployment record of the change names the oldest image that's safe to roll back to. The frontend works with any API image from that one on.
 
 ## Checking It Works
 

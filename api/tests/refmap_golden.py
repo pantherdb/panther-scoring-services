@@ -15,6 +15,10 @@ GOLDEN_LIST = REPO_ROOT / "engine" / "tests" / "golden" / "refmap" / "out" / "te
 
 ORGANISM = "ENDPU"
 
+RELEASE = "19"
+"""The PANTHER release the golden is from. Tests name it, so a change of refmap's default release
+changes no test but the defaults' (openspec add-panther-20, design.md, decision 10)."""
+
 EXAMPLE_IDS = ("U1G4Q5", "U1GCA1", "U1HRR6", "U1GLV9", "U1GJ40", "U1HQ27")
 """The form's example: subfamilies, families and an ID with no PANTHER ID."""
 
@@ -41,7 +45,7 @@ def golden_mappings() -> dict[str, str | None]:
 def write_endpu_folder(data_dir: Path) -> Path:
     """A made-up refmap data folder in `data_dir` holding only ENDPU's classification file, the
     golden's lines. Its path."""
-    path = data_dir / "refmap" / "19" / "panther_classification" / ORGANISM
+    path = data_dir / "refmap" / RELEASE / "panther_classification" / ORGANISM
     path.parent.mkdir(parents=True)
     path.write_bytes(GOLDEN_LIST.read_bytes())
     return path

@@ -13,6 +13,8 @@ uv run python -m panther_api.openapi    # after any change to a route, a model o
 
 If the schema changed, also run `npm run api:types` in `frontend/` and commit `src/app/api/schema.d.ts`. CI's `frontend` job fails when it doesn't match `api/openapi.json`.
 
+If a job's or a report's JSON changed shape, also check the `api-image` job's smoke steps in `.github/workflows/ci.yml`, such as "A csnp job scores a sample protein": they compare the JSON with `jq`, and run only in CI.
+
 ## The Contract
 
 - **The OpenAPI schema is the contract** with the frontend and the PANTHER website. Commit `openapi.json` in the same pull request as the change that alters it; `tests/test_openapi.py` fails when they differ.

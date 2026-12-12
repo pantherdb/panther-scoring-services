@@ -71,9 +71,15 @@ def test_each_release_has_its_own_pin_file_naming_only_its_folder_and_paint_fold
         assert pinned["version"] == release
         assert pinned["prefix"] == data.default_prefix(release)
         assert all(name.startswith(f"treegrafter/{release}/") for name in pinned["files"])
-        assert pinned["releases"]
         for date, annotation in pinned["releases"].items():
             assert annotation["url"] == data.RELEASE_URL.format(panther=release, date=date)
+
+
+def test_each_served_release_pins_an_annotation_release() -> None:
+    # A release's library can be pinned before its first annotation release is published, as
+    # 20's was (add-panther-20, task 4.3), but grafting reads one, so a served release pins one.
+    for release in RELEASES:
+        assert json.loads(data.manifest_path(release).read_text())["releases"]
 
 
 def test_without_a_release_a_request_reads_the_default() -> None:

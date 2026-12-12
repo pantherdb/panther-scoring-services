@@ -77,7 +77,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
   - the organism list and the classification file for the release.
 
   Verify in the route tests, including `..%2F19`, and, with two made-up releases patched in, an organism listed in only one. Also verify that the schema has the parameter on both routes and no `422` on either (spec: api-service, "refmap routes take a PANTHER release")
-- [ ] 2.7 Tests that use 19's data name `"panther": "19"`: `refmap_golden.py`'s folder and jobs, and the hmmscore and treegrafter real jobs. Then step 4's flip changes no test but the defaults' (design.md, decision 10). Verify that they run, not skip, in the pull request's CI logs, on both architectures
+- [x] 2.7 Tests that use 19's data name `"panther": "19"`: `refmap_golden.py`'s folder and jobs, and the hmmscore and treegrafter real jobs. Then step 4's flip changes no test but the defaults' (design.md, decision 10). Verify that they run, not skip, in the pull request's CI logs, on both architectures
 - [x] 2.8 Regenerate `api/openapi.json` with `uv run python -m panther_api.openapi`. Verify that `tests/test_openapi.py` passes. In `git diff --ignore-cr-at-eol api/openapi.json`, check:
   - the csnp input gains an optional `panther` with a `const` of `"9"` and default `"9"`. Pydantic writes a `const`, not an `enum`, for a one-value `Literal`;
   - the refmap, hmmscore and treegrafter inputs gain one with a `const` of `"19"` and default `"19"`;
@@ -92,7 +92,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
     - csnp's field is the one exception to the models mirroring the engine's.
 
   Verify with `npx markdownlint-cli2`
-- [ ] 2.10 API checks: `uv run ruff check`, `ruff format --check`, `basedpyright` and `pytest` pass natively, and the image's tests pass
+- [x] 2.10 API checks: `uv run ruff check`, `ruff format --check`, `basedpyright` and `pytest` pass natively, and the image's tests pass
 
 ## 3. Step 1: the frontend's contract, and the deploy
 
@@ -215,7 +215,7 @@ refmap's and hmmscore's parts go ahead before the release. treegrafter's follow 
 
 ### Next action
 
-**Step 1, groups 2 and 3 (2026-12-11),** is on `feat/add-panther-20-step-1`. 2.1 to 2.6, 2.8, 2.9 and 3.1 to 3.3 are done: the API's checks pass natively (`ruff`, `basedpyright`, 803 tests), and the frontend's lint, type check and 627 unit tests. 2.7 and 2.10 are ticked once the pull request's CI shows the real jobs run, not skip, in the API image on both architectures. **Next:** review and merge it, then 3.4, the engine developer's deploy, so the website can send `panther` before 2026-12-15.
+**Step 1, groups 2 and 3 (2026-12-11),** is on `feat/add-panther-20-step-1`. 2.1 to 2.10 and 3.1 to 3.3 are done: the API's checks pass natively (`ruff`, `basedpyright`, 803 tests), and the frontend's lint, type check and 627 unit tests. #106's CI passed on `fd67102`, once `ci.yml`'s csnp and hmmscore image checks expected `default: true` in `versions.data` (`de60e69`) and `main` was merged in, with #105. In the API image, on amd64 and arm64, the hmmscore and treegrafter real-job tests ran 4 each and refmap's data tests 2, none skipped but the classification route test, which skips everywhere since CI builds no classification JSON. `test_refmap_jobs.py`, on `refmap_golden.py`'s folder, passed in the `api` job. **Next:** review and merge it, then 3.4, the engine developer's deploy, so the website can send `panther` before 2026-12-15.
 
 Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. #102 merged on 2026-12-11, with the artifacts approved and 0.1 done. Group 2 is the API developer's.
 

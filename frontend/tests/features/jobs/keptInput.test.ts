@@ -24,10 +24,10 @@ describe('isEditable', () => {
     expect(isEditable(service)).toBe(editable)
   })
 
-  it('reads back an hmmscore input, its one box', () => {
-    keepInput('job-1', 'hmmscore', { sequence: '>one\nmkv*' })
+  it('reads back an hmmscore input, its box and its release', () => {
+    keepInput('job-1', 'hmmscore', { sequence: '>one\nmkv*', panther: '19' })
 
-    expect(keptInput('job-1', 'hmmscore')).toEqual({ sequence: '>one\nmkv*' })
+    expect(keptInput('job-1', 'hmmscore')).toEqual({ sequence: '>one\nmkv*', panther: '19' })
     expect(keptInput('job-1', 'csnp')).toBeUndefined()
   })
 })
@@ -117,7 +117,9 @@ describe('the kept input', () => {
       throw new DOMException('full', 'QuotaExceededError')
     })
 
-    expect(() => keepInput('job-2', 'refmap', { ids: 'P1', organism: 'HUMAN' })).not.toThrow()
+    expect(() =>
+      keepInput('job-2', 'refmap', { ids: 'P1', organism: 'HUMAN', panther: '19' })
+    ).not.toThrow()
     vi.restoreAllMocks()
     expect(keptInput('job-2', 'refmap')).toBeUndefined()
   })
@@ -125,7 +127,11 @@ describe('the kept input', () => {
   it(`doesn't keep an input over ${MOST_KEPT_CHARS} characters`, () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
 
-    keepInput('job-1', 'refmap', { ids: 'P'.repeat(MOST_KEPT_CHARS), organism: 'HUMAN' })
+    keepInput('job-1', 'refmap', {
+      ids: 'P'.repeat(MOST_KEPT_CHARS),
+      organism: 'HUMAN',
+      panther: '',
+    })
 
     expect(setItem).not.toHaveBeenCalled()
     expect(keptInput('job-1', 'refmap')).toBeUndefined()

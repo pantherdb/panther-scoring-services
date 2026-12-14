@@ -7,10 +7,10 @@ import { checkSequence, TREEGRAFTER_SEQUENCE } from '@/components/sequence'
 
 export type TreegrafterField = (typeof TREEGRAFTER_FIELDS)[number]
 
-/** The box's text, as typed. */
+/** The box's text, as typed, and the release the form used. */
 export type TreegrafterValues = Record<TreegrafterField, string>
 
 /** The sequence's errors, if any. */
-export function checkTreegrafter(values: TreegrafterValues): string[] {
-  return checkSequence(values.sequence, TREEGRAFTER_SEQUENCE)
+export function checkTreegrafter({ sequence }: Pick<TreegrafterValues, 'sequence'>): string[] {
+  return checkSequence(sequence, TREEGRAFTER_SEQUENCE)
 }

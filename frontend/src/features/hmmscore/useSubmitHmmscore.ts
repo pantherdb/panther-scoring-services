@@ -1,13 +1,13 @@
 import { useState } from 'react'
 
 import { HMMSCORE_FIELDS } from '@/app/formFields'
-import { inputErrors } from '@/app/api/wire'
+import { type HmmscoreInput, inputErrors, withRelease } from '@/app/api/wire'
 import { type NotStarted, submitFailure } from '@/components/submitProblem'
 import { keepInput, useOpenStartedJob, useStartJobMutation } from '@/features/jobs'
 
 import type { HmmscoreValues } from './checks'
 
-/** A 422's messages: those on the sequence, and those on nothing the form has. */
+/** A 422's messages: those on the sequence, and the rest, the release's included. */
 export type Rejection = { sequence: string[]; other: string[] }
 
 /**
@@ -26,7 +26,7 @@ export function useSubmitHmmscore(onRejected: (rejection: Rejection) => void) {
     try {
       const id = await startJob({
         service: 'hmmscore',
-        input: { sequence: values.sequence },
+        input: withRelease<HmmscoreInput>({ sequence: values.sequence }, values.panther),
       }).unwrap()
       keepInput(id, 'hmmscore', values)
       await open(id)
@@ -34,7 +34,11 @@ export function useSubmitHmmscore(onRejected: (rejection: Rejection) => void) {
       const failure = submitFailure('hmmscore', error)
       if (failure.problem === 'rejected') {
         const { fields, other } = inputErrors(failure.validation, 'hmmscore', HMMSCORE_FIELDS)
-        onRejected({ sequence: (fields.sequence ?? []).map(({ msg }) => msg), other })
+        // The release has no box of its own to show a message on, so its go with the rest.
+        onRejected({
+          sequence: (fields.sequence ?? []).map(({ msg }) => msg),
+          other: [...(fields.panther ?? []).map(({ msg }) => msg), ...other],
+        })
         return
       }
       setFailure(failure)

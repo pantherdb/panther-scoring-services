@@ -114,14 +114,14 @@ describe('checkIds', () => {
 
 describe('checkDraft', () => {
   it('finds nothing wrong with a valid draft', () => {
-    const values = { ids: 'P04217\nP01023', organism: 'ENDPU' }
+    const values = { ids: 'P04217\nP01023', organism: 'ENDPU', panther: '' }
 
     expect(checkDraft(values, splitIds(values.ids))).toEqual({})
     expect(checkDraft(values, splitIds(values.ids), CODES)).toEqual({})
   })
 
   it('puts each broken rule on its field', () => {
-    const values = { ids: ' ', organism: 'endpu' }
+    const values = { ids: ' ', organism: 'endpu', panther: '' }
 
     expect(checkDraft(values, splitIds(values.ids))).toEqual({
       ids: [expect.stringMatching(/at least one id/i)],
@@ -130,7 +130,7 @@ describe('checkDraft', () => {
   })
 
   it('checks the organism against the list once it has loaded', () => {
-    const values = { ids: 'P04217', organism: 'HUMAN' }
+    const values = { ids: 'P04217', organism: 'HUMAN', panther: '' }
 
     expect(checkDraft(values, splitIds(values.ids), CODES)).toEqual({
       organism: [expect.stringMatching(/from the list/)],

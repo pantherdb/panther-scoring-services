@@ -6,6 +6,7 @@ import { example } from '../src/features/refmap/example'
 import { EXAMPLE_MAPPINGS, refmapResult } from '../src/mocks/data/jobs'
 import { jobVersions } from '../src/mocks/data/versions'
 import { expectNoSidewaysScroll } from './layout'
+import { chooseRelease } from './release'
 
 const BUILD_DETAILS = /localhost|127\.0\.0\.1|:\d{4,5}\b|VITE_|API_PROXY|npm |npx /
 const JOB_URL = /\/jobs\/[0-9a-f-]{36}$/
@@ -85,6 +86,7 @@ test(
       .getByRole('main')
       .getByRole('link', { name: /map protein ids/i })
       .click()
+    await chooseRelease(page, '19')
     await chooseOrganism(page, 'eco57', 'Escherichia coli O157:H7 (ECO57)')
     await fields(page).example.click()
     await expect(fields(page).organism).toHaveValue(ENDPU)
@@ -96,10 +98,11 @@ test(
     await fields(page).submit.click()
 
     const body = (await request).postDataJSON() as { input: { organism: string; ids: string[] } }
-    expect(body.input).toEqual({ organism: 'ENDPU', ids: EXAMPLE_IDS })
+    expect(body.input).toEqual({ organism: 'ENDPU', ids: EXAMPLE_IDS, panther: '19' })
     await expect(page).toHaveURL(JOB_URL)
     const main = page.getByRole('main')
     await expect(main.getByRole('status')).toHaveText(/succeeded/i)
+    await expect(main.getByText('Results from PANTHER 19.')).toBeVisible()
     // The mocks map the example's IDs to the legacy service's answers.
     const mappings = EXAMPLE_IDS.map(id => ({ id, panther_id: EXAMPLE_MAPPINGS[id] ?? null }))
     expect(mappings).toEqual(refmapResult(EXAMPLE_IDS).mappings)
@@ -178,12 +181,15 @@ test(
   async ({ page }) => {
     test.setTimeout(90_000)
     await openFormWithExample(page)
+    // Release 19's mappings: two of the six differ in 20.
+    await chooseRelease(page, '19')
 
     await fields(page).submit.click()
 
     await expect(page).toHaveURL(JOB_URL)
     const main = page.getByRole('main')
     await expect(main.getByRole('status')).toHaveText(/succeeded/i, { timeout: 60_000 })
+    await expect(main.getByText('Results from PANTHER 19.')).toBeVisible()
     await expect(main.getByText(`Mapped against ${ENDPU}.`)).toBeVisible()
     await expect(main.getByText(/^6 IDs: 5 have a PANTHER ID, 1 has none\.$/)).toBeVisible()
     await expect(bodyRows(page)).toHaveCount(EXAMPLE_IDS.length)

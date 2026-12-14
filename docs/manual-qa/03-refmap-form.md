@@ -1,12 +1,12 @@
 # 03: Protein ID Mapping Form
 
-Checks the protein ID mapping form: choosing the organism, filling the IDs, loading a file, the checks it makes before sending, and the results page with mock data; then, against the real API, that the example maps to the legacy service's answers. The first four test cases use mock data; the last two use the real API: TC 3.5 maps the example, and TC 3.6 leaves the form while a job starts. About 25 minutes.
+Checks the protein ID mapping form: choosing the organism, filling the IDs, loading a file, the checks it makes before sending, and the results page with mock data; then, against the real API, that the example maps to the legacy service's answers. The first five test cases use mock data, TC 3.5 the choice of PANTHER release; the last two use the real API: TC 3.6 maps the example, and TC 3.7 leaves the form while a job starts. About 30 minutes.
 
 ## Before You Start
 
-You need Node `^22.22.2` or `>=24.15.0`, and for TC 3.5 and TC 3.6, Docker (with compose) and the refmap data in `.data/` at the repository root (523 MB, fetched once; see `docs/testing/api.md`). Ports 8000 and 5173 must be free. For TC 3.2, make a text file named `ids.txt` with three lines: `P04217`, a tab and `1.5`; `P01023`, a tab and `0.2`; and `P02649` on its own. A spreadsheet saved as tab-separated text, with the IDs in the first column and the numbers in the second, gives the same file.
+You need Node `^22.22.2` or `>=24.15.0`, and for TC 3.6 and TC 3.7, Docker (with compose) and the refmap data in `.data/` at the repository root (523 MB, fetched once; see `docs/testing/api.md`). Ports 8000 and 5173 must be free. For TC 3.2, make a text file named `ids.txt` with three lines: `P04217`, a tab and `1.5`; `P01023`, a tab and `0.2`; and `P02649` on its own. A spreadsheet saved as tab-separated text, with the IDs in the first column and the numbers in the second, gives the same file.
 
-For TC 3.1 to TC 3.4, start the website with mock data:
+For TC 3.1 to TC 3.5, start the website with mock data:
 
 ```sh
 cd frontend
@@ -16,7 +16,7 @@ npm run dev
 
 Then open `http://localhost:5173` in a browser.
 
-**With mock data, the organism list has only six organisms,** real ones, such as Endocarpon pusillum (ENDPU); the real list has 1,533. **The example's mappings in TC 3.4 are the legacy service's answers;** any other ID's mapping is mock data, made up to show the results page: `PTHR00000` is not a real PANTHER family, and which IDs map was decided by their letters, not by any data. Every page says so in a dark **Mock data** banner at the top.
+**With mock data, the organism list has only seven organisms,** real ones, such as Endocarpon pusillum (ENDPU); the real list has 1,533. PANTHER 19's and 20's lists differ by one: Ajellomyces capsulatus (AJECA) is only in 19's, Acanthosepion pharaonis (ACAPH) only in 20's. **The example's mappings in TC 3.4 are the legacy service's answers;** any other ID's mapping is mock data, made up to show the results page: `PTHR00000` is not a real PANTHER family, and which IDs map was decided by their letters, not by any data. Every page says so in a dark **Mock data** banner at the top.
 
 ## TC 3.1 Open the Form, Choose an Organism and Use the Example
 
@@ -59,13 +59,27 @@ Then open `http://localhost:5173` in a browser.
 - [ ] Open `http://localhost:5173/refmap`, click **Use an example**, then **Map IDs**. The button shows a spinner for a moment.
 - [ ] The address changes to `/jobs/` followed by a long id, and the page is headed **Protein ID mapping**.
 - [ ] The status shows **Queued**, then **Running**, then **Succeeded**, without a reload.
-- [ ] The page says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**
+- [ ] Above the results it says **Results from PANTHER 19.** Then it says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**
 - [ ] A **Mappings** table has six rows numbered 1 to 6, in the order of the example, with columns **#**, **ID** and **PANTHER ID**: `U1G4Q5` `PTHR11360:SF130`, `U1GCA1` `PTHR21058:SF0`, `U1HRR6` `PTHR42765:SF2`, `U1GLV9` `PTHR28011`, `U1GJ40` `PTHR13401`, and `U1HQ27` **No PANTHER ID**.
 - [ ] There are no page buttons under the table: six rows fit one page.
 - [ ] Click **Download the mappings (TSV)**. The browser saves `panther-id-mapping-` followed by the job's id and `.tsv`. Open it in a text editor: the first line is `id` and `panther_id` with a tab between, then the six IDs in order, each with its PANTHER ID after a tab, and nothing after `U1HQ27`'s tab.
 - [ ] **Versions used** lists the API, the engine and the four tools, matching the footer, and only this job's data: **refmap data** `PANTHER 19`, not cSNP's `PANTHER 9`.
 - [ ] Go back to `/refmap`, load a file of more than 100 IDs (for example, `ids.txt`'s lines copied 50 times), choose **Endocarpon pusillum (ENDPU)**, and click **Map IDs**. The results show 100 rows, "Rows 1 to 100 of", and page buttons. Click page 2: the rows go on from 101.
 - [ ] On a phone, or with the browser window narrowed to phone width, the form and the results don't scroll sideways, the organism selector's list opens under it without the page jumping, and the page buttons fit.
+
+**Pass / Fail:**
+**Notes:**
+
+## TC 3.5 Choose the PANTHER Release (Mock Data)
+
+- [ ] Open `http://localhost:5173/refmap`. Under **Use an example**, **PANTHER release** offers **PANTHER 20**, then **PANTHER 19 (default)**, and 19 is chosen. The footer lists **refmap data** as **PANTHER 19 (default), PANTHER 20**.
+- [ ] Click the organism selector. It offers **Ajellomyces capsulatus (AJECA)**, and not **Acanthosepion pharaonis (ACAPH)**. Choose AJECA.
+- [ ] Click **PANTHER 20**. The organism selector empties, and under it says **AJECA isn’t in PANTHER 20. Choose an organism from its list.** The selector now offers ACAPH, and not AJECA.
+- [ ] Choose **Endocarpon pusillum (ENDPU)**, click **PANTHER 19**, then **PANTHER 20** again. ENDPU stays chosen, with no message: both releases have it.
+- [ ] Using only the keyboard, Tab to the release choice and press the left and right arrows. The choice moves between the two releases.
+- [ ] Choose **PANTHER 20**, click **Use an example**, then **Map IDs**. PANTHER 20 stays chosen. The job page says **Results from PANTHER 20.** above the results, and **Versions used** lists **refmap data** as **PANTHER 20**.
+- [ ] Click **Edit and resubmit**. The form opens with **PANTHER 20** chosen and the example's IDs and organism.
+- [ ] Click the **ID mapping** tab. The form opens empty, with **PANTHER 19 (default)** chosen.
 
 **Pass / Fail:**
 **Notes:**
@@ -85,11 +99,12 @@ cd frontend
 npm run dev:api
 ```
 
-## TC 3.5 Map the Example (Real API)
+## TC 3.6 Map the Example (Real API)
 
 - [ ] Open `http://localhost:5173/refmap`. There is no **Mock data** banner at the top of the page.
 - [ ] Click the organism selector, and type `coli`. It offers many Escherichia coli strains, more than the six organisms of the mock list. Type `ENDPU` instead: it offers **Endocarpon pusillum (ENDPU)**.
-- [ ] Click **Use an example**, then **Map IDs**. A job page opens, and its status reaches **Succeeded** within a few seconds.
+- [ ] If the form offers a choice of **PANTHER release**, leave **PANTHER 19** chosen: the data fetched above is release 19's.
+- [ ] Click **Use an example**, then **Map IDs**. A job page opens, and its status reaches **Succeeded** within a few seconds. It says **Results from PANTHER 19.**
 - [ ] The page says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**, and the table shows the same six mappings as in TC 3.4, `U1HQ27` with **No PANTHER ID**.
 - [ ] **Versions used** lists the API and the engine, as the footer does.
 - [ ] No message shows an error code, port number, file path or command.
@@ -97,7 +112,7 @@ npm run dev:api
 **Pass / Fail:**
 **Notes:**
 
-## TC 3.6 Leave the Form While the Job Starts
+## TC 3.7 Leave the Form While the Job Starts
 
 A job that's starting opens its page only if you're still on the form. Slowing the connection gives you time to leave first.
 

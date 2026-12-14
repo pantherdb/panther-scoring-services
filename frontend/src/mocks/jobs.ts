@@ -3,20 +3,28 @@ import { csnpJob, hmmscoreJob, refmapJob, toolsJob, treegrafterJob } from '@/moc
 
 /**
  * What a job was submitted with, and when: a refmap job maps `ids` against `organism`, and an
- * hmmscore job says it was created `createdAt`; other services ignore them.
+ * hmmscore job says it was created `createdAt`; other services ignore them. A refmap, hmmscore or
+ * treegrafter job names the release `panther`, or its service's default when it's undefined.
  */
-type Submitted = { ids: readonly string[]; organism: string; createdAt: string }
+type Submitted = {
+  ids: readonly string[]
+  organism: string
+  createdAt: string
+  panther: string | undefined
+}
 
 // Each service's job body. A refmap job maps the IDs it was submitted with, against its organism.
 // An hmmscore job gives the time it was created, since the job page checks it less often once
-// it's 30 seconds old; the others keep the fixed times of src/mocks/data/jobs.ts.
+// it's 30 seconds old; the others keep the fixed times of src/mocks/data/jobs.ts. The jobs of the
+// services with a release choice name the release they were sent.
 const JOB_BODIES: Record<Service, (id: string, status: JobStatus, request: Submitted) => WireJob> =
   {
     tools: toolsJob,
     csnp: csnpJob,
-    refmap: (id, status, { ids, organism }) => refmapJob(id, status, ids, organism),
-    hmmscore: (id, status, { createdAt }) => hmmscoreJob(id, status, createdAt),
-    treegrafter: treegrafterJob,
+    refmap: (id, status, { ids, organism, panther }) =>
+      refmapJob(id, status, ids, organism, panther),
+    hmmscore: (id, status, { createdAt, panther }) => hmmscoreJob(id, status, createdAt, panther),
+    treegrafter: (id, status, { panther }) => treegrafterJob(id, status, panther),
   }
 
 // The mocked API's jobs, by id, with their service, what a refmap job was submitted with, and
@@ -28,15 +36,16 @@ const STATUS_BY_POLL = ['queued', 'running', 'succeeded'] as const
 
 /**
  * A new queued job. `ids` and `organism` are what a refmap job maps, against ENDPU unless
- * given; other services ignore them.
+ * given; other services ignore them. `panther` is the release the job was sent, if any.
  */
 export function createJob(
   service: Service = 'tools',
   ids: readonly string[] = [],
-  organism = 'ENDPU'
+  organism = 'ENDPU',
+  { panther }: { panther?: string } = {}
 ): WireJob {
   const id = crypto.randomUUID()
-  const request = { ids, organism, createdAt: new Date().toISOString() }
+  const request = { ids, organism, createdAt: new Date().toISOString(), panther }
   jobs.set(id, { service, request, polls: 0 })
   return JOB_BODIES[service](id, 'queued', request)
 }

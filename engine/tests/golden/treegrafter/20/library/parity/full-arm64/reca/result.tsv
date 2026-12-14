@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR45900:SF1	542.3	2.2e-159	542.0	2.6e-159	24	355	5	337	1	345	AN273	GO:0000150,GO:0000725,GO:0003697,GO:0004520,GO:0009355	PC00016

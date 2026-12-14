@@ -191,14 +191,15 @@ def properties(schema: dict[str, Any], model: str) -> dict[str, Any]:
     }
 
 
-def release_19() -> dict[str, Any]:
-    """An input's `panther` in step 1, when refmap, hmmscore and treegrafter serve only 19
-    (openspec add-panther-20: scoring-input, "The releases in the schema")."""
+def releases_19_and_20() -> dict[str, Any]:
+    """refmap's, hmmscore's and treegrafter's `panther` in step 3, when each serves 19 and 20 and
+    19 is still the default: an `enum`, not a `const` (openspec add-panther-20: scoring-input,
+    "The releases in the schema")."""
     return {
         "type": "string",
-        "const": "19",
+        "enum": ["19", "20"],
         "default": "19",
-        "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+        "description": "The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.",
     }
 
 
@@ -257,7 +258,7 @@ def test_the_refmap_request_and_input(client: TestClient) -> None:
     refmap_input = components["RefmapInput"]
     assert sorted(refmap_input["required"]) == ["ids", "organism"]
     assert refmap_input["additionalProperties"] is False
-    assert properties(schema, "RefmapInput")["panther"] == release_19()
+    assert properties(schema, "RefmapInput")["panther"] == releases_19_and_20()
     assert refmap_input["properties"]["organism"] == {
         "type": "string",
         "title": "Organism",
@@ -371,7 +372,7 @@ def test_the_hmmscore_request_and_input(client: TestClient) -> None:
     assert hmmscore_input["additionalProperties"] is False
     assert properties(schema, "HmmscoreInput") == {
         "sequence": {"type": "string", "maxLength": 1_000_000},
-        "panther": release_19(),
+        "panther": releases_19_and_20(),
     }
     # The configured residue limit isn't in the schema, which must equal the committed one; the
     # description gives it in words (openspec add-hmmscore-job, design.md, decision 7).
@@ -391,7 +392,7 @@ def test_the_treegrafter_request_and_input(client: TestClient) -> None:
     assert treegrafter_input["additionalProperties"] is False
     assert properties(schema, "TreegrafterInput") == {
         "sequence": {"type": "string", "maxLength": 1_000_000},
-        "panther": release_19(),
+        "panther": releases_19_and_20(),
     }
     # The configured residue limit is the router's, given in words.
     assert "10,000 by default" in treegrafter_input["description"]

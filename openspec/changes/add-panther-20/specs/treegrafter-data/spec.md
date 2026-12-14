@@ -120,7 +120,7 @@ Each PANTHER release's manifest SHALL pin each PAINT annotation release the engi
 #### Scenario: Release 20's annotation release
 
 - **WHEN** release 20's manifest is read
-- **THEN** it pins release 20's PAINT annotation release at `https://data.pantherdb.org/ftp/downloads/paint/20.0/<date>/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz`, with the GO release its README states
+- **THEN** it pins release 2026-12-15 at `https://data.pantherdb.org/ftp/downloads/paint/20.0/2026-12-15/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz`, 20,665,689 bytes, sha256 `de7f90210641ec323d2bdec42c49f943024ed6fe75064cc3687565d9712776b1`, with GO release 2026-08-05
 
 #### Scenario: A README without the GO release
 

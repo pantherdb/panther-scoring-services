@@ -1,6 +1,7 @@
 """The `tools` marker counts an HMMER program and EPA-ng only at the image's version (markers.py;
 openspec wire-hmmscore, design.md, decision 7; add-treegrafter-job, task 2.1), with stand-in
-programs that report a version."""
+programs that report a version. The `data` marker reads the release it names (add-panther-20,
+design.md, decision 10)."""
 
 import re
 import sys
@@ -8,7 +9,16 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from markers import EPA_NG_VERSION, REPO_ROOT, fail_if_missing, missing_tools, skip_if_missing
+from markers import (
+    EPA_NG_VERSION,
+    REPO_ROOT,
+    data_manifest,
+    fail_if_missing,
+    missing_data,
+    missing_tools,
+    skip_if_missing,
+)
+from panther_engine.core.manifest import checksums, read_manifest
 from panther_engine.hmmscore.sample import HMMER_VERSION
 
 
@@ -147,3 +157,42 @@ def test_the_epa_ng_version_is_the_images(platform: str) -> None:
     first = lock.read_text(encoding="utf-8").splitlines()[0]
 
     assert first.startswith(f"# EPA-ng {EPA_NG_VERSION} ")
+
+
+# The `data` marker, by release.
+
+
+@pytest.fixture
+def empty_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """`PANTHER_DATA_DIR` names an empty folder, and the data isn't required."""
+    monkeypatch.setenv("PANTHER_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("PANTHER_REQUIRE_DATA", raising=False)
+    return tmp_path
+
+
+def write_release(folder: Path, service: str, release: str) -> None:
+    """Every file the release's manifest lists, empty: the marker checks only that each is there."""
+    for path in checksums(read_manifest(data_manifest(service, release))):
+        (folder / path).parent.mkdir(parents=True, exist_ok=True)
+        (folder / path).touch()
+
+
+@pytest.mark.parametrize("service", ["refmap", "hmmscore"])
+def test_a_data_marker_names_the_release_it_misses(empty_data: Path, service: str) -> None:
+    assert missing_data(item(pytest.mark.data(service, panther="20"))) == [
+        f"the {service} data for PANTHER 20"
+    ]
+
+
+@pytest.mark.parametrize("service", ["refmap", "hmmscore"])
+def test_a_data_marker_reads_only_its_own_release(empty_data: Path, service: str) -> None:
+    write_release(empty_data, service, "20")
+
+    assert missing_data(item(pytest.mark.data(service, panther="20"))) == []
+    # Without `panther=`, the marker reads 19, whatever the default.
+    assert missing_data(item(pytest.mark.data(service))) == [f"the {service} data for PANTHER 19"]
+
+
+def test_a_missing_release_skips_the_test_naming_it(empty_data: Path) -> None:
+    with pytest.raises(pytest.skip.Exception, match="the hmmscore data for PANTHER 20"):
+        skip_if_missing(item(pytest.mark.data("hmmscore", panther="20")))

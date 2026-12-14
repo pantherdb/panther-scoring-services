@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR45633:SF55	771.3	1.6e-228	771.0	1.9e-228	10	540	2	529	1	543	AN793	GO:0005524,GO:0006457,GO:0009408,GO:1990220	-

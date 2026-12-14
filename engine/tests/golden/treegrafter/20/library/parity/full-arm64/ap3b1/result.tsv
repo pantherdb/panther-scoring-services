@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR11134:SF10	964.5	1.8e-286	963.9	2.6e-286	15	772	23	1036	1	1074	AN473	GO:0006896,GO:0007040,GO:0030123,GO:0030674,GO:0032438,GO:0048490	PC00150

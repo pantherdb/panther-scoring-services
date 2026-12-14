@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR48019:SF256	133.2	4.2e-35	133.0	4.9e-35	2	156	3	169	1	189	AN607	GO:0000978,GO:0000981,GO:0005634,GO:0006357	PC00250

@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR42704:SF17	813.6	1.2e-241	813.5	1.4e-241	1	426	1	460	1	460	AN29	-	PC00144

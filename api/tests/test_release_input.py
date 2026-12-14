@@ -2,9 +2,9 @@
 add-panther-20: scoring-input, "PANTHER release of a scoring input", "cSNP's one release", "tools
 takes no release", and "refmap organism is an organism code").
 
-Step 1 serves one release per service, 19 for refmap, hmmscore and treegrafter and 9 for cSNP.
-The check reads the engine's releases on every input, so the tests with two releases patch in
-made-up ones.
+Step 3 serves 19 and 20 for refmap, hmmscore and treegrafter, with 19 the default, and 9 for cSNP.
+The check reads the engine's releases on every input, so the tests of a release's own organisms
+patch in made-up ones.
 """
 
 from typing import Any, cast
@@ -40,10 +40,18 @@ VALID: dict[str, tuple[type[BaseModel], dict[str, Any]]] = {
     "hmmscore": (HmmscoreInput, {"sequence": "MKVLWAALLV"}),
     "treegrafter": (TreegrafterInput, {"sequence": "MKVLWAALLV"}),
 }
-# Each service's releases in step 1, and the message naming them.
-RELEASES = {"csnp": "9", "refmap": "19", "hmmscore": "19", "treegrafter": "19"}
+# Each service's releases in step 3, its default, and how a message names its releases.
+RELEASES = {
+    "csnp": ("9",),
+    "refmap": ("19", "20"),
+    "hmmscore": ("19", "20"),
+    "treegrafter": ("19", "20"),
+}
+DEFAULTS = {"csnp": "9", "refmap": "19", "hmmscore": "19", "treegrafter": "19"}
+LISTED = {"csnp": "9", "refmap": "19 or 20", "hmmscore": "19 or 20", "treegrafter": "19 or 20"}
 NAMES = {"csnp": "cSNP", "refmap": "refmap", "hmmscore": "hmmscore", "treegrafter": "treegrafter"}
 THREE = ["refmap", "hmmscore", "treegrafter"]
+SERVED = [(service, release) for service, releases in RELEASES.items() for release in releases]
 
 
 def validate(service: str, **changes: object) -> Any:
@@ -65,14 +73,14 @@ def message(service: str, releases: str) -> str:
 # A served release, and none.
 
 
-@pytest.mark.parametrize("service", VALID)
-def test_the_served_release_is_accepted(service: str) -> None:
-    assert validate(service, panther=RELEASES[service]).panther == RELEASES[service]
+@pytest.mark.parametrize(("service", "release"), SERVED)
+def test_a_served_release_is_accepted(service: str, release: str) -> None:
+    assert validate(service, panther=release).panther == release
 
 
 @pytest.mark.parametrize("service", VALID)
 def test_no_release_is_the_default(service: str) -> None:
-    assert validate(service).panther == RELEASES[service]
+    assert validate(service).panther == DEFAULTS[service]
 
 
 # A release the service doesn't serve: one error, on `panther`, naming the releases, never the
@@ -80,9 +88,9 @@ def test_no_release_is_the_default(service: str) -> None:
 
 
 @pytest.mark.parametrize("service", THREE)
-@pytest.mark.parametrize("panther", ["18", "21", "20", "19.0", "PANTHER19", "../19", "", "X9X9X"])
+@pytest.mark.parametrize("panther", ["18", "21", "19.0", "PANTHER19", "../19", "", "X9X9X"])
 def test_a_release_the_service_doesnt_serve_is_rejected(service: str, panther: str) -> None:
-    assert errors(service, panther=panther) == [(("panther",), message(service, "19"))]
+    assert errors(service, panther=panther) == [(("panther",), message(service, LISTED[service]))]
 
 
 @pytest.mark.parametrize("panther", ["19", "20", "9.0", "X9X9X"])
@@ -91,9 +99,9 @@ def test_csnp_refuses_another_release(panther: str) -> None:
 
 
 @pytest.mark.parametrize("service", VALID)
-@pytest.mark.parametrize("panther", [19, 9, None, ["19"], {"19": 1}])
+@pytest.mark.parametrize("panther", [19, 20, 9, None, ["19"], {"19": 1}])
 def test_a_release_that_isnt_a_string_is_rejected(service: str, panther: object) -> None:
-    assert errors(service, panther=panther) == [(("panther",), message(service, RELEASES[service]))]
+    assert errors(service, panther=panther) == [(("panther",), message(service, LISTED[service]))]
 
 
 def test_tools_takes_no_release() -> None:
@@ -104,7 +112,8 @@ def test_tools_takes_no_release() -> None:
     assert ToolsInput.model_validate({}) == ToolsInput()
 
 
-# Two releases, as from step 3: the check reads the engine's releases on every input.
+# Two made-up releases patched in for every service: the check reads the engine's releases on
+# every input.
 
 
 @pytest.fixture
@@ -158,7 +167,7 @@ def test_an_organism_of_another_release() -> None:
 @pytest.mark.parametrize("organism", ["ENDPU", "HUMAN"])
 def test_a_rejected_release_gets_one_error_whatever_the_organism(organism: str) -> None:
     assert errors("refmap", panther="18", organism=organism) == [
-        (("panther",), message("refmap", "19"))
+        (("panther",), message("refmap", LISTED["refmap"]))
     ]
 
 
@@ -179,14 +188,11 @@ def schemas() -> dict[str, Any]:
 
 @pytest.mark.parametrize(
     ("model", "release"),
-    [
-        ("CsnpInput", "9"),
-        ("RefmapInput", "19"),
-        ("HmmscoreInput", "19"),
-        ("TreegrafterInput", "19"),
-    ],
+    [("CsnpInput", "9")],
 )
-def test_the_release_is_in_the_schema(schemas: dict[str, Any], model: str, release: str) -> None:
+def test_one_release_is_a_const_in_the_schema(
+    schemas: dict[str, Any], model: str, release: str
+) -> None:
     entry = schemas[model]
     panther = entry["properties"]["panther"]
 
@@ -194,6 +200,18 @@ def test_the_release_is_in_the_schema(schemas: dict[str, Any], model: str, relea
     assert (panther["type"], panther["const"], panther["default"]) == ("string", release, release)
     assert "enum" not in panther
     assert release in panther["description"]
+
+
+@pytest.mark.parametrize("model", ["RefmapInput", "HmmscoreInput", "TreegrafterInput"])
+def test_two_releases_are_an_enum_in_the_schema(schemas: dict[str, Any], model: str) -> None:
+    entry = schemas[model]
+    panther = entry["properties"]["panther"]
+
+    assert "panther" not in entry["required"]
+    assert (panther["type"], panther["enum"], panther["default"]) == ("string", ["19", "20"], "19")
+    assert "const" not in panther
+    assert "19 or 20" in panther["description"]
+    assert "Left out, it's 19." in panther["description"]
 
 
 def test_tools_has_no_release_in_the_schema(schemas: dict[str, Any]) -> None:
@@ -227,26 +245,33 @@ def recorded(calls: list[str]) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize(
-    ("service", "request_type", "entry"),
+    ("service", "request_type", "entry", "release"),
     [
-        ("refmap", RefmapJobRequest, "map_ids"),
-        ("hmmscore", HmmscoreJobRequest, "score"),
-        ("treegrafter", TreegrafterJobRequest, "score"),
+        ("refmap", RefmapJobRequest, "map_ids", "19"),
+        ("refmap", RefmapJobRequest, "map_ids", "20"),
+        ("hmmscore", HmmscoreJobRequest, "score", "19"),
+        ("hmmscore", HmmscoreJobRequest, "score", "20"),
+        ("treegrafter", TreegrafterJobRequest, "score", "19"),
+        ("treegrafter", TreegrafterJobRequest, "score", "20"),
     ],
 )
 def test_the_engine_gets_the_inputs_release(
-    monkeypatch: pytest.MonkeyPatch, service: str, request_type: type[BaseModel], entry: str
+    monkeypatch: pytest.MonkeyPatch,
+    service: str,
+    request_type: type[BaseModel],
+    entry: str,
+    release: str,
 ) -> None:
     # In this process: run_job is what a worker runs, and a patch doesn't reach a worker.
     calls: list[str] = []
     monkeypatch.setattr(f"panther_engine.{service}.{entry}", recorded(calls)[service])
     request: Any = request_type.model_validate(
-        {"service": service, "input": VALID[service][1] | {"panther": "19"}}
+        {"service": service, "input": VALID[service][1] | {"panther": release}}
     )
 
     run_job(request, DEFAULT_OPTIONS)
 
-    assert calls == ["19"]
+    assert calls == [release]
 
 
 def test_a_rejected_release_is_a_422_and_creates_no_job(client: TestClient) -> None:
@@ -258,13 +283,14 @@ def test_a_rejected_release_is_a_422_and_creates_no_job(client: TestClient) -> N
     assert response.headers["content-type"] == "application/problem+json"
     [error] = response.json()["errors"]
     assert error["loc"] == ["body", "hmmscore", "input", "panther"]
-    assert error["msg"] == "The PANTHER release must be one that hmmscore serves: 19."
+    assert error["msg"] == "The PANTHER release must be one that hmmscore serves: 19 or 20."
     assert "21" not in response.text
     assert len(cast(JobRunner, cast(FastAPI, client.app).state.jobs).store) == 0
 
 
-def test_a_named_release_is_accepted_as_a_job(client: TestClient) -> None:
-    body = {"service": "hmmscore", "input": {"sequence": "MKVLWAALLV", "panther": "19"}}
+@pytest.mark.parametrize("panther", ["19", "20"])
+def test_a_named_release_is_accepted_as_a_job(client: TestClient, panther: str) -> None:
+    body = {"service": "hmmscore", "input": {"sequence": "MKVLWAALLV", "panther": panther}}
 
     assert client.post("/api/v1/jobs", json=body).status_code == 202
 

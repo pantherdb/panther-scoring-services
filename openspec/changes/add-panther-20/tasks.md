@@ -99,7 +99,7 @@ Groups 1 and 4, task 7.1 and the server deploys (3.4, 6.3, 7.4 and 7.5's) are th
 - [x] 3.1 `npm run api:types` regenerates `src/app/api/schema.d.ts` from 2.8's schema. Verify that CI's `frontend` job finds no difference, and that `npm run type-check` passes
 - [x] 3.2 MSW mocks: each versions entry gains `default`. Verify that the dev server in mock mode still works, that the mock-data banner is still shown, and that the footer's unit tests pass unchanged
 - [x] 3.3 `docs/deployment/runbook-server.md`'s rollback: once the website sends `panther`, never roll back to an image from before step 1. Verify with `npx markdownlint-cli2`
-- [ ] 3.4 Deploy step 1 on the server and write its dated deployment record, naming the oldest image that's safe to roll back to. This is the engine developer's. Verify on the server that a csnp job with `"panther": "9"` and an hmmscore job with `"panther": "19"` succeed, and that `"20"` gets a `422` naming 19. Then tell the website's developer that the API accepts `panther`
+- [x] 3.4 Deploy step 1 on the server and write its dated deployment record, naming the oldest image that's safe to roll back to. This is the engine developer's. Verify on the server that a csnp job with `"panther": "9"` and an hmmscore job with `"panther": "19"` succeed, and that `"20"` gets a `422` naming 19. Then tell the website's developer that the API accepts `panther`
 
 ## 4. Step 3, engine: pin and prove 20
 
@@ -216,7 +216,7 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 
 ### Next action
 
-**Step 1, groups 2 and 3 (2026-12-11),** is on `feat/add-panther-20-step-1`. 2.1 to 2.10 and 3.1 to 3.3 are done: the API's checks pass natively (`ruff`, `basedpyright`, 803 tests), and the frontend's lint, type check and 627 unit tests. #106's CI passed on `fd67102`, once `ci.yml`'s csnp and hmmscore image checks expected `default: true` in `versions.data` (`de60e69`) and `main` was merged in, with #105. In the API image, on amd64 and arm64, the hmmscore and treegrafter real-job tests ran 4 each and refmap's data tests 2, none skipped but the classification route test, which skips everywhere since CI builds no classification JSON. `test_refmap_jobs.py`, on `refmap_golden.py`'s folder, passed in the `api` job. **Next:** review and merge it, then 3.4, the engine developer's deploy, so the website can send `panther` before 2026-12-15.
+**Step 1, groups 2 and 3 (2026-12-11),** is on `feat/add-panther-20-step-1`. 2.1 to 2.10 and 3.1 to 3.3 are done: the API's checks pass natively (`ruff`, `basedpyright`, 803 tests), and the frontend's lint, type check and 627 unit tests. #106's CI passed on `fd67102`, once `ci.yml`'s csnp and hmmscore image checks expected `default: true` in `versions.data` (`de60e69`) and `main` was merged in, with #105. In the API image, on amd64 and arm64, the hmmscore and treegrafter real-job tests ran 4 each and refmap's data tests 2, none skipped but the classification route test, which skips everywhere since CI builds no classification JSON. `test_refmap_jobs.py`, on `refmap_golden.py`'s folder, passed in the `api` job. #106 merged on 2026-12-11, and `panther-api:6944a6e` was deployed on the server the same day. 3.4's checks pass there: a csnp job with `"panther": "9"` and an hmmscore job with `"19"` succeed, and `"20"` gets a `422` naming 19 (`docs/deployment/2026-12-11-server.md`). The startup log has no data warning, the container runs with `--init`, and the ID mapping and TreeGrafter examples succeed through the site, so 3.4 is done. Step 2, the website's, can start, and the website's developer was told on #107 (2026-12-11). Once `panther-site-java` sends `panther`, the API rolls back no further than `6944a6e`. **Next:** step 2, in `panther-site-java`.
 
 Group 1, the engine, is done (2026-12-10): the engine's checks pass natively and in the engine image on arm64 and amd64 (1,752 tests, amd64 under emulation), and the API's 682 tests pass unchanged. #102 merged on 2026-12-11, with the artifacts approved and 0.1 done. Group 2 is the API developer's.
 
@@ -230,7 +230,7 @@ Pull request #104 merged on 2026-12-11.
 
 **For 4.4, from the survey.** The fixture's three families are in 20. But no family of 20 has a leaf without an alignment row: the ten that 19 can't place, PTHR11034 among them, have none in 20. So 19's golden case `pthr11034`, "the family alone, with no node", likely grafts to a node on 20, and no family of 20 can show that path. Whether 20's fixture keeps PTHR11034 and its goldens drop or rename that case is the engine developer's call.
 
-**Next:** review and merge #105, 4.3's pull request, which can merge to `main` before 4.4. Then 4.4, once 20's PAINT file is published under `paint/20.0/`.
+Pull request #105 merged on 2026-12-11. That day, `paint/20.0/` was still a 404, and `paint/current/` held 19's 2026-08-28 release. 20's was published at `paint/20.0/2026-12-15/` and vetted on 2026-12-14, and 4.4 is done (below).
 
 Done so far toward later tasks, for treegrafter: 4.5's library scenario ("Release 20's pins"). For refmap and hmmscore: 4.5 (their spec scenarios' values), 4.6 (CI caches and fetches each release's refmap data and hmmscore sample on its own pin file, and #104's logs show no test needing either release's data skipped) and 4.7 (their golden READMEs, `golden-setup.md`, `inputs.md`, and the survey doc's "Release 20's Sample"). Release 20 has no hmmscore `full/` goldens: 4.2 asks only for the sample's. A staging run on 20's full library, as 19's, would make them; whether one is wanted is the engine developer's call.
 
@@ -264,7 +264,7 @@ The `api` job ran 807 tests, 24 skipped, and the `frontend` job found `schema.d.
 
 Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as an entry of its own, with a duplicate React key.
 
-**treegrafter's 20 joins #108 (2026-12-14),** since its PAINT file was vetted (Decisions, 2026-12-14). 20's data for all three services is fetched and verified on the server, with refmap 20's classification JSON built (`docs/deployment/2026-12-14-server.md`, which goes on #107). It's on #108 in commits of its own: ffcbe35, the plan; ae68b74, 4.4; and abb9012, 5.13, which can be reverted on its own if #108 stalls.
+**treegrafter's 20 joins #108 (2026-12-14),** since its PAINT file was vetted (Decisions, 2026-12-14). 20's data for all three services is fetched and verified on the server, with refmap 20's classification JSON built (`docs/deployment/2026-12-14-server.md`, not yet committed: #107 merged without it). It's on #108 in commits of its own: ffcbe35, the plan; ae68b74, 4.4; and abb9012, 5.13, which can be reverted on its own if #108 stalls.
 
 - **4.4 is done,** by the session that pinned the PAINT release: the pin of release 2026-12-15, 20's fixture of PTHR18976, PTHR11442 and PTHR11034, cut with `data fixture`, 20's goldens, and the engine's treegrafter parity and data tests run over `PINNED`.
   - `pytest`: the engine's suite in `panther-engine:add-panther-20` on arm64, with tools required, 2,346 passed, none skipped; `test_treegrafter_parity.py` and `test_treegrafter_data.py` 99 passed on amd64 and on arm64; natively, 2,253 passed.
@@ -283,7 +283,7 @@ Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as a
   - `frontend`: found `schema.d.ts` current.
   - The only data tests skipped are the two of every organism's refmap classification, as before, since CI doesn't build the classification JSON (`ci.yml`).
 
-**Next:** review and merge #108. Then 6.3: switch the container to #108's image, and verify treegrafter 20 in it without `--manifest`.
+Pull request #108 was approved on 2026-12-14, and `main` was merged in after #107. On #108, the frontend developer suggested that 6.1's runbook land with 6.3's deployment record, and the website's developer asked to hear as soon as 6.3 is done, and if `abb9012` is reverted. **Next:** merge #108. Then 6.3: switch the container to #108's image, verify treegrafter 20 in it without `--manifest`, and tell the website's developer on #108.
 
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 
@@ -300,8 +300,7 @@ The example still shows a subfamily, a family and no hit on 20, so it can stay. 
 
 ### Blockers
 
-- **Step 2** waits on step 1's deploy (3.4).
-- **6.3** waits on #108's review and merge.
+- **6.3** waits on #108's merge.
 - **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for all three services. It can slip past that day without affecting the website (design.md, Risks).
 
 ### Decisions (group 1)
@@ -339,7 +338,7 @@ From the reviews on #102, which merged on 2026-12-11:
 
 - **treegrafter's 20 joins step 3, on #108** (the engine developer). Its PAINT file was vetted on 2026-12-14: release 2026-12-15 at `paint/20.0/2026-12-15/`, 20,665,689 bytes, sha256 `de7f9021…`, from GO's 2026-08-05 release. So treegrafter's 20 ships with refmap's and hmmscore's in one deploy, with its default 19, and its default flips with theirs (7.5, in 7.1's pull request). This supersedes 7.5's separate deploy after the release (design.md, decision 9). Its part of #108 goes in commits of its own, so it can be reverted out if its CI or review stalls (design.md, Risks).
 - **20's fixture keeps PTHR18976, PTHR11442 and PTHR11034** (the engine developer), 19's three families.
-- **The deployment record goes on #107, not #108.** It records the deploy of #108's image, so it's finished after #108 merges. 20's data for all three services was fetched and verified on the server on 2026-12-14 with `panther-api:6944a6e`, treegrafter's with `--manifest` naming this branch's uncommitted pin, since `6944a6e` doesn't pin 20's annotation release.
+- **The deployment record isn't in #108.** It records the deploy of #108's image, so it's finished after #108 merges. It wasn't added to #107 either, which merged on 2026-12-14 without it. 20's data for all three services was fetched and verified on the server on 2026-12-14 with `panther-api:6944a6e`, treegrafter's with `--manifest` naming this branch's uncommitted pin, since `6944a6e` doesn't pin 20's annotation release.
 
 ### Failed approaches
 

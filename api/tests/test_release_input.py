@@ -2,9 +2,9 @@
 add-panther-20: scoring-input, "PANTHER release of a scoring input", "cSNP's one release", "tools
 takes no release", and "refmap organism is an organism code").
 
-Step 3 serves 19 and 20 for refmap and hmmscore, with 19 the default, 19 alone for treegrafter
-until 7.5, and 9 for cSNP. The check reads the engine's releases on every input, so the tests of
-treegrafter with two releases, or of a release's own organisms, patch in made-up ones.
+Step 3 serves 19 and 20 for refmap, hmmscore and treegrafter, with 19 the default, and 9 for cSNP.
+The check reads the engine's releases on every input, so the tests of a release's own organisms
+patch in made-up ones.
 """
 
 from typing import Any, cast
@@ -45,10 +45,10 @@ RELEASES = {
     "csnp": ("9",),
     "refmap": ("19", "20"),
     "hmmscore": ("19", "20"),
-    "treegrafter": ("19",),
+    "treegrafter": ("19", "20"),
 }
 DEFAULTS = {"csnp": "9", "refmap": "19", "hmmscore": "19", "treegrafter": "19"}
-LISTED = {"csnp": "9", "refmap": "19 or 20", "hmmscore": "19 or 20", "treegrafter": "19"}
+LISTED = {"csnp": "9", "refmap": "19 or 20", "hmmscore": "19 or 20", "treegrafter": "19 or 20"}
 NAMES = {"csnp": "cSNP", "refmap": "refmap", "hmmscore": "hmmscore", "treegrafter": "treegrafter"}
 THREE = ["refmap", "hmmscore", "treegrafter"]
 SERVED = [(service, release) for service, releases in RELEASES.items() for release in releases]
@@ -93,11 +93,6 @@ def test_a_release_the_service_doesnt_serve_is_rejected(service: str, panther: s
     assert errors(service, panther=panther) == [(("panther",), message(service, LISTED[service]))]
 
 
-def test_treegrafter_refuses_20_until_it_serves_it() -> None:
-    # 7.5 adds 20 to treegrafter's releases. Beside it, refmap and hmmscore take 20 (above).
-    assert errors("treegrafter", panther="20") == [(("panther",), message("treegrafter", "19"))]
-
-
 @pytest.mark.parametrize("panther", ["19", "20", "9.0", "X9X9X"])
 def test_csnp_refuses_another_release(panther: str) -> None:
     assert errors("csnp", panther=panther) == [(("panther",), message("csnp", "9"))]
@@ -117,8 +112,8 @@ def test_tools_takes_no_release() -> None:
     assert ToolsInput.model_validate({}) == ToolsInput()
 
 
-# Two releases for every service, as treegrafter's from 7.5: the check reads the engine's
-# releases on every input.
+# Two made-up releases patched in for every service: the check reads the engine's releases on
+# every input.
 
 
 @pytest.fixture
@@ -193,10 +188,7 @@ def schemas() -> dict[str, Any]:
 
 @pytest.mark.parametrize(
     ("model", "release"),
-    [
-        ("CsnpInput", "9"),
-        ("TreegrafterInput", "19"),
-    ],
+    [("CsnpInput", "9")],
 )
 def test_one_release_is_a_const_in_the_schema(
     schemas: dict[str, Any], model: str, release: str
@@ -210,7 +202,7 @@ def test_one_release_is_a_const_in_the_schema(
     assert release in panther["description"]
 
 
-@pytest.mark.parametrize("model", ["RefmapInput", "HmmscoreInput"])
+@pytest.mark.parametrize("model", ["RefmapInput", "HmmscoreInput", "TreegrafterInput"])
 def test_two_releases_are_an_enum_in_the_schema(schemas: dict[str, Any], model: str) -> None:
     entry = schemas[model]
     panther = entry["properties"]["panther"]
@@ -260,6 +252,7 @@ def recorded(calls: list[str]) -> dict[str, Any]:
         ("hmmscore", HmmscoreJobRequest, "score", "19"),
         ("hmmscore", HmmscoreJobRequest, "score", "20"),
         ("treegrafter", TreegrafterJobRequest, "score", "19"),
+        ("treegrafter", TreegrafterJobRequest, "score", "20"),
     ],
 )
 def test_the_engine_gets_the_inputs_release(

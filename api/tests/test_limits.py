@@ -322,6 +322,7 @@ def test_missing_data_is_logged_for_each_service_and_the_api_starts(
         "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place",
         "hmmscore jobs for PANTHER 20 will fail until the hmmscore data is in place",
         "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place",
+        "treegrafter jobs for PANTHER 20 will fail until the treegrafter data is in place",
     ]
     assert len(records) == len(starts)
     for record, start in zip(records, starts, strict=True):
@@ -364,13 +365,15 @@ def test_the_other_services_data_without_treegrafters_logs_only_treegrafters_err
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    [record] = main_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage().startswith(
-        "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place: "
-    )
-    # The engine's message: the folder, and what's missing.
-    assert str(tmp_path / "treegrafter" / "19") in record.getMessage()
+    records = main_records(caplog)
+    assert [record.levelno for record in records] == [logging.ERROR, logging.ERROR]
+    for record, release in zip(records, ("19", "20"), strict=True):
+        assert record.getMessage().startswith(
+            f"treegrafter jobs for PANTHER {release} will fail until the treegrafter data is in "
+            "place: "
+        )
+        # The engine's message: the release's folder, and what's missing.
+        assert str(tmp_path / "treegrafter" / release) in record.getMessage()
 
 
 @pytest.mark.usefixtures("hmmscore_data")
@@ -462,6 +465,7 @@ def test_an_unset_data_folder_is_logged_and_the_api_starts(
         "hmmscore",
         "hmmscore",
         "treegrafter",
+        "treegrafter",
     ]
     assert all("PANTHER_DATA_DIR" in record.getMessage() for record in records)
 
@@ -492,6 +496,7 @@ def test_complete_data_logs_nothing(
         ("hmmscore", "19"),
         ("hmmscore", "20"),
         ("treegrafter", "19"),
+        ("treegrafter", "20"),
         ("json", "19"),
         ("json", "20"),
     ]
@@ -514,8 +519,8 @@ def missing_in(*releases: str) -> object:
 
 @pytest.fixture
 def two_releases(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every service's data in place, with refmap and hmmscore serving releases 19 and 20
-    (`test_complete_data_logs_nothing` checks that they do)."""
+    """Every service's data in place, with refmap, hmmscore and treegrafter serving releases 19
+    and 20 (`test_complete_data_logs_nothing` checks that they do)."""
     for service in ("csnp", "refmap", "hmmscore", "treegrafter"):
         monkeypatch.setattr(f"panther_engine.{service}.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_classification_json", complete)

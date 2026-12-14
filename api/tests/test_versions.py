@@ -58,6 +58,7 @@ def test_read_versions_names_each_services_releases_and_default() -> None:
         ("hmmscore", HMMSCORE_DATA_VERSION, True),
         ("hmmscore", "20", False),
         ("treegrafter", TREEGRAFTER_DATA_VERSION, True),
+        ("treegrafter", "20", False),
     ]
     # cSNP's frozen PANTHER 9 data (CLAUDE.md), and refmap's, hmmscore's and treegrafter's
     # default, PANTHER 19 until step 4, whatever the engine calls the constants.
@@ -72,7 +73,15 @@ def test_read_versions_names_each_services_releases_and_default() -> None:
 def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    assert [item.panther for item in read_versions().data] == ["9", "19", "20", "19", "20", "19"]
+    assert [item.panther for item in read_versions().data] == [
+        "9",
+        "19",
+        "20",
+        "19",
+        "20",
+        "19",
+        "20",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -84,6 +93,7 @@ def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) 
         ("hmmscore", "19", [("hmmscore", "19")]),
         ("hmmscore", "20", [("hmmscore", "20")]),
         ("treegrafter", "19", [("treegrafter", "19")]),
+        ("treegrafter", "20", [("treegrafter", "20")]),
         ("tools", None, []),
     ],
 )
@@ -122,6 +132,7 @@ def test_every_release_is_listed_in_order_with_its_default() -> None:
         {"service": "hmmscore", "panther": "19", "default": False},
         {"service": "hmmscore", "panther": "20", "default": True},
         {"service": "treegrafter", "panther": "19", "default": True},
+        {"service": "treegrafter", "panther": "20", "default": False},
     ]
 
 
@@ -166,6 +177,7 @@ def test_versions_lists_every_tool(client: TestClient) -> None:
             {"service": "hmmscore", "panther": "19", "default": True},
             {"service": "hmmscore", "panther": "20", "default": False},
             {"service": "treegrafter", "panther": "19", "default": True},
+            {"service": "treegrafter", "panther": "20", "default": False},
         ],
     }
 

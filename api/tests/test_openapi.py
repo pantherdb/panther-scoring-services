@@ -191,21 +191,10 @@ def properties(schema: dict[str, Any], model: str) -> dict[str, Any]:
     }
 
 
-def release_19() -> dict[str, Any]:
-    """treegrafter's `panther` until 7.5, when it serves only 19 (openspec add-panther-20:
-    scoring-input, "The releases in the schema")."""
-    return {
-        "type": "string",
-        "const": "19",
-        "default": "19",
-        "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
-    }
-
-
 def releases_19_and_20() -> dict[str, Any]:
-    """refmap's and hmmscore's `panther` in step 3, when each serves 19 and 20 and 19 is still the
-    default: an `enum`, not a `const` (openspec add-panther-20: scoring-input, "The releases in
-    the schema")."""
+    """refmap's, hmmscore's and treegrafter's `panther` in step 3, when each serves 19 and 20 and
+    19 is still the default: an `enum`, not a `const` (openspec add-panther-20: scoring-input,
+    "The releases in the schema")."""
     return {
         "type": "string",
         "enum": ["19", "20"],
@@ -403,7 +392,7 @@ def test_the_treegrafter_request_and_input(client: TestClient) -> None:
     assert treegrafter_input["additionalProperties"] is False
     assert properties(schema, "TreegrafterInput") == {
         "sequence": {"type": "string", "maxLength": 1_000_000},
-        "panther": release_19(),
+        "panther": releases_19_and_20(),
     }
     # The configured residue limit is the router's, given in words.
     assert "10,000 by default" in treegrafter_input["description"]

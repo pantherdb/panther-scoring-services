@@ -658,11 +658,11 @@ export interface components {
             sequence: string;
             /**
              * Panther
-             * @description The PANTHER release whose data the job reads: 19. Left out, it's 19.
+             * @description The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.
              * @default 19
-             * @constant
+             * @enum {string}
              */
-            panther?: "19";
+            panther?: "19" | "20";
         };
         /**
          * TreegrafterJob

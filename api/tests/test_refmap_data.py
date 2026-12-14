@@ -171,7 +171,7 @@ def test_release_20s_test_list_maps_as_its_golden(client: TestClient) -> None:
 @DATA_19
 @DATA_20
 def test_each_job_maps_the_example_in_the_release_it_names(client: TestClient) -> None:
-    # The same six IDs, one job per release: two of them map to other subfamilies in 20.
+    # The same six IDs, one job per release: two of them map differently in 20.
     jobs = {
         release: submit_and_wait(
             client,

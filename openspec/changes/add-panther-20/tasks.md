@@ -153,9 +153,9 @@ Every task here merges to `main` as it's ready: a pinned release isn't served, s
 
 refmap's and hmmscore's parts go ahead before the release. treegrafter's follow once 4.3 and 4.4 are done, which may be after the release, since its PAINT file may not be vetted by then (design.md, decision 9, and 7.5).
 
-- [ ] 5.1 refmap's and hmmscore's `RELEASES` gain `"20"` in this pull request, the engine's one change in group 5. It's deployed with 20's data (6.3), so no image offers 20 before the server has it (design.md, decision 2). API: 20's real jobs, against 20's sample, fixture and refmap data, and CI's `api-image` job provides both releases. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
-- [ ] 5.2 API: regenerate `api/openapi.json`. Verify that `tests/test_openapi.py` passes, and that refmap's and hmmscore's `panther` becomes an `enum` of `"19"` and `"20"` with the default still `"19"`, while treegrafter's stays a `const` of `"19"` until 7.5. Update `docs/testing/api.md` for both releases' data in `.data/`, and run the API checks of 2.10
-- [ ] 5.3 `npm run api:types` regenerates `schema.d.ts` from 5.2's schema. Verify that CI's `frontend` job finds no difference, and that `npm run typecheck` passes
+- [x] 5.1 refmap's and hmmscore's `RELEASES` gain `"20"` in this pull request, the engine's one change in group 5. It's deployed with 20's data (6.3), so no image offers 20 before the server has it (design.md, decision 2). API: 20's real jobs, against 20's sample, fixture and refmap data, and CI's `api-image` job provides both releases. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
+- [x] 5.2 API: regenerate `api/openapi.json`. Verify that `tests/test_openapi.py` passes, and that refmap's and hmmscore's `panther` becomes an `enum` of `"19"` and `"20"` with the default still `"19"`, while treegrafter's stays a `const` of `"19"` until 7.5. Update `docs/testing/api.md` for both releases' data in `.data/`, and run the API checks of 2.10
+- [x] 5.3 `npm run api:types` regenerates `schema.d.ts` from 5.2's schema. Verify that CI's `frontend` job finds no difference, and that `npm run typecheck` passes
 - [ ] 5.4 The footer groups each service's releases and marks the default. Verify with unit tests for one release, two releases, and an answer with no data (spec: scoring-ui, "Versions on every page", "A service with two releases")
 - [ ] 5.5 The release choice on the refmap, HMM scoring and TreeGrafter forms (design.md, decision 6):
   - shown when the service lists more than one release: newest first, starting on the default;
@@ -252,7 +252,16 @@ The checks pass:
 - the engine's natively, 2,229 passed;
 - the frontend's type check, lint, format check and 627 unit tests, on Node 25, since Node 20 can't start Vitest.
 
-Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as an entry of its own, with a duplicate React key. **Next:** the pull request's CI. Tick 5.1 to 5.3 once its logs show 20's real jobs run, not skip, on both architectures, then merge. 6.3 deploys it with 20's data.
+Pull request #108's CI passed on `c0ab823`, so 5.1 to 5.3 are done. In the API image, on amd64 and arm64:
+
+- the refmap data tests passed 4, 20's two among them, and skipped only the classification route on each release, since CI builds no classification JSON;
+- the hmmscore real jobs passed 7, 20's three among them;
+- the treegrafter real jobs passed 4;
+- an hmmscore job naming `"20"` against the image succeeded with 20's score, 482.9.
+
+The `api` job ran 807 tests, 24 skipped, and the `frontend` job found `schema.d.ts` current.
+
+Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as an entry of its own, with a duplicate React key. **Next:** review and merge #108. Then 6.3, the engine developer's: fetch and verify 20's refmap and hmmscore data on the server with the running image, build refmap 20's classification JSON, and deploy #108's image.
 
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 

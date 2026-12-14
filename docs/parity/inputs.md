@@ -277,6 +277,15 @@ Each case is one protein, grafted by EBI's command line at the pinned commit, an
 | `apoe-dot`, `apoe-underscore`, `apoe-star` | APOE with three of the character, after residues 80, 160 and 240 | HMMER reads `.` and `_` as gaps, and `*` as a position: all three give AN163 at 142.9 bits |
 | `apoe-uncommon` | APOE with `B`, `J`, `O`, `U`, `X` and `Z` | The uncommon letters, which EBI's code passes to EPA-ng with `U` and `O` as `X`: AN163 at 166.3 bits |
 
+**In release 20,** the cases are release 19's, byte for byte, on release 20's fixture: the same three families, with their lines of PAINT's 2026-12-15 annotation release. They're listed in `engine/tests/golden/treegrafter/20/cases.json`. Eight cases give what the table says, on release 20's nodes: `hbb` at `AN244` and `hba` at `AN32`, and APOE and its variants at `AN113`. Four answer differently, so release 20 doesn't show what they're there for. Release 19's goldens still do, since release 19 stays pinned ([the golden README](../../engine/tests/golden/treegrafter/README.md#20-release-20)):
+
+| Case | In release 20 | So release 20 doesn't show |
+| ---- | ------------- | -------------------------- |
+| `apoe` | `PTHR18976:SF2` at `AN113`, 1.7e-79 | Nothing lost: one placement, at another node |
+| `pthr11034` | Placed: `PTHR11034:SF18` at `AN121`, protein class PC00203 | A family that can't be placed. No family of 20 has a leaf without an alignment row ([the survey](treegrafter-library-survey.md#release-20s-library)), so no release 20 input can show it |
+| `apoe-hbb` | APOE's family, `PTHR18976:SF2` at `AN113`, now has the higher full-sequence score | Nothing lost: EBI's code still keeps the higher score, now the other family's |
+| `apoe-peptide60` | A hit, at a full-sequence E-value of 2.9e-13 | A sequence `hmmsearch` reports but EBI's 1e-8 cutoff drops |
+
 ### What Isn't in the treegrafter Set
 
 - **Sequences the engine refuses** (divergences 12 and 15), such as one with `~`, `-`, a digit or no letter: the API never sends them. `score()` raises `ValueError` for each, before any tool runs.
@@ -296,3 +305,10 @@ On 2026-11-24, `parity reference --goldens full` and `parity check --goldens ful
 
   Each protein's hit is in that folder's README.
 - **Time:** the engine took 43 to 103 s a protein, a median of 50 s: 734 s for the 12 cases, and 1,708 s for the 30. EBI's command line took about as long. Two cases' times, `random300`'s 146 s and `apoe-stop`'s 98 s, are outliers on a laptop that may have slept: the log has a gap of about an hour after them.
+
+**Release 20.** On 2026-12-14, the same two sets ran on PANTHER 20's full TreeGrafter library, with PAINT's 2026-12-15 annotation release active, both pinned by `engine/src/panther_engine/treegrafter/pins/20.json`: `parity reference --panther 20 --goldens full`, then `parity check`, for each set. It was an Apple Silicon Mac, in the engine image on `linux/arm64`, with the data folder `.data/` mounted read-only, and the engine at `c0ab823` with task 4.4's changes.
+
+- **The data:** `data verify --panther 20` found nothing missing or differing.
+- **The goldens' 12 cases:** written to `20/parity/full-arm64/`, and all 12 match, each byte-identical to its release 20 fixture golden.
+- **The 30 proteins,** release 19's, in `20/library/`: the engine matched all 30. Every protein but the SARS-CoV-2 spike has a hit, as in 19. Only titin's first 10,000 residues and TP53 graft to the same subfamily and node as in 19. AP3B1, COX6B1 and MOCS2 are placed in 20, where 19 gives each the family alone. Notch's best family is another, `PTHR45836`, and the other 23 graft to another node or subfamily of the same family. SLC15A5's tree, PTHR11654's, is still the largest, with 2,483 leaves. Each protein's hit is in the [golden README](../../engine/tests/golden/treegrafter/README.md#20library-the-full-library-set).
+- **Time:** the engine took 52 to 115 s a protein, a median of 61 s: 742 s for the 12 cases, and 2,022 s for the 30. With EBI's command line, the run took 100 minutes.

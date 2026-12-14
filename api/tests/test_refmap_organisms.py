@@ -97,8 +97,26 @@ def test_release_19_is_the_default_list(client: TestClient) -> None:
     assert listed(client, panther="19") == listed(client)
 
 
-def test_a_named_release_may_be_cached_for_an_hour(client: TestClient) -> None:
-    response = client.get(PATH, params={"panther": "19"})
+def test_release_20_lists_its_own_organisms(client: TestClient) -> None:
+    # From 20's committed list, without the data: 1,457 organisms, 143 of 19's not among them.
+    adapter = TypeAdapter(list[RefmapOrganism])
+    response = client.get(PATH, params={"panther": "20"})
+    codes = {item["code"] for item in response.json()}
+
+    assert response.content == adapter.dump_json(list(organisms("20")))
+    assert len(codes) == 1457
+    assert len(ORGANISM_CODES - codes) == 143
+    assert {
+        "code": "ENDPU",
+        "name": "Endocarpon pusillum",
+        "genes": 9228,
+        "genes_with_panther_id": 7678,
+    } in response.json()
+
+
+@pytest.mark.parametrize("panther", ["19", "20"])
+def test_a_named_release_may_be_cached_for_an_hour(client: TestClient, panther: str) -> None:
+    response = client.get(PATH, params={"panther": panther})
 
     assert response.headers["cache-control"] == "public, max-age=3600"
 
@@ -109,7 +127,9 @@ def test_a_release_refmap_doesnt_serve_is_a_404(client: TestClient, panther: str
 
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
-    assert response.json()["detail"] == ("refmap doesn't serve that PANTHER release. It serves 19.")
+    assert response.json()["detail"] == (
+        "refmap doesn't serve that PANTHER release. It serves 19 or 20."
+    )
     assert "X9X9X" not in response.text
 
 

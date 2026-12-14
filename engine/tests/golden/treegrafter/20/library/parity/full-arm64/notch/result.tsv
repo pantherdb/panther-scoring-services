@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR45836:SF23	1643.5	0.0	807.0	1.3e-238	800	1743	867	2114	866	2176	AN236	GO:0005886,GO:0007219,GO:0007411,GO:0009986,GO:0043235	-

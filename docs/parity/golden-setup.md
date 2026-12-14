@@ -345,11 +345,11 @@ The reference is EBI's `treegrafter` at the commit `engine/pyproject.toml` pins,
 | EBI's code | `ebi-pf-team/treegrafter` at `5ef350f`, with the `pyproject.toml` of [ebi-pf-team/treegrafter#9](https://github.com/ebi-pf-team/treegrafter/pull/9), pinned in `engine/pyproject.toml` by EBI's merge of it, `086e7fb`, and in `engine/uv.lock` by its archive's sha256. Its `treegrafter.py` has sha256 `9741da411ef4ae7c2cf5bf80b133391ee45b78149bc8aa0e2c9143ddd55de44c`, which a test checks |
 | Python packages | Biopython 1.88 and NumPy 2.5.5, through `engine/uv.lock` |
 | HMMER and EPA-ng | 3.4 and 0.3.8, the engine image's ([tech-stack.md](../design/tech-stack.md)). EBI's own Dockerfile builds 3.3.1 and 0.3.7 |
-| The data | The committed fixture, `engine/tests/fixtures/treegrafter/`, for `fixture/`; the full library and release 2026-08-28, pinned by `engine/src/panther_engine/treegrafter/pins/19.json`, for `full/` ([engine.md](../testing/engine.md#the-treegrafter-data)) |
+| The data | Each release treegrafter pins, with its committed fixture for `fixture/`, and its full library and annotation release for `full/`: PANTHER 19's fixture, `engine/tests/fixtures/treegrafter/`, and library with release 2026-08-28, pinned by `engine/src/panther_engine/treegrafter/pins/19.json`; PANTHER 20's fixture, `engine/tests/fixtures/treegrafter/20/`, and library with release 2026-12-15, pinned by `pins/20.json` ([engine.md](../testing/engine.md#the-treegrafter-data)) |
 
 ### Regenerating the treegrafter Goldens
 
-The cases are in `engine/tests/golden/treegrafter/cases.json`; why each is there is in [inputs.md](inputs.md#treegrafter). amd64 is the target, as for hmmscore. Build the engine image for amd64, then run the cases with your working copy mounted over the engine, from the repository root:
+The cases are in `engine/tests/golden/treegrafter/cases.json` for release 19, and in a folder named for each later release, such as `engine/tests/golden/treegrafter/20/`; why each is there is in [inputs.md](inputs.md#treegrafter). `--panther` names the release, and each runs on its own fixture, release 19's by default. amd64 is the target, as for hmmscore. Build the engine image for amd64, then run the cases with your working copy mounted over the engine, from the repository root:
 
 ```sh
 docker buildx build --platform linux/amd64 --load --target engine -t panther-engine:amd64 .
@@ -373,6 +373,7 @@ docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" \
 
   It prints each case's time, every difference, field by field, and how many cases match, and exits with status 1 if any differs or has no output. EBI's row has no graft point, so the engine's is left out of the comparison. CI runs the same comparison in `tests/test_treegrafter_parity.py`, on both `engine-image` legs.
 - **Update the sha256s** in the golden folder's README, and commit `parity/fixture/` with them.
+- **A new release's goldens** start from its fixture, cut with `panther-engine treegrafter data fixture --panther <release>` from the release's pinned library and annotation release, with release 19's three families, and from copies of 19's `cases.json` and `inputs/`, and of `library/`'s. Every input stays release 19's, which `tests/test_treegrafter_parity.py` checks: only a case's `why` changes, where the new release answers it differently. Then run the command above with `--panther <release>`, and check on both architectures. 20's were made this way on 2026-12-14, from `pins/20.json`, on `linux/amd64` in `panther-engine:add-panther-20-amd64`, and the engine matched all twelve on amd64 and arm64 ([the golden README](../../engine/tests/golden/treegrafter/README.md#20-release-20)).
 
 ### The Cross-Check in InterPro's Published Image
 
@@ -398,4 +399,5 @@ docker compose run --rm -T engine sh -c '
 - **Each graft reads the whole `binHmm`,** 3.4 GB of text HMMs: about 45 s a protein on an M1 Pro, for EBI's command line and the engine alike. The run on 2026-11-24 took about 2 hours for both sets.
 - **The second set,** 30 proteins in `engine/tests/golden/treegrafter/library/`, runs the same way, with `--golden tests/golden/treegrafter/library`.
 - **On arm64,** `parity reference` writes `parity/full-arm64/`, as for the fixture; on amd64, `parity/full/`.
+- **Release 20's** ran on 2026-12-14, with `--panther 20` and `--golden tests/golden/treegrafter/20/library` for the second set, with the data folder mounted read-only: 100 minutes for both sets on `linux/arm64`, with every case matching ([inputs.md](inputs.md#the-treegrafter-full-library-run)).
 - **Record the machine, the date and the times** in [inputs.md](inputs.md#the-treegrafter-full-library-run), and commit the results with their sha256s in each golden folder's README.

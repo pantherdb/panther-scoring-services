@@ -285,13 +285,14 @@ def complete(_data_dir: object = None, *, panther: str | None = None) -> None:
 
 
 def write_hmmscore_parts(data_dir: Path) -> None:
-    """The parts of the hmmscore data that every search needs, as the data sample has them, empty:
-    what the engine's startup check looks for."""
-    library = data_dir / "hmmscore" / "19"
-    (library / "globals").mkdir(parents=True)
-    (library / "books").mkdir()
-    for name in ("names.tab", *(f"binHmm.{suffix}" for suffix in ("h3f", "h3i", "h3m", "h3p"))):
-        (library / "globals" / name).touch()
+    """The parts of the hmmscore data that every search needs, as the data sample has them, empty,
+    for each release hmmscore serves: what the engine's startup check looks for."""
+    for release in ("19", "20"):
+        library = data_dir / "hmmscore" / release
+        (library / "globals").mkdir(parents=True)
+        (library / "books").mkdir()
+        for name in ("names.tab", *(f"binHmm.{suffix}" for suffix in ("h3f", "h3i", "h3m", "h3p"))):
+            (library / "globals" / name).touch()
 
 
 @pytest.fixture
@@ -311,23 +312,21 @@ def test_missing_data_is_logged_for_each_service_and_the_api_starts(
         health = client.get("/api/v1/health")
 
     assert health.status_code == 200
-    csnp, refmap, hmmscore, treegrafter = main_records(caplog)
-    records = (csnp, refmap, hmmscore, treegrafter)
+    records = main_records(caplog)
     assert {record.levelno for record in records} == {logging.ERROR}
-    assert "csnp jobs will fail until the cSNP data is in place" in csnp.getMessage()
-    assert (
-        "refmap jobs for PANTHER 19 will fail until the refmap data is in place"
-        in refmap.getMessage()
-    )
-    assert (
-        "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place"
-        in hmmscore.getMessage()
-    )
-    assert (
-        "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place"
-        in treegrafter.getMessage()
-    )
-    for record in records:
+    # One line for cSNP, then one for each release of each other service, in the services' order.
+    starts = [
+        "csnp jobs will fail until the cSNP data is in place",
+        "refmap jobs for PANTHER 19 will fail until the refmap data is in place",
+        "refmap jobs for PANTHER 20 will fail until the refmap data is in place",
+        "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place",
+        "hmmscore jobs for PANTHER 20 will fail until the hmmscore data is in place",
+        "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place",
+        "treegrafter jobs for PANTHER 20 will fail until the treegrafter data is in place",
+    ]
+    assert len(records) == len(starts)
+    for record, start in zip(records, starts, strict=True):
+        assert record.getMessage().startswith(start)
         assert str(tmp_path) in record.getMessage()
 
 
@@ -343,15 +342,16 @@ def test_csnp_and_refmap_data_without_hmmscore_data_logs_only_hmmscores_error(
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    [record] = main_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage().startswith(
-        "hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place: "
-    )
-    # The engine's message: the folder, and each part that's missing.
-    assert str(tmp_path / "hmmscore" / "19") in record.getMessage()
-    assert "globals/names.tab" in record.getMessage()
-    assert "books/" in record.getMessage()
+    records = main_records(caplog)
+    assert [record.levelno for record in records] == [logging.ERROR, logging.ERROR]
+    for record, release in zip(records, ("19", "20"), strict=True):
+        assert record.getMessage().startswith(
+            f"hmmscore jobs for PANTHER {release} will fail until the hmmscore data is in place: "
+        )
+        # The engine's message: the release's folder, and each part that's missing.
+        assert str(tmp_path / "hmmscore" / release) in record.getMessage()
+        assert "globals/names.tab" in record.getMessage()
+        assert "books/" in record.getMessage()
 
 
 @pytest.mark.usefixtures("hmmscore_data")
@@ -365,13 +365,15 @@ def test_the_other_services_data_without_treegrafters_logs_only_treegrafters_err
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    [record] = main_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage().startswith(
-        "treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place: "
-    )
-    # The engine's message: the folder, and what's missing.
-    assert str(tmp_path / "treegrafter" / "19") in record.getMessage()
+    records = main_records(caplog)
+    assert [record.levelno for record in records] == [logging.ERROR, logging.ERROR]
+    for record, release in zip(records, ("19", "20"), strict=True):
+        assert record.getMessage().startswith(
+            f"treegrafter jobs for PANTHER {release} will fail until the treegrafter data is in "
+            "place: "
+        )
+        # The engine's message: the release's folder, and what's missing.
+        assert str(tmp_path / "treegrafter" / release) in record.getMessage()
 
 
 @pytest.mark.usefixtures("hmmscore_data")
@@ -399,14 +401,16 @@ def test_csnp_data_without_refmap_data_logs_only_refmaps_error(
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    [record] = main_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage().startswith(
-        "refmap jobs for PANTHER 19 will fail until the refmap data is in place: "
-    )
-    # The engine's message: the folder, and how many files are missing.
-    assert str(tmp_path) in record.getMessage()
-    assert "lacks 1,534 of 1,534 files" in record.getMessage()
+    records = main_records(caplog)
+    assert [record.levelno for record in records] == [logging.ERROR, logging.ERROR]
+    # Each release's own: its organisms' files and its stats, 1,533 and 1,457 organisms.
+    for record, release, files in zip(records, ("19", "20"), ("1,534", "1,458"), strict=True):
+        assert record.getMessage().startswith(
+            f"refmap jobs for PANTHER {release} will fail until the refmap data is in place: "
+        )
+        # The engine's message: the folder, and how many files are missing.
+        assert str(tmp_path) in record.getMessage()
+        assert f"lacks {files} of {files} files" in record.getMessage()
 
 
 @pytest.mark.usefixtures("hmmscore_data")
@@ -435,13 +439,14 @@ def test_refmap_data_without_its_classification_json_logs_only_that(
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").status_code == 200
 
-    [record] = main_records(caplog)
-    assert record.levelno == logging.ERROR
-    assert record.getMessage().startswith(
-        "refmap classifications for PANTHER 19 will fail until the classification JSON is "
-        "built (panther-engine refmap data build-json --panther 19): "
-    )
-    assert "lacks 1,533 of 1,533 files" in record.getMessage()
+    records = main_records(caplog)
+    assert [record.levelno for record in records] == [logging.ERROR, logging.ERROR]
+    for record, release, files in zip(records, ("19", "20"), ("1,533", "1,457"), strict=True):
+        assert record.getMessage().startswith(
+            f"refmap classifications for PANTHER {release} will fail until the classification "
+            f"JSON is built (panther-engine refmap data build-json --panther {release}): "
+        )
+        assert f"lacks {files} of {files} files" in record.getMessage()
 
 
 def test_an_unset_data_folder_is_logged_and_the_api_starts(
@@ -456,7 +461,10 @@ def test_an_unset_data_folder_is_logged_and_the_api_starts(
     assert [record.getMessage().split()[0] for record in records] == [
         "csnp",
         "refmap",
+        "refmap",
         "hmmscore",
+        "hmmscore",
+        "treegrafter",
         "treegrafter",
     ]
     assert all("PANTHER_DATA_DIR" in record.getMessage() for record in records)
@@ -484,15 +492,19 @@ def test_complete_data_logs_nothing(
     assert calls == [
         ("csnp", None),
         ("refmap", "19"),
+        ("refmap", "20"),
         ("hmmscore", "19"),
+        ("hmmscore", "20"),
         ("treegrafter", "19"),
+        ("treegrafter", "20"),
         ("json", "19"),
+        ("json", "20"),
     ]
     assert main_records(caplog) == []
 
 
 # Each release on its own (openspec add-panther-20: scoring-jobs, "Startup check of each PANTHER
-# release"; api-service, "refmap classification without its file"), with two made-up releases.
+# release"; api-service, "refmap classification without its file"), with made-up checks.
 
 
 def missing_in(*releases: str) -> object:
@@ -507,12 +519,11 @@ def missing_in(*releases: str) -> object:
 
 @pytest.fixture
 def two_releases(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every service's data in place, and refmap and hmmscore serving releases 19 and 20."""
+    """Every service's data in place, with refmap, hmmscore and treegrafter serving releases 19
+    and 20 (`test_complete_data_logs_nothing` checks that they do)."""
     for service in ("csnp", "refmap", "hmmscore", "treegrafter"):
         monkeypatch.setattr(f"panther_engine.{service}.check_data", complete)
     monkeypatch.setattr("panther_engine.refmap.check_classification_json", complete)
-    for service in ("refmap", "hmmscore"):
-        monkeypatch.setattr(f"panther_engine.{service}.RELEASES", ("19", "20"))
 
 
 @pytest.mark.usefixtures("two_releases")

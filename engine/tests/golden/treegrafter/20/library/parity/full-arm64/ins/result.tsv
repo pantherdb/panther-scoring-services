@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR11454:SF34	165.9	9.6e-46	165.7	1.1e-45	1	111	1	110	1	110	AN13	GO:0005158,GO:0005179,GO:0005576,GO:0042593,GO:0050714	PC00112

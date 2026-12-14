@@ -226,9 +226,9 @@ def test_a_release_refmap_doesnt_serve_is_a_404_and_reads_nothing(
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
     detail = response.json()["detail"]
-    assert detail == "refmap doesn't serve that PANTHER release. It serves 19."
+    assert detail == "refmap doesn't serve that PANTHER release. It serves 19 or 20."
     if panther:
-        assert panther not in detail.removesuffix("It serves 19.")
+        assert panther not in detail.removesuffix("It serves 19 or 20.")
     assert "X9X9X" not in response.text
 
 

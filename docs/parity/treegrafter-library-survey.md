@@ -134,7 +134,7 @@ On 2026-11-24, `panther-engine treegrafter parity reference` and `check`, with `
 
 ## Release 20's Library
 
-Surveyed on 2026-12-11 (`add-panther-20`, task 4.3) with `panther-engine treegrafter data manifest --panther 20`, `data fetch` and `data verify`, on the same M1 Pro, natively. `engine/src/panther_engine/treegrafter/pins/20.json` pins it. Release 20 has no annotation release pinned yet: its PAINT file isn't published under `paint/20.0/` (task 4.4).
+Surveyed on 2026-12-11 (`add-panther-20`, task 4.3) with `panther-engine treegrafter data manifest --panther 20`, `data fetch` and `data verify`, on the same M1 Pro, natively. `engine/src/panther_engine/treegrafter/pins/20.json` pins it. Release 20's first annotation release, PAINT's 2026-12-15, was vetted and pinned on 2026-12-14 (task 4.4): `paint/20.0/2026-12-15/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz`, 20,665,689 bytes, sha256 `de7f90210641ec323d2bdec42c49f943024ed6fe75064cc3687565d9712776b1`, from GO's 2026-08-05 release. Prepared against 20's full library, it has an entry for every tree node, and `data verify --panther 20` then found nothing missing or differing.
 
 | Input | Where it came from | sha256 |
 | ----- | ------------------ | ------ |
@@ -145,5 +145,5 @@ Surveyed on 2026-12-11 (`add-panther-20`, task 4.3) with `panther-engine treegra
 - **What the fetch keeps:** 47,371 files listed in `library.sha256` (sha256 `d5c6c70b…`), 4.26 GB.
 - **The families:** 15,644 in both releases, 39 only in 19 and 146 only in 20. The fixture's three, PTHR18976, PTHR11442 and PTHR11034, are all in 20.
 - **The trees:** 3,031,802 nodes in the `.newick` trees, 15% fewer than 19's, 1,742,087 of them leaves. The largest tree is still PTHR11654's, with 2,483 leaves.
-- **No leaf without an alignment row.** Every leaf of every bifurcating tree has a row in its family's alignment, so none of 20's families has the fault of [the ten families](#ten-families-that-cant-be-placed) that 19 can't place, PTHR11034 among them. The golden case `pthr11034` shows whether EPA-ng places NDRG1 in 20, once 20's goldens are made (task 4.4).
+- **No leaf without an alignment row.** Every leaf of every bifurcating tree has a row in its family's alignment, so none of 20's families has the fault of [the ten families](#ten-families-that-cant-be-placed) that 19 can't place, PTHR11034 among them. EPA-ng places NDRG1, the golden case `pthr11034`, at `PTHR11034:SF18`, `AN121`, in 20, and the full-library set's AP3B1, COX6B1 and MOCS2, each the family alone in 19, are placed too ([inputs.md](inputs.md#the-treegrafter-full-library-run)).
 - **Times:** `data manifest` read the tarball in 20 s; `data fetch` from a local copy took 85 s; `data verify` takes 14 s.

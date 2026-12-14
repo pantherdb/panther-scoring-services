@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR24416:SF91	352.3	8.6e-102	352.1	1e-101	98	416	479	974	78	1029	AN1029	GO:0004714,GO:0005886,GO:0007169,GO:0007173,GO:0009925,GO:0030182,GO:0043066,GO:0043235,GO:0043410,GO:0048408,GO:0050679	PC00197

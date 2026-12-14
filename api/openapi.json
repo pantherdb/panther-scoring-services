@@ -407,10 +407,10 @@
                   "type": "null"
                 }
               ],
-              "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404.",
+              "description": "The PANTHER release: 19 or 20. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404.",
               "title": "Panther"
             },
-            "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404."
+            "description": "The PANTHER release: 19 or 20. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404."
           }
         ],
         "responses": {
@@ -504,10 +504,10 @@
                   "type": "null"
                 }
               ],
-              "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404.",
+              "description": "The PANTHER release: 19 or 20. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404.",
               "title": "Panther"
             },
-            "description": "The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404."
+            "description": "The PANTHER release: 19 or 20. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404."
           }
         ],
         "responses": {
@@ -828,9 +828,12 @@
           },
           "panther": {
             "type": "string",
-            "const": "19",
+            "enum": [
+              "19",
+              "20"
+            ],
             "title": "Panther",
-            "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+            "description": "The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.",
             "default": "19"
           }
         },
@@ -1034,9 +1037,12 @@
         "properties": {
           "panther": {
             "type": "string",
-            "const": "19",
+            "enum": [
+              "19",
+              "20"
+            ],
             "title": "Panther",
-            "description": "The PANTHER release whose data the job reads: 19. Left out, it's 19.",
+            "description": "The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.",
             "default": "19"
           },
           "organism": {

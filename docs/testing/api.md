@@ -75,7 +75,7 @@ The `treegrafter` settings' defaults were checked against five grafts on the ser
 
 The five `hmmscore` settings' defaults are starting points: the engine developer sets the server's own once they're measured there with the full library (#68). The time limit's 720 s was scaled from the [library survey](../parity/hmmscore-library-survey.md)'s times ([`add-hmmscore-job`](../../openspec/changes/archive/2026-11-16-add-hmmscore-job/design.md), decision 5); `titin-10000` later took 231 s on the full library at `--cpu 0` (#68). The minimum covers what every search costs, whatever its length: `hmmscan` reads all of `binHmm.h3f` (`wire-hmmscore`, design.md, decision 3). A job's time limit counts from when its search starts, so a job that waited for a worker or for the running cap still has all of it.
 
-At startup, the API checks each release of each service's data with the engine's `check_data()`: the cSNP data, and each PANTHER release the refmap, hmmscore and treegrafter services serve, today 19 alone. If `PANTHER_DATA_DIR` isn't set, or the folder lacks part of a release's data, it logs an error for that release, such as `csnp jobs will fail until the cSNP data is in place: the cSNP data folder … lacks: …` `refmap jobs for PANTHER 19 will fail until the refmap data is in place: the refmap data folder for PANTHER 19, … lacks 1,534 of 1,534 files: …` or `hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place: the hmmscore data folder for PANTHER 19, … lacks: globals/names.tab, …`, and starts anyway: everything but that release's jobs works without it. The checks are independent, so one release's missing data doesn't stop another's jobs. Natively without the data, expect the four lines, the last `treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place: …`. The hmmscore data sample passes the check, as the full library does: it holds the same parts. For each refmap release whose data is in place, it also checks the classification JSON built from it, and logs `refmap classifications for PANTHER 19 will fail until the classification JSON is built (panther-engine refmap data build-json --panther 19): …` if any organism's is missing ([An Organism's Classification](#an-organisms-classification)).
+At startup, the API checks each release of each service's data with the engine's `check_data()`: the cSNP data, and each PANTHER release the refmap, hmmscore and treegrafter services serve: 19 and 20 for refmap and hmmscore, and 19 for treegrafter. If `PANTHER_DATA_DIR` isn't set, or the folder lacks part of a release's data, it logs an error for that release, such as `csnp jobs will fail until the cSNP data is in place: the cSNP data folder … lacks: …` `refmap jobs for PANTHER 19 will fail until the refmap data is in place: the refmap data folder for PANTHER 19, … lacks 1,534 of 1,534 files: …` or `hmmscore jobs for PANTHER 19 will fail until the hmmscore data is in place: the hmmscore data folder for PANTHER 19, … lacks: globals/names.tab, …`, and starts anyway: everything but that release's jobs works without it. The checks are independent, so one release's missing data doesn't stop another's jobs. Natively without the data, expect six lines: cSNP's, then one for each of refmap's and hmmscore's two releases, the last `treegrafter jobs for PANTHER 19 will fail until the treegrafter data is in place: …`. With only one release's data in `.data/`, the other's line stays, and its jobs alone fail. The hmmscore data sample passes the check, as the full library does: it holds the same parts. For each refmap release whose data is in place, it also checks the classification JSON built from it, and logs `refmap classifications for PANTHER 19 will fail until the classification JSON is built (panther-engine refmap data build-json --panther 19): …` if any organism's is missing, naming that release ([An Organism's Classification](#an-organisms-classification)).
 
 ### CORS
 
@@ -189,11 +189,11 @@ A finished job looks like this:
 }
 ```
 
-`GET /api/v1/versions` lists, in `data`, every PANTHER release each service serves, with `default` true for the one a request that names none reads: cSNP's frozen PANTHER 9 data, and PANTHER 19 for refmap, hmmscore and treegrafter. They're the releases the engine serves, read from the engine at startup, not a check that the data is there. A job's `versions.data` has only the entry of the release it read, such as `[{ "service": "refmap", "panther": "19", "default": true }]` for a `refmap` job, and a `tools` job, which reads no data, has none.
+`GET /api/v1/versions` lists, in `data`, every PANTHER release each service serves, with `default` true for the one a request that names none reads: cSNP's frozen PANTHER 9 data, PANTHER 19 and 20 for refmap and hmmscore, with 19 the default until PANTHER 20's release, and PANTHER 19 for treegrafter. They're the releases the engine serves, read from the engine at startup, not a check that the data is there. A job's `versions.data` has only the entry of the release it read, such as `[{ "service": "refmap", "panther": "19", "default": true }]` for a `refmap` job, and a `tools` job, which reads no data, has none.
 
 ### The PANTHER Release
 
-Every `csnp`, `refmap`, `hmmscore` and `treegrafter` input takes an optional `panther`, the PANTHER release whose data the job reads, as a string (`add-panther-20`). cSNP takes only `"9"`, its frozen data. refmap, hmmscore and treegrafter take the releases the engine serves for them, `"19"` for now; left out, a job reads the service's default release, and the schema gives both. Any other value, a number included, is a `422` on `panther` naming the releases, such as "The PANTHER release must be one that hmmscore serves: 19.", without the value. A `tools` input refuses the field, as any field it doesn't take. The PANTHER website names the release on every call, so a change of the default never changes what it shows. The refmap routes take it as `?panther=`; one refmap doesn't serve is a `404` naming the releases. The examples below name it.
+Every `csnp`, `refmap`, `hmmscore` and `treegrafter` input takes an optional `panther`, the PANTHER release whose data the job reads, as a string (`add-panther-20`). cSNP takes only `"9"`, its frozen data. refmap, hmmscore and treegrafter take the releases the engine serves for them: `"19"` and `"20"` for refmap and hmmscore, and `"19"` for treegrafter until its 20 is served; left out, a job reads the service's default release, 19 until PANTHER 20's release, and the schema gives both. Any other value, a number included, is a `422` on `panther` naming the releases, such as "The PANTHER release must be one that hmmscore serves: 19 or 20.", without the value. A `tools` input refuses the field, as any field it doesn't take. The PANTHER website names the release on every call, so a change of the default never changes what it shows. The refmap routes take it as `?panther=`; one refmap doesn't serve is a `404` naming the releases. The examples below name it.
 
 What else to try:
 
@@ -318,18 +318,19 @@ A `refmap` job maps protein IDs, such as UniProt accessions, to PANTHER IDs for 
 
 #### The refmap Data
 
-The API reads the refmap data, PANTHER 19's generic mapping release, from `PANTHER_DATA_DIR`, under `refmap/19/`: one classification file per organism, and `stats`, 1,534 files, 523 MB. The compose `api` service mounts `.data/` there, so fetch the data into `.data/` once, from `engine/`. It downloads 157 MB; run again, it downloads nothing and checks the files:
+The API reads the refmap data, each PANTHER release's generic mapping release, from `PANTHER_DATA_DIR`, under `refmap/<release>/`: one classification file per organism, and `stats`. That's 1,534 files and 523 MB for 19, and 1,458 files and about 500 MB for 20. The compose `api` service mounts `.data/` there, so fetch each release into `.data/` once, from `engine/`. 19 downloads 157 MB, and 20 149 MB; run again, each downloads nothing and checks the files:
 
 ```sh
-uv run panther-engine refmap data fetch --data-dir ../.data
-uv run panther-engine refmap data verify --data-dir ../.data    # checks every file against the manifest
+uv run panther-engine refmap data fetch --panther 19 --data-dir ../.data
+uv run panther-engine refmap data fetch --panther 20 --data-dir ../.data
+uv run panther-engine refmap data verify --panther 20 --data-dir ../.data    # checks every file against the manifest
 ```
 
-Without it, every `refmap` job fails with the generic `500`, and the API logs why at startup ([Settings](#settings)).
+Without a release's data, every `refmap` job for that release fails with the generic `500`, and the API logs why at startup ([Settings](#settings)). The other release's jobs still work.
 
 #### The Organism List
 
-`GET /api/v1/refmap/organisms?panther=19` lists the 1,533 organisms a `refmap` job's `organism` may name in PANTHER 19, in the engine's order (by code), each with its name and its gene counts: the genes in its classification file, and how many of them have a PANTHER ID. Without `?panther=`, it lists the default release's. The form's organism selector reads it. It needs no data, so it works natively too:
+`GET /api/v1/refmap/organisms?panther=19` lists the 1,533 organisms a `refmap` job's `organism` may name in PANTHER 19, in the engine's order (by code), each with its name and its gene counts: the genes in its classification file, and how many of them have a PANTHER ID. `?panther=20` lists PANTHER 20's 1,457, 143 of 19's organisms among them no longer, and 67 new. Without `?panther=`, it lists the default release's. The form's organism selector reads it. It needs no data, so it works natively too:
 
 ```sh
 curl -si 'localhost:8000/api/v1/refmap/organisms?panther=19'
@@ -347,10 +348,11 @@ The response has `Cache-Control: public, max-age=3600`: the list changes only wi
 
 `GET /api/v1/refmap/organisms/{code}/classification` gives every gene of one listed organism with its PANTHER ID, in the shape of a `refmap` job's result: one mapping per line of its classification file, in the file's order, with `null` where the file says `NOHIT` (#72). A repeated ID appears once for each of its lines, where a job gives the last line's value each time; the published files repeat none. The PANTHER website uses it as the reference list of an overrepresentation analysis against a whole proteome, where it read data.pantherdb.org's `generic_mapping/panther_classification/<long name>`.
 
-The API doesn't build the response: it sends a gzipped JSON file per organism, built ahead of time from the classification files by the engine, a piece at a time from disk. Build them once the refmap data is fetched, from `engine/` (about a minute, 176 MB, at `refmap/19/classification_json/<code>.json.gz`), or on any machine with the data, such as the HPC system, and copy the folder beside `panther_classification/` (to a running server, as [the runbook](../deployment/runbook-server.md#the-apis-data) says, so no file is half-written while it's served):
+The API doesn't build the response: it sends a gzipped JSON file per organism, built ahead of time from the classification files by the engine, a piece at a time from disk. Build them for each release once its refmap data is fetched, from `engine/` (about a minute each, 176 MB for 19, at `refmap/<release>/classification_json/<code>.json.gz`), or on any machine with the data, such as the HPC system, and copy the folder beside `panther_classification/` (to a running server, as [the runbook](../deployment/runbook-server.md#the-apis-data) says, so no file is half-written while it's served):
 
 ```sh
-uv run panther-engine refmap data build-json --data-dir ../.data
+uv run panther-engine refmap data build-json --panther 19 --data-dir ../.data
+uv run panther-engine refmap data build-json --panther 20 --data-dir ../.data
 ```
 
 Then:
@@ -391,6 +393,8 @@ The job takes under a second once a worker has started. Its `result` names the o
 }
 ```
 
+With `"panther": "20"`, the same six IDs map in PANTHER 20, as `map_panther.pl` gave them on 20's files (`engine/tests/golden/refmap/20/out/test_geneList.out`): `U1GCA1` to `PTHR21058:SF3` and `U1GJ40` to the subfamily `PTHR13401:SF3`, and the other four as in 19. The job's `versions.data` names refmap's PANTHER 20.
+
 Each ID is looked up exactly as given, not trimmed or upper-cased, and a repeated ID gets a mapping each time. An ID the organism doesn't have is a `null` mapping, not an error. A job of 100,000 IDs runs in about 3 seconds, and its result is kept as about 4 MB of JSON, within the results budget ([Limits](#limits)).
 
 #### Requests That Are Refused (refmap)
@@ -419,14 +423,15 @@ curl -si localhost:8000/api/v1/jobs -H 'Content-Type: application/json' \
 
 ### The hmmscore Job
 
-An `hmmscore` job scores one protein against PANTHER 19's HMM library, with the engine's port of `scoreAlignXml.cgi`: a worker runs `hmmscan` against the library, takes the legacy best hit, then runs `hmmsearch` with that hit's model for the alignment. Its contract was set by the archived [`add-hmmscore-job`](../../openspec/changes/archive/2026-11-16-add-hmmscore-job/), and its input rules are in `openspec/specs/scoring-input/`.
+An `hmmscore` job scores one protein against the HMM library of the PANTHER release it names, 19 or 20, with the engine's port of `scoreAlignXml.cgi`: a worker runs `hmmscan` against the library, takes the legacy best hit, then runs `hmmsearch` with that hit's model for the alignment. Its contract was set by the archived [`add-hmmscore-job`](../../openspec/changes/archive/2026-11-16-add-hmmscore-job/), and its input rules are in `openspec/specs/scoring-input/`.
 
 #### The hmmscore Data Sample
 
-The API reads the HMM library from `PANTHER_DATA_DIR`, under `hmmscore/19/`. For development and CI, that's the data sample: 14 whole families, among them the form's example's, laid out as the full library is (33 MB, 135 MB unpacked). The compose `api` service mounts `.data/` there, so fetch it into `.data/` once, from `engine/`:
+The API reads each release's HMM library from `PANTHER_DATA_DIR`, under `hmmscore/<release>/`. For development and CI, that's each release's data sample, laid out as the full library is, among its families the form's example's: 19's has 14 whole families (33 MB, 135 MB unpacked), and 20's 16 (39 MB, 160 MB unpacked). The compose `api` service mounts `.data/` there, so fetch each into `.data/` once, from `engine/`:
 
 ```sh
-uv run panther-engine hmmscore sample fetch --data-dir ../.data
+uv run panther-engine hmmscore sample fetch --panther 19 --data-dir ../.data
+uv run panther-engine hmmscore sample fetch --panther 20 --data-dir ../.data
 ```
 
 [engine.md](engine.md#the-hmmscore-data-sample) says what the sample holds, and how to fetch it through compose instead. The hosting server needs the full library, 67 GB ([the runbook](../deployment/runbook-server.md#the-apis-data)). Without either, every `hmmscore` job fails with the generic `500`, and the API logs why at startup ([Settings](#settings)).
@@ -456,7 +461,7 @@ On the sample, the search takes about a second, and the first job also starts a 
 }
 ```
 
-The full library gives the same hit, with an E-value of `7e-131`: an E-value depends on the models searched. A sequence that matches no family, or whose best hit's E-value is over 1e-3, succeeds with `{"hit": null}`, as the legacy service applied its cutoff. A tool that fails, or a missing library, fails the job with the generic `500`, and the details go only to the log.
+The full library gives the same hit, with an E-value of `7e-131`: an E-value depends on the models searched. With `"panther": "20"`, the job scores against 20's sample and gives the hit of 20's golden: the same subfamily, at `482.9` bits and an E-value of `1.3e-146`, and its `versions.data` is `[{ "service": "hmmscore", "panther": "20", "default": false }]` until PANTHER 20's release. A sequence that matches no family, or whose best hit's E-value is over 1e-3, succeeds with `{"hit": null}`, as the legacy service applied its cutoff. A tool that fails, or a missing library, fails the job with the generic `500`, and the details go only to the log.
 
 Each job's search has a time limit that grows with its length ([Settings](#settings)). Past it, the running tool is killed, and the job fails with an `error` of status `503`, since a short query gets there only on a busy server ([divergence 14](../parity/divergences.md)):
 
@@ -580,21 +585,21 @@ uv run pytest -k "outside_the_prefix"
 
 `tests/test_csnp_scoring.py` runs real `csnp` jobs end to end: the API, a `spawn` worker, the engine, `blastp` and the cSNP data sample. It submits the release sample's three proteins with their substitutions, and checks each job's scores against the engine's goldens (`engine/tests/golden/csnp/`, spec §7.3). It submits the form's example, human APOE, as the form sends it, and checks its four scores against the legacy scripts' (`example/apoe.out`). It also checks a species with no hit and a sequence `blastp` can't read.
 
-`tests/test_refmap_data.py` runs real `refmap` jobs against the refmap data: the form's example, checked against `map_panther.pl`'s golden, and a job of 100,000 of ARAVE's own IDs, checked against the engine, whose kept result must stay under 8 MB and whose poll must take under 2 seconds. With the classification JSON built ([An Organism's Classification](#an-organisms-classification)), it also fetches every organism's classification, gzipped and not, and checks it against the engine's reading of the file, about 50 s; without the JSON, that test is skipped. It needs no tools. `tests/test_refmap_jobs.py` runs the same kind of jobs everywhere, against a made-up data folder holding only ENDPU's file, written from the golden.
+`tests/test_refmap_data.py` runs real `refmap` jobs against each release's refmap data: on 19, the form's example, checked against `map_panther.pl`'s golden, and a job of 100,000 of ARAVE's own IDs, checked against the engine, whose kept result must stay under 8 MB and whose poll must take under 2 seconds; on 20, its own ENDPU test list, 450 IDs, checked against 20's golden; and on both, the form's example, one job per release, each with that release's mappings. With a release's classification JSON built ([An Organism's Classification](#an-organisms-classification)), it also fetches every organism's classification in that release, gzipped and not, and checks it against the engine's reading of the file, about 50 s for 19 and 30 s for 20; without the JSON, that release's test is skipped. It needs no tools. `tests/test_refmap_jobs.py` runs the same kind of jobs everywhere, against a made-up data folder holding only ENDPU's file, written from the golden.
 
-`tests/test_hmmscore_scoring.py` runs real `hmmscore` jobs: the API, a `spawn` worker, the engine, HMMER 3.4 and the hmmscore data sample. It submits three of the engine's golden cases, the form's example (`apoe`), a sequence with no hit (`no-hit`) and one whose family and subfamily tie (`tie-pthr35774`, [divergence 13](../parity/divergences.md)), and checks each job's result against the golden. It reads each case's sequence and expected result through the engine's `panther_engine.hmmscore.parity` (`read_cases`, `Case.sequence`, `expected_result`), from `engine/tests/golden/hmmscore/parity/`, which gives the sample's arm64 results on arm64. It also calls `run_hmmscore` with a time limit of a millisecond, beside one with time enough, and checks the engine's `TimeLimitError`. The four take a few seconds.
+`tests/test_hmmscore_scoring.py` runs real `hmmscore` jobs: the API, a `spawn` worker, the engine, HMMER 3.4 and each release's hmmscore data sample. On 19, it submits three of the engine's golden cases, the form's example (`apoe`), a sequence with no hit (`no-hit`) and one whose family and subfamily tie (`tie-pthr35774`, [divergence 13](../parity/divergences.md)), and checks each job's result against the golden. On 20, it submits 20's `apoe`, `no-hit` and its tie, `tie-pthr34812`, against 20's goldens; `apoe` must give 20's score, not 19's. It reads each case's sequence and expected result through the engine's `panther_engine.hmmscore.parity` (`read_cases`, `Case.sequence`, `expected_result`, and `golden_folder` for 20's), from `engine/tests/golden/hmmscore/parity/` and `engine/tests/golden/hmmscore/20/parity/`, which gives the sample's arm64 results on arm64. It also calls `run_hmmscore` with a time limit of a millisecond, beside one with time enough, and checks the engine's `TimeLimitError`. The seven took 13 s in the amd64 image, under emulation on an arm64 Mac.
 
 `tests/test_treegrafter_scoring.py` runs real `treegrafter` jobs: the API, a `spawn` worker, the engine, `hmmsearch`, EPA-ng and the engine's committed fixture, which a pytest fixture installs in a temporary folder through `panther_engine.treegrafter.parity.data_folder`. It grafts three of the engine's golden cases, the form's example (`apoe`), a family that can't be placed (`pthr11034`) and a sequence with no hit (`random300`), turns each job's hit back into the engine's `TreegrafterHit`, and compares it with the golden through `differences()`, which leaves out the graft point, since EBI's row has none; `apoe`'s, `PTN002498710`, is checked on its own. It also calls `run_treegrafter` with a time limit of a millisecond. It's marked `tools("hmmsearch", "epa-ng")` only: it needs no data folder.
 
-Their tests are marked as the engine's are, `tools("blastp")`, `tools("hmmscan", "hmmsearch")`, `data("csnp")`, `data("refmap")` and `data("hmmscore")` (`tests/markers.py`):
+Their tests are marked as the engine's are, `tools("blastp")`, `tools("hmmscan", "hmmsearch")`, `data("csnp")`, `data("refmap")` and `data("hmmscore")` (`tests/markers.py`). A `data` marker names its release, as `data("refmap", panther="20")`; without `panther=`, it reads the release `markers.DATA_RELEASES` names, 19 for refmap and hmmscore, whatever the default:
 
-- **Where `blastp` or the data is missing,** they're skipped with the reason, as natively on Windows and in CI's `api` job. CI's `api-image` job runs the `refmap` data tests and the `hmmscore` and `treegrafter` real jobs in the image on both architectures. On amd64, it also runs the real `csnp` jobs with the image's tools and data, with both set, so a change that breaks the example or a sample protein fails CI. It runs the command below, so it tests the checkout's `api/` and `engine/`, not the packages the image ships.
+- **Where `blastp` or a release's data is missing,** they're skipped with the reason, such as `needs the hmmscore data for PANTHER 20`, as natively on Windows and in CI's `api` job. CI's `api-image` job runs the `refmap` data tests and the `hmmscore` and `treegrafter` real jobs in the image on both architectures. On amd64, it also runs the real `csnp` jobs with the image's tools and data, with both set, so a change that breaks the example or a sample protein fails CI. It runs the command below, so it tests the checkout's `api/` and `engine/`, not the packages the image ships.
 - **With `PANTHER_REQUIRE_TOOLS=1` and `PANTHER_REQUIRE_DATA=1`,** missing tools or data fail them.
 - **EPA-ng counts only at the image's version,** 0.3.8 (`markers.EPA_NG_VERSION`, checked against the engine's lock), as HMMER does.
 - **`hmmscan` and `hmmsearch` count only at the image's version,** HMMER 3.4, as in the engine's tests: with another HMMER on `PATH`, such as 3.1b2, which can't read the sample's presses, the hmmscore tests are skipped, naming the version found, or fail where tools are required.
 - **The data folder is `PANTHER_DATA_DIR`,** or `.data/` at the repository root.
 
-To run the whole suite with them, with the API image's tools, which has `blastp`, HMMER and uv but not the dev tools: from the repository root, with the cSNP sample, the refmap data and the hmmscore sample in `.data/`:
+To run the whole suite with them, with the API image's tools, which has `blastp`, HMMER and uv but not the dev tools: from the repository root, with the cSNP sample, and each release's refmap data and hmmscore sample, in `.data/`:
 
 ```sh
 docker build --target api -t panther-api .

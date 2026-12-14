@@ -31,7 +31,7 @@ from panther_engine.core import release
 SERVICE = "refmap"
 # The releases refmap serves, in ascending order, and the one a request that names none reads.
 # Each is pinned. A release joins them in the pull request that's deployed with its data.
-RELEASES: tuple[str, ...] = ("19",)
+RELEASES: tuple[str, ...] = ("19", "20")
 DEFAULT_RELEASE = "19"
 CLASSIFICATION = "panther_classification"
 STATS = "stats"

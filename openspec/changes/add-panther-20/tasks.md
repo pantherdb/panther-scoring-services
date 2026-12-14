@@ -235,6 +235,25 @@ Done so far toward later tasks, for treegrafter: 4.5's library scenario ("Releas
 
 **`feat/add-panther-20-group-4` can merge to `main` before or after step 1's deploy (3.4).** With 4.0, 20 is pinned but not served: `RELEASES` is `("19",)` for the three services, so step 1's API offers 19 alone, whichever commit its image is built from. 20 is offered from 5.1's pull request, deployed with 20's data in 6.3.
 
+**Step 3, 5.1 to 5.3 (2026-12-14),** is on `feat/add-panther-20-serve-20`. refmap's and hmmscore's `RELEASES` are `("19", "20")`, with `DEFAULT_RELEASE` still `"19"`. treegrafter's stays `("19",)`, so 5.1's treegrafter scenario is 7.5's, with treegrafter's other parts of group 5. The API's source is unchanged, since every check reads the engine's releases:
+
+- **Its tests that expected 19 alone** now expect 19 and 20: `test_release_input.py`, `test_versions.py`, `test_limits.py`'s startup lines, the refmap routes' `404`s and `test_openapi.py`.
+- **The `data` marker takes `panther=`,** as the engine's does: `markers.DATA_RELEASES` names 19 for a marker without it.
+- **20's real jobs name `"20"`** (design.md, decision 10), so the spec scenarios' "with no `panther`" holds from 7.1 without changing them. For refmap: 20's own test list against its golden, and the form's example on each release, two of whose six IDs map differently on 20. For hmmscore: 20's `apoe`, at 482.9 bits, `no-hit` and `tie-pthr34812`.
+- **The contract:** `api/openapi.json` makes refmap's and hmmscore's `panther` an `enum` of 19 and 20, default 19, and keeps treegrafter's a `const` of 19. `schema.d.ts` is regenerated.
+- **CI's `api-image` job** fetches both releases' refmap data and hmmscore samples, from the engine jobs' caches, and runs an hmmscore job on 20 against the image.
+- **Docs:** `docs/testing/api.md`, `docs/testing/README.md`'s CI table and `api/README.md`.
+
+The checks pass:
+
+- the API's natively: `ruff`, `basedpyright`, and 812 tests passed, 19 skipped;
+- the hmmscore real jobs in `panther-api:6944a6e` with this branch's code, 7 passed, amd64 under emulation;
+- the refmap data tests natively with both releases, and 20's classification route on all 1,457 organisms once its JSON was built (44 s);
+- the engine's natively, 2,229 passed;
+- the frontend's type check, lint, format check and 627 unit tests, on Node 25, since Node 20 can't start Vitest.
+
+Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as an entry of its own, with a duplicate React key. **Next:** the pull request's CI. Tick 5.1 to 5.3 once its logs show 20's real jobs run, not skip, on both architectures, then merge. 6.3 deploys it with 20's data.
+
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 
 | ID | 20 | 19 |

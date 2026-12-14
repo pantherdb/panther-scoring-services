@@ -1,8 +1,10 @@
-"""`refmap` jobs against the real PANTHER 19 release: the API, a real worker, the engine and the
-refmap data (openspec scoring-jobs, refmap job maps with the engine; refmap job shape; api-service,
-refmap organism classification).
+"""`refmap` jobs against the real PANTHER 19 and 20 releases: the API, a real worker, the engine
+and the refmap data (openspec scoring-jobs, refmap job maps with the engine; refmap job shape;
+api-service, refmap organism classification).
 
-Skipped without the data, as in CI's `api` job; fetch it with `panther-engine refmap data fetch`
+Each test's marker names the releases whose data it reads. Release 20's jobs name 20, since 19 is
+the default until step 4 (openspec add-panther-20, design.md, decision 10). Skipped without the
+data, as in CI's `api` job; fetch it with `panther-engine refmap data fetch --panther <release>`
 (docs/testing/api.md, "The refmap Data"). CI's `api-image` job runs them with the data required.
 """
 
@@ -17,7 +19,7 @@ from markers import data_folder
 from panther_engine import refmap as engine
 from polling import submit_and_wait
 from pydantic_core import to_json
-from refmap_golden import EXAMPLE_IDS, EXAMPLE_PANTHER_IDS, ORGANISM, RELEASE
+from refmap_golden import EXAMPLE_IDS, EXAMPLE_PANTHER_IDS, ORGANISM, RELEASE, gene_list_20
 
 from panther_api.jobs.models import JOB_ADAPTER, RefmapJob
 from panther_api.jobs.refmap import MOST_IDS
@@ -25,7 +27,8 @@ from panther_api.jobs.runner import JobRunner
 from panther_api.jobs.work import run_job
 from panther_api.main import create_app
 
-pytestmark = pytest.mark.data("refmap")
+DATA_19 = pytest.mark.data("refmap", panther="19")
+DATA_20 = pytest.mark.data("refmap", panther="20")
 
 LARGEST = "ARAVE"
 """The organism with the most genes, 246,021, so 100,000 of its own IDs are a real large job."""
@@ -53,6 +56,7 @@ def first_ids(organism: str, number: int) -> list[str]:
         return [line.partition("\t")[0] for _, line in zip(range(number), lines, strict=False)]
 
 
+@DATA_19
 def test_the_example_maps_as_map_panther_pl_gave_it(client: TestClient) -> None:
     body = {
         "service": "refmap",
@@ -71,6 +75,7 @@ def test_the_example_maps_as_map_panther_pl_gave_it(client: TestClient) -> None:
     }
 
 
+@DATA_19
 def test_a_job_of_100000_ids_is_kept_small_and_polls_fast(client: TestClient) -> None:
     ids = first_ids(LARGEST, MOST_IDS)
     assert len(ids) == MOST_IDS
@@ -103,20 +108,23 @@ def test_a_job_of_100000_ids_is_kept_small_and_polls_fast(client: TestClient) ->
     assert poll_seconds < MOST_POLL_SECONDS
 
 
-@pytest.mark.skipif(
-    not engine.classification_json_file(ORGANISM, data_folder(), panther=RELEASE).is_file(),
-    reason="needs the classification JSON: panther-engine refmap data build-json",
+@pytest.mark.parametrize(
+    "release",
+    [pytest.param("19", marks=DATA_19), pytest.param("20", marks=DATA_20)],
 )
 def test_every_organisms_classification_is_its_file_as_the_engine_reads_it(
-    client: TestClient,
+    client: TestClient, release: str
 ) -> None:
-    """`GET /refmap/organisms/{code}/classification` for each of the 1,533 organisms, gzipped and
-    not: its mappings are the engine's `classification_mappings` of the organism's file, which
-    the engine's release tests check rebuild the published file byte for byte (openspec
-    api-service, refmap organism classification)."""
-    for code in sorted(engine.organism_codes(RELEASE)):
+    """`GET /refmap/organisms/{code}/classification` for each of the release's organisms, 1,533
+    in 19 and 1,457 in 20, gzipped and not: its mappings are the engine's
+    `classification_mappings` of the organism's file, which the engine's release tests check
+    rebuild the published file byte for byte (openspec api-service, refmap organism
+    classification)."""
+    if not engine.classification_json_file(ORGANISM, data_folder(), panther=release).is_file():
+        pytest.skip(f"needs the classification JSON: refmap data build-json --panther {release}")
+    for code in sorted(engine.organism_codes(release)):
         response = client.get(
-            f"/api/v1/refmap/organisms/{code}/classification", params={"panther": RELEASE}
+            f"/api/v1/refmap/organisms/{code}/classification", params={"panther": release}
         )
         assert response.status_code == 200, code
         assert response.headers["content-encoding"] == "gzip", code
@@ -124,13 +132,70 @@ def test_every_organisms_classification_is_its_file_as_the_engine_reads_it(
             "organism": code,
             "mappings": [
                 {"id": item.id, "panther_id": item.panther_id}
-                for item in engine.classification_mappings(code, data_folder(), panther=RELEASE)
+                for item in engine.classification_mappings(code, data_folder(), panther=release)
             ],
         }, code
     plain = client.get(
         f"/api/v1/refmap/organisms/{ORGANISM}/classification",
-        params={"panther": RELEASE},
+        params={"panther": release},
         headers={"Accept-Encoding": "identity"},
     )
     assert "content-encoding" not in plain.headers
-    assert len(plain.json()["mappings"]) == engine.organism_genes(RELEASE)[ORGANISM].genes
+    assert len(plain.json()["mappings"]) == engine.organism_genes(release)[ORGANISM].genes
+
+
+# Release 20 (scoring-jobs, "Release 20 (refmap)").
+
+
+@DATA_20
+def test_release_20s_test_list_maps_as_its_golden(client: TestClient) -> None:
+    ids, panther_ids = gene_list_20()
+    body = {"service": "refmap", "input": {"organism": ORGANISM, "ids": ids, "panther": "20"}}
+
+    job = submit_and_wait(client, body)
+
+    assert job["status"] == "succeeded", job["error"]
+    assert job["result"] == {
+        "organism": ORGANISM,
+        "mappings": [
+            {"id": an_id, "panther_id": panther_id}
+            for an_id, panther_id in zip(ids, panther_ids, strict=True)
+        ],
+    }
+    assert len(ids) == 450
+    assert job["versions"]["data"] == [
+        {"service": "refmap", "panther": "20", "default": engine.DEFAULT_RELEASE == "20"}
+    ]
+
+
+@DATA_19
+@DATA_20
+def test_each_job_maps_the_example_in_the_release_it_names(client: TestClient) -> None:
+    # The same six IDs, one job per release: two of them map to other subfamilies in 20.
+    jobs = {
+        release: submit_and_wait(
+            client,
+            {
+                "service": "refmap",
+                "input": {"organism": ORGANISM, "ids": list(EXAMPLE_IDS), "panther": release},
+            },
+        )
+        for release in ("19", "20")
+    }
+
+    mapped = {
+        release: [item["panther_id"] for item in job["result"]["mappings"]]
+        for release, job in jobs.items()
+    }
+    assert mapped == {
+        "19": list(EXAMPLE_PANTHER_IDS),
+        "20": [
+            "PTHR11360:SF130",
+            "PTHR21058:SF3",
+            "PTHR42765:SF2",
+            "PTHR28011",
+            "PTHR13401:SF3",
+            None,
+        ],
+    }
+    assert [job["versions"]["data"][0]["panther"] for job in jobs.values()] == ["19", "20"]

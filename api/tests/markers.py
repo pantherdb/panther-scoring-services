@@ -2,8 +2,10 @@
 
 A test marked `tools("blastp")` runs `blastp`, one marked `data("csnp")` reads the cSNP data
 sample, one marked `data("refmap")` the refmap data, and one marked `data("hmmscore")` the
-hmmscore data sample. Each is skipped where what it needs is missing, and fails instead where it's
-required: `PANTHER_REQUIRE_TOOLS=1`, `PANTHER_REQUIRE_DATA=1`. conftest.py applies them.
+hmmscore data sample. A `data` marker reads the release `panther=` names, as
+`data("refmap", panther="20")`, or else the one `DATA_RELEASES` names. Each is skipped where what
+it needs is missing, and fails instead where it's required: `PANTHER_REQUIRE_TOOLS=1`,
+`PANTHER_REQUIRE_DATA=1`. conftest.py applies them.
 
 An HMMER program counts only at the image's version, as in the engine's tests (`other_hmmer`):
 the hmmscore goldens are the image's HMMER's, and HMMER 3.1b2 can't read the sample's presses, so
@@ -20,18 +22,14 @@ import pytest
 from panther_engine.core.manifest import checksums, read_manifest
 from panther_engine.core.tools import TOOLS, report
 from panther_engine.csnp import sample
-from panther_engine.hmmscore import sample as hmmscore_sample
+from panther_engine.hmmscore import data as hmmscore_data
 from panther_engine.hmmscore.sample import HMMER_VERSION, SampleError, hmmer_version
-from panther_engine.refmap import data as refmap_data
+from panther_engine.refmap import organisms as refmap_organisms
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# Each service's data, by the manifest that lists its files: the cSNP and hmmscore data samples,
-# and refmap's release.
-DATA_MANIFESTS = {
-    "csnp": sample.MANIFEST,
-    "hmmscore": hmmscore_sample.MANIFEST,
-    "refmap": refmap_data.MANIFEST,
-}
+# The release a `data` marker without `panther=` reads, for each service: named here, not taken
+# from each service's DEFAULT_RELEASE, so a test reads the same data when the default moves on.
+DATA_RELEASES = {"csnp": "9", "hmmscore": "19", "refmap": "19"}
 # The HMMER programs, which count only at the image's version.
 HMMER_PROGRAMS = frozenset({"hmmscan", "hmmsearch"})
 # The image's EPA-ng, as engine/tools-env/epa-ng-*.lock pins it. The engine doesn't export it, so
@@ -43,6 +41,28 @@ EPA_NG = next(tool for tool in TOOLS if tool.name == "epa-ng")
 def data_folder() -> Path:
     """`PANTHER_DATA_DIR`, or the repository's `.data/` where it isn't set."""
     return Path(os.environ.get("PANTHER_DATA_DIR") or REPO_ROOT / ".data")
+
+
+def data_manifest(service: str, release: str) -> Path:
+    """The manifest that lists a service's data files in a release: the cSNP and hmmscore data
+    samples, and refmap's whole release."""
+    if service == "csnp" and release == sample.VERSION:
+        return sample.MANIFEST
+    if service == "hmmscore":
+        return hmmscore_data.sample_path(release)
+    if service == "refmap":
+        return refmap_organisms.manifest_path(release)
+    raise ValueError(f"no {service} data for PANTHER {release}")
+
+
+def marked_data(item: pytest.Item) -> list[tuple[str, str]]:
+    """Each service the test's `data` markers name, with the release: `panther=`, or the one in
+    DATA_RELEASES."""
+    return [
+        (str(name), str(marker.kwargs.get("panther", DATA_RELEASES.get(str(name), ""))))
+        for marker in item.iter_markers("data")
+        for name in marker.args
+    ]
 
 
 def other_hmmer(name: str) -> str | None:
@@ -81,17 +101,18 @@ def missing_tools(item: pytest.Item) -> list[str]:
 
 
 def missing_data(item: pytest.Item) -> list[str]:
-    """The services named by the test's `data` markers whose sample files aren't all there.
+    """The data the test's `data` markers name whose files aren't all there, such as `the refmap
+    data for PANTHER 20`.
 
     Only presence is checked: the engine's tests hash every file against the manifest.
     """
-    names = [str(name) for marker in item.iter_markers("data") for name in marker.args]
     folder = data_folder()
     return [
-        name
-        for name in names
+        f"the {service} data for PANTHER {release}"
+        for service, release in marked_data(item)
         if not all(
-            (folder / path).is_file() for path in checksums(read_manifest(DATA_MANIFESTS[name]))
+            (folder / path).is_file()
+            for path in checksums(read_manifest(data_manifest(service, release)))
         )
     ]
 
@@ -112,7 +133,7 @@ def skip_if_missing(item: pytest.Item) -> None:
     missing = missing_data(item)
     if missing and not data_required():
         pytest.skip(
-            f"needs the {', '.join(missing)} data, not found in {data_folder()} "
+            f"needs {', '.join(missing)}, not found in {data_folder()} "
             "(set PANTHER_DATA_DIR, or fetch it: docs/testing/api.md)"
         )
 
@@ -126,7 +147,6 @@ def fail_if_missing(item: pytest.Item) -> None:
     missing = missing_data(item)
     if missing and data_required():
         pytest.fail(
-            f"needs the {', '.join(missing)} data, not found in {data_folder()} "
-            "(PANTHER_REQUIRE_DATA=1)",
+            f"needs {', '.join(missing)}, not found in {data_folder()} (PANTHER_REQUIRE_DATA=1)",
             pytrace=False,
         )

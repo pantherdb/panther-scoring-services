@@ -320,11 +320,11 @@ export interface components {
             sequence: string;
             /**
              * Panther
-             * @description The PANTHER release whose data the job reads: 19. Left out, it's 19.
+             * @description The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.
              * @default 19
-             * @constant
+             * @enum {string}
              */
-            panther?: "19";
+            panther?: "19" | "20";
         };
         /**
          * HmmscoreJob
@@ -427,11 +427,11 @@ export interface components {
         RefmapInput: {
             /**
              * Panther
-             * @description The PANTHER release whose data the job reads: 19. Left out, it's 19.
+             * @description The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.
              * @default 19
-             * @constant
+             * @enum {string}
              */
-            panther?: "19";
+            panther?: "19" | "20";
             /** Organism */
             organism: string;
             /** Ids */
@@ -1018,7 +1018,7 @@ export interface operations {
     refmap_organisms_api_v1_refmap_organisms_get: {
         parameters: {
             query?: {
-                /** @description The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404. */
+                /** @description The PANTHER release: 19 or 20. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404. */
                 panther?: string | null;
             };
             header?: never;
@@ -1070,7 +1070,7 @@ export interface operations {
     refmap_classification_api_v1_refmap_organisms__code__classification_get: {
         parameters: {
             query?: {
-                /** @description The PANTHER release: 19. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404. */
+                /** @description The PANTHER release: 19 or 20. Without it, refmap's default release, 19. A release refmap doesn't serve is a 404. */
                 panther?: string | null;
             };
             header?: never;

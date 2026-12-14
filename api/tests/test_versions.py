@@ -50,15 +50,17 @@ def test_missing_and_unreadable_tools_are_null(monkeypatch: pytest.MonkeyPatch) 
     assert tools == {"blastp": None, "hmmscan": None}
 
 
-def test_read_versions_names_each_services_data_version() -> None:
-    assert [(item.service, item.panther) for item in read_versions().data] == [
-        ("csnp", CSNP_DATA_VERSION),
-        ("refmap", REFMAP_DATA_VERSION),
-        ("hmmscore", HMMSCORE_DATA_VERSION),
-        ("treegrafter", TREEGRAFTER_DATA_VERSION),
+def test_read_versions_names_each_services_releases_and_default() -> None:
+    assert [(item.service, item.panther, item.default) for item in read_versions().data] == [
+        ("csnp", CSNP_DATA_VERSION, True),
+        ("refmap", REFMAP_DATA_VERSION, True),
+        ("refmap", "20", False),
+        ("hmmscore", HMMSCORE_DATA_VERSION, True),
+        ("hmmscore", "20", False),
+        ("treegrafter", TREEGRAFTER_DATA_VERSION, True),
     ]
     # cSNP's frozen PANTHER 9 data (CLAUDE.md), and refmap's, hmmscore's and treegrafter's
-    # PANTHER 19, whatever the engine calls the constants.
+    # default, PANTHER 19 until step 4, whatever the engine calls the constants.
     assert (
         CSNP_DATA_VERSION,
         REFMAP_DATA_VERSION,
@@ -70,7 +72,7 @@ def test_read_versions_names_each_services_data_version() -> None:
 def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    assert [item.panther for item in read_versions().data] == ["9", "19", "19", "19"]
+    assert [item.panther for item in read_versions().data] == ["9", "19", "20", "19", "20", "19"]
 
 
 @pytest.mark.parametrize(
@@ -78,7 +80,9 @@ def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) 
     [
         ("csnp", "9", [("csnp", "9")]),
         ("refmap", "19", [("refmap", "19")]),
+        ("refmap", "20", [("refmap", "20")]),
         ("hmmscore", "19", [("hmmscore", "19")]),
+        ("hmmscore", "20", [("hmmscore", "20")]),
         ("treegrafter", "19", [("treegrafter", "19")]),
         ("tools", None, []),
     ],
@@ -102,26 +106,26 @@ def test_each_service_has_one_default() -> None:
 
 
 @pytest.fixture
-def two_hmmscore_releases(monkeypatch: pytest.MonkeyPatch) -> None:
-    """hmmscore serving made-up releases 19 and 20, with 20 the default, as from step 4."""
-    monkeypatch.setattr("panther_engine.hmmscore.RELEASES", ("19", "20"))
+def hmmscore_defaults_to_20(monkeypatch: pytest.MonkeyPatch) -> None:
+    """hmmscore serving 19 and 20, with 20 the default, as from step 4."""
     monkeypatch.setattr("panther_engine.hmmscore.DEFAULT_RELEASE", "20")
 
 
-@pytest.mark.usefixtures("two_hmmscore_releases")
+@pytest.mark.usefixtures("hmmscore_defaults_to_20")
 def test_every_release_is_listed_in_order_with_its_default() -> None:
     data = [item.model_dump() for item in read_versions().data]
 
     assert data == [
         {"service": "csnp", "panther": "9", "default": True},
         {"service": "refmap", "panther": "19", "default": True},
+        {"service": "refmap", "panther": "20", "default": False},
         {"service": "hmmscore", "panther": "19", "default": False},
         {"service": "hmmscore", "panther": "20", "default": True},
         {"service": "treegrafter", "panther": "19", "default": True},
     ]
 
 
-@pytest.mark.usefixtures("two_hmmscore_releases")
+@pytest.mark.usefixtures("hmmscore_defaults_to_20")
 @pytest.mark.parametrize(
     ("panther", "data"),
     [
@@ -158,7 +162,9 @@ def test_versions_lists_every_tool(client: TestClient) -> None:
         "data": [
             {"service": "csnp", "panther": "9", "default": True},
             {"service": "refmap", "panther": "19", "default": True},
+            {"service": "refmap", "panther": "20", "default": False},
             {"service": "hmmscore", "panther": "19", "default": True},
+            {"service": "hmmscore", "panther": "20", "default": False},
             {"service": "treegrafter", "panther": "19", "default": True},
         ],
     }

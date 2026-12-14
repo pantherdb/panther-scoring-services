@@ -142,7 +142,7 @@ Every task here merges to `main` as it's ready: a pinned release isn't served, s
 
   Verify with `pytest`, with `verify --panther 20` passing on the full 20 library once its annotation release is active, and with the parity run's report of no differences (specs: treegrafter-data, "Preparing a release", "Release 20's annotations", "Verifying the data"; treegrafter-engine, "Parity with the reference")
 - [x] 4.5 This change's spec deltas: replace the release 20 pin scenarios' placeholders with the real URLs, sizes, sha256s, prefixes, family counts, PAINT date and GO release, as 19's scenarios state them. Do this in refmap-data, hmmscore-data and treegrafter-data. Verify with `npx openspec validate add-panther-20 --strict`
-- [ ] 4.6 CI:
+- [x] 4.6 CI:
   - the engine jobs fetch refmap's data and hmmscore's sample for both releases, each cached on its own pin file;
   - treegrafter's fixtures need no download.
 
@@ -180,7 +180,7 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 
   Verify with `npx markdownlint-cli2`
 - [ ] 5.12 Frontend checks: lint, typecheck, Vitest and Playwright pass, as `frontend/CLAUDE.md` lists them
-- [ ] 5.13 treegrafter's 20 on #108 (decided 2026-12-14), once 4.4 is done, in commits of its own so it can be reverted out if it stalls (design.md, decision 9 and Risks). Its `RELEASES` becomes `("19", "20")`, with `DEFAULT_RELEASE` still `"19"`. API: 20's real jobs against 20's fixture, naming `"20"` (design.md, decision 10), and CI's `api-image` job provides both releases' fixtures. Regenerate `api/openapi.json`, then `npm run api:types`: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, default `"19"`. Update `docs/testing/api.md`. Verify that `tests/test_openapi.py` passes, that 20's treegrafter real jobs run, not skip, in the pull request's CI logs on both architectures (scoring-jobs, "Release 20 (treegrafter)"), and that CI's `frontend` job finds no difference
+- [x] 5.13 treegrafter's 20 on #108 (decided 2026-12-14), once 4.4 is done, in commits of its own so it can be reverted out if it stalls (design.md, decision 9 and Risks). Its `RELEASES` becomes `("19", "20")`, with `DEFAULT_RELEASE` still `"19"`. API: 20's real jobs against 20's fixture, naming `"20"` (design.md, decision 10), and CI's `api-image` job provides both releases' fixtures. Regenerate `api/openapi.json`, then `npm run api:types`: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, default `"19"`. Update `docs/testing/api.md`. Verify that `tests/test_openapi.py` passes, that 20's treegrafter real jobs run, not skip, in the pull request's CI logs on both architectures (scoring-jobs, "Release 20 (treegrafter)"), and that CI's `frontend` job finds no difference
 
 ## 6. Step 3: deploy 20 before PANTHER 20's release
 
@@ -264,7 +264,7 @@ The `api` job ran 807 tests, 24 skipped, and the `frontend` job found `schema.d.
 
 Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as an entry of its own, with a duplicate React key.
 
-**treegrafter's 20 joins #108 (2026-12-14),** since its PAINT file was vetted (Decisions, 2026-12-14). 20's data for all three services is fetched and verified on the server, with refmap 20's classification JSON built (`docs/deployment/2026-12-14-server.md`, which goes on #107). Nothing below is committed yet.
+**treegrafter's 20 joins #108 (2026-12-14),** since its PAINT file was vetted (Decisions, 2026-12-14). 20's data for all three services is fetched and verified on the server, with refmap 20's classification JSON built (`docs/deployment/2026-12-14-server.md`, which goes on #107). It's on #108 in commits of its own: ffcbe35, the plan; ae68b74, 4.4; and abb9012, 5.13, which can be reverted on its own if #108 stalls.
 
 - **4.4 is done,** by the session that pinned the PAINT release: the pin of release 2026-12-15, 20's fixture of PTHR18976, PTHR11442 and PTHR11034, cut with `data fixture`, 20's goldens, and the engine's treegrafter parity and data tests run over `PINNED`.
   - `pytest`: the engine's suite in `panther-engine:add-panther-20` on arm64, with tools required, 2,346 passed, none skipped; `test_treegrafter_parity.py` and `test_treegrafter_data.py` 99 passed on amd64 and on arm64; natively, 2,253 passed.
@@ -272,12 +272,18 @@ Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as a
   - `verify --panther 20` on the full library: 0 missing and 0 differing, locally and on the server.
   - On 20, four fixture cases answer differently from 19: `apoe` grafts at `AN113`, not `AN163`; `pthr11034` is placed, at `PTHR11034:SF18`, `AN121`; in `apoe-hbb`, APOE's family wins; and `apoe-peptide60` is a hit, at 2.9e-13. 19's goldens still cover the family-alone path and the 1e-8 cutoff's drop, and no family of 20 can show the family-alone path.
 - **4.5 and 4.7 are done:** treegrafter-data's "Release 20's annotation release" states the pin, and the treegrafter golden README, `golden-setup.md`, `inputs.md` and the library survey say how 20's goldens were made.
-- **5.13 is done in the working tree.** treegrafter's `RELEASES` is `("19", "20")`, with `DEFAULT_RELEASE` still `"19"`.
+- **5.13 is done.** treegrafter's `RELEASES` is `("19", "20")`, with `DEFAULT_RELEASE` still `"19"`.
   - The API's tests expect 19 and 20 for all three services: `test_release_input.py`, `test_versions.py`, `test_limits.py` and `test_openapi.py`. `test_treegrafter_scoring.py` grafts 20's `apoe`, `pthr11034` and `random300` on 20's fixture, naming `"20"`, against 20's goldens.
   - `api/openapi.json` makes treegrafter's `panther` an `enum` of 19 and 20, default 19, and `schema.d.ts` is regenerated. The API's docs and CI's comment say so; CI's treegrafter step needs no other change, since the tests install each release's committed fixture.
   - Checks: the API's natively, `ruff`, `basedpyright` and 814 passed, 22 skipped; the treegrafter real jobs in `panther-api:6944a6e` with this checkout, amd64 under emulation, 7 passed in 19 s; the frontend's type check and lint; the engine's natively, 2,253 passed.
+- **#108's CI passed on abb9012** (run 49405884442), so 5.13 and 4.6 are ticked.
+  - `api-image`: the treegrafter real-job tests ran 7 of 7 on amd64 and on arm64, 20's three among them, none skipped, with no data step.
+  - `engine-image`: 2,346 passed on each architecture, none skipped, with tools and data required, treegrafter 20's parity and fixture tests among them.
+  - `api`: 809 passed, 27 skipped, `test_openapi.py` among them.
+  - `frontend`: found `schema.d.ts` current.
+  - The only data tests skipped are the two of every organism's refmap classification, as before, since CI doesn't build the classification JSON (`ci.yml`).
 
-**Next:** commit treegrafter's part in commits of its own, so it can be reverted out of #108: first 4.4's pin, fixture, goldens, tests and docs, then 5.13. Push to #108, and tick 5.13, and 4.6 with treegrafter's part, once its CI logs show 20's treegrafter tests run, not skip, on both architectures. Then review and merge #108, and 6.3: switch the container to #108's image, and verify treegrafter 20 in it without `--manifest`.
+**Next:** review and merge #108. Then 6.3: switch the container to #108's image, and verify treegrafter 20 in it without `--manifest`.
 
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 
@@ -295,8 +301,8 @@ The example still shows a subfamily, a family and no hit on 20, so it can stay. 
 ### Blockers
 
 - **Step 2** waits on step 1's deploy (3.4).
-- **5.13 and 4.6** wait on #108's CI, once treegrafter's part is committed and pushed.
-- **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for refmap and hmmscore. It can slip past that day without affecting the website (design.md, Risks).
+- **6.3** waits on #108's review and merge.
+- **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for all three services. It can slip past that day without affecting the website (design.md, Risks).
 
 ### Decisions (group 1)
 

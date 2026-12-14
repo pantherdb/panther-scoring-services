@@ -845,27 +845,61 @@ def test_an_installed_fixture_passes_the_data_check(fetched: Releases, tmp_path:
     assert (folder / "treegrafter" / "19" / "annotations" / "active").read_text() == f"{RELEASE}\n"
 
 
-# the committed fixture
+# the committed fixtures, one for each pinned release: 19's at the top, a later one's in a folder
+# of its own (openspec add-panther-20, design.md, decision 10)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "treegrafter"
 
 
-def test_the_committed_fixtures_files_have_its_readmes_sha256s() -> None:
-    readme = (FIXTURE / "README.md").read_text(encoding="utf-8")
+def fixture_files(panther: str) -> list[Path]:
+    """A release's fixture files, without a later release's fixture folder inside 19's."""
+    folder = data.fixture_folder(panther, FIXTURE)
+    later = [data.fixture_folder(release, FIXTURE) for release in data.PINNED]
+    return [
+        path
+        for path in folder.rglob("*")
+        if path.is_file()
+        and not any(path.is_relative_to(other) for other in later if other != folder)
+    ]
+
+
+@pytest.mark.parametrize("panther", data.PINNED)
+def test_the_committed_fixtures_files_have_its_readmes_sha256s(panther: str) -> None:
+    folder = data.fixture_folder(panther, FIXTURE)
+    readme = (folder / "README.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| `([^`]+)` \| .* \| `([0-9a-f]{64})` \|$", readme, re.MULTILINE)
 
     assert len(rows) == 12
     for path, digest in rows:
-        assert sha256((FIXTURE / path).read_bytes()) == digest, path
+        assert sha256((folder / path).read_bytes()) == digest, path
 
 
-def test_the_committed_fixture_is_under_1_mb() -> None:
-    assert sum(path.stat().st_size for path in FIXTURE.rglob("*") if path.is_file()) < 1_000_000
+@pytest.mark.parametrize("panther", data.PINNED)
+def test_the_committed_fixture_is_under_1_mb(panther: str) -> None:
+    assert sum(path.stat().st_size for path in fixture_files(panther)) < 1_000_000
 
 
-def test_the_committed_fixture_prepared_in_a_test_passes_the_data_check(tmp_path: Path) -> None:
-    date = data.install_fixture(FIXTURE, tmp_path)
+@pytest.mark.parametrize("panther", data.PINNED)
+def test_the_committed_fixture_prepared_in_a_test_passes_the_data_check(
+    panther: str, tmp_path: Path
+) -> None:
+    folder = data.fixture_folder(panther, FIXTURE)
+    release = json.loads((folder / "fixture.json").read_text(encoding="utf-8"))["release"]
+    pinned = json.loads(data.manifest_path(panther).read_text(encoding="utf-8"))["releases"]
 
-    check_data(tmp_path)
-    assert annotations(tmp_path) == AnnotationRelease("2026-08-28", "2026-08-05")
-    assert date == "2026-08-28"
+    date = data.install_fixture(folder, tmp_path, panther=panther)
+
+    check_data(tmp_path, panther=panther)
+    assert annotations(tmp_path, panther=panther) == AnnotationRelease(
+        release, pinned[release]["go_release"]
+    )
+    assert date == release
+
+
+def test_each_fixture_is_cut_from_its_releases_pinned_annotation_release() -> None:
+    assert {
+        release: json.loads(
+            (data.fixture_folder(release, FIXTURE) / "fixture.json").read_text(encoding="utf-8")
+        )["release"]
+        for release in data.PINNED
+    } == {"19": "2026-08-28", "20": "2026-12-15"}

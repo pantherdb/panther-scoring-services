@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR24070:SF388	270.3	2.3e-77	270.2	2.5e-77	3	178	3	175	1	188	AN1427	GO:0003924,GO:0005886,GO:0007264,GO:0007265,GO:0008284	PC00208

@@ -1,0 +1,2 @@
+query_id	panther_id	score	evalue	dom_score	dom_evalue	hmm_start	hmm_end	ali_start	ali_end	env_start	env_end	node_id	go_terms	protein_class
+query	PTHR23404:SF2	227.9	3.1e-64	227.7	3.8e-64	29	182	33	185	23	188	AN80	GO:0005829	-

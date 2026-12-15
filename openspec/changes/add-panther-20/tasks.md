@@ -156,30 +156,30 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 - [x] 5.1 refmap's and hmmscore's `RELEASES` gain `"20"` in this pull request, the engine's one change in group 5. It's deployed with 20's data (6.3), so no image offers 20 before the server has it (design.md, decision 2). API: 20's real jobs, against 20's sample, fixture and refmap data, and CI's `api-image` job provides both releases. Verify that they run, not skip, in the pull request's CI logs, on both architectures (scoring-jobs, "Release 20 (refmap)", "Release 20 (hmmscore)" and "Release 20 (treegrafter)")
 - [x] 5.2 API: regenerate `api/openapi.json`. Verify that `tests/test_openapi.py` passes, and that refmap's and hmmscore's `panther` becomes an `enum` of `"19"` and `"20"` with the default still `"19"`, while treegrafter's stays a `const` of `"19"` until 5.13. Update `docs/testing/api.md` for both releases' data in `.data/`, and run the API checks of 2.10
 - [x] 5.3 `npm run api:types` regenerates `schema.d.ts` from 5.2's schema. Verify that CI's `frontend` job finds no difference, and that `npm run typecheck` passes
-- [ ] 5.4 The footer groups each service's releases and marks the default. Verify with unit tests for one release, two releases, and an answer with no data (spec: scoring-ui, "Versions on every page", "A service with two releases")
-- [ ] 5.5 The release choice on the refmap, HMM scoring and TreeGrafter forms (design.md, decision 6):
+- [x] 5.4 The footer groups each service's releases and marks the default. Verify with unit tests for one release, two releases, and an answer with no data (spec: scoring-ui, "Versions on every page", "A service with two releases")
+- [x] 5.5 The release choice on the refmap, HMM scoring and TreeGrafter forms (design.md, decision 6):
   - shown when the service lists more than one release: newest first, starting on the default;
   - labelled and usable from the keyboard;
   - always sends `panther`, the service's only release when there's no choice;
   - hidden, with no `panther` sent, when the versions report hasn't loaded or failed.
 
   Verify with unit tests against MSW, one for each scenario of the spec: "PANTHER release on the refmap, HMM scoring and TreeGrafter forms"
-- [ ] 5.6 refmap's organism query takes the release. The selector keeps an organism the new release lists, and clears one it lacks, with a note. Recheck the example against 4.1's Notes, and if ENDPU or its IDs aren't in 20, propose a new example in this change before changing it. Verify with unit tests (spec: scoring-ui, "The refmap organism selector follows the release")
-- [ ] 5.7 "Edit and resubmit": `KEPT_FIELDS` and `formFields.ts` gain `panther` for the three services. Verify that a release 19 job reopens with release 19 chosen, and that an input kept without `panther` offers no "Edit and resubmit" (spec scenario: "Edit and resubmit keeps the release")
-- [ ] 5.8 The job page shows "PANTHER <release>" beside a refmap, hmmscore or treegrafter result, from `versions.data`, and nothing when it's empty. Verify with unit tests (spec: scoring-ui, "The job page names its PANTHER release")
-- [ ] 5.9 MSW mocks: versions with both releases for the three services, and jobs that echo their request's release. Verify that the dev server in mock mode shows the choice, and that the mock-data banner is still shown
-- [ ] 5.10 e2e:
+- [x] 5.6 refmap's organism query takes the release. The selector keeps an organism the new release lists, and clears one it lacks, with a note. Recheck the example against 4.1's Notes, and if ENDPU or its IDs aren't in 20, propose a new example in this change before changing it. Verify with unit tests (spec: scoring-ui, "The refmap organism selector follows the release")
+- [x] 5.7 "Edit and resubmit": `KEPT_FIELDS` and `formFields.ts` gain `panther` for the three services. Verify that a release 19 job reopens with release 19 chosen, and that an input kept without `panther` offers no "Edit and resubmit" (spec scenario: "Edit and resubmit keeps the release")
+- [x] 5.8 The job page shows "PANTHER <release>" beside a refmap, hmmscore or treegrafter result, from `versions.data`, and nothing when it's empty. Verify with unit tests (spec: scoring-ui, "The job page names its PANTHER release")
+- [x] 5.9 MSW mocks: versions with both releases for the three services, and jobs that echo their request's release. Verify that the dev server in mock mode shows the choice, and that the mock-data banner is still shown
+- [x] 5.10 e2e:
   - the refmap, hmmscore and treegrafter specs choose release 19 and check the request and the job page;
   - an `@api` case submits a release 19 hmmscore job against the API image on port 8001, with release 19's sample in `.data/`.
 
   Verify that they pass on both Playwright projects
-- [ ] 5.11 Docs:
+- [x] 5.11 Docs:
   - `docs/manual-qa/`: a test case for the release choice on each of the three forms' checklists, and one for the job page's release;
   - `docs/testing/frontend.md`;
   - `frontend/CLAUDE.md`, where it describes the forms.
 
   Verify with `npx markdownlint-cli2`
-- [ ] 5.12 Frontend checks: lint, typecheck, Vitest and Playwright pass, as `frontend/CLAUDE.md` lists them
+- [x] 5.12 Frontend checks: lint, typecheck, Vitest and Playwright pass, as `frontend/CLAUDE.md` lists them
 - [x] 5.13 treegrafter's 20 on #108 (decided 2026-12-14), once 4.4 is done, in commits of its own so it can be reverted out if it stalls (design.md, decision 9 and Risks). Its `RELEASES` becomes `("19", "20")`, with `DEFAULT_RELEASE` still `"19"`. API: 20's real jobs against 20's fixture, naming `"20"` (design.md, decision 10), and CI's `api-image` job provides both releases' fixtures. Regenerate `api/openapi.json`, then `npm run api:types`: treegrafter's `panther` becomes an `enum` of `"19"` and `"20"`, default `"19"`. Update `docs/testing/api.md`. Verify that `tests/test_openapi.py` passes, that 20's treegrafter real jobs run, not skip, in the pull request's CI logs on both architectures (scoring-jobs, "Release 20 (treegrafter)"), and that CI's `frontend` job finds no difference
 
 ## 6. Step 3: deploy 20 before PANTHER 20's release
@@ -285,6 +285,27 @@ Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as a
 
 Pull request #108 was approved on 2026-12-14, and `main` was merged in after #107. On #108, the frontend developer suggested that 6.1's runbook land with 6.3's deployment record, and the website's developer asked to hear as soon as 6.3 is done, and if `abb9012` is reverted. **Next:** merge #108. Then 6.3: switch the container to #108's image, verify treegrafter 20 in it without `--manifest`, and tell the website's developer on #108.
 
+**Step 3, 5.4 to 5.12, the frontend (2026-12-14),** is on `feat/add-panther-20-step-3-frontend`, with #108 merged in on 2026-12-14. Its first commit is the API developer's docs note after #106 (b7db95e, stranded on step 1's branch after it merged), cherry-picked.
+
+- **5.4:** the footer shows a service's releases as one entry, "PANTHER 19 (default), PANTHER 20", so the duplicate React key is gone.
+- **5.5:** `ReleaseField` on the refmap, HMM scoring and TreeGrafter forms, read from the versions report. Each scenario of the spec has a page test against MSW, the keyboard among them.
+- **5.6:** the organisms are fetched per release, for `askedRelease`: by no name for the default's. An organism the new release lacks is cleared with a note on the field. The example stays: ENDPU and its six IDs are in 20 (the table below), and `example.ts`'s comment says `U1GJ40` maps to a family in 19 and a subfamily in 20.
+- **5.7:** `formFields.ts` has `panther` for the three services.
+- **5.8:** the job page says "Results from PANTHER <release>." above the result.
+- **5.9:** the mocks serve both releases, and each mocked job names its own.
+- **5.10:** the refmap, hmmscore and treegrafter specs choose 19 with `e2e/release.ts`.
+- **5.11:** manual QA's TC 3.5, 4.4 and 5.4; `docs/testing/frontend.md`; `frontend/CLAUDE.md`.
+
+The checks pass after the merge:
+
+- `api:types:check` finds `schema.d.ts` current with #108's schema;
+- type check, lint and format check;
+- 669 unit tests;
+- Playwright in mock mode, 54 passed on both projects;
+- Playwright in api mode, 64 passed on both projects, against `panther-api` built from this branch on port 8001. That API lists 19 and 20 for the three services, with only 19's data in `.data/`, so the specs' choice of 19 is what lets them pass.
+
+`routeErrors.test.tsx` timed out once in a full run, then passed alone three times and in the next full run: the load timeouts `docs/testing/frontend.md` describes. **Next:** review and merge this branch's pull request before 7.1, so the e2e specs name 19 before the default moves.
+
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 
 | ID | 20 | 19 |
@@ -315,7 +336,7 @@ The engine developer agreed on 2026-12-10 to the carve-out for pinning, the orde
 - **Golden and fixture folders per release:** 19's stay where they are; a later release's are `tests/golden/refmap/20/`, `tests/golden/hmmscore/20/parity/`, `tests/golden/treegrafter/20/` and `tests/fixtures/treegrafter/20/`.
 - **For 4.2:** hmmscore's `data manifest --prefix` defaults to 19's prefix, so pass 20's tarball's; `hmmscore survey` now takes `--prefix` too. The parity reference's self-check reads each release's expected APOE hit from `SELF_CHECK_HITS` in `hmmscore/parity.py`: `PTHR18976:SF2` at 439.0 bits in 19, 482.9 in 20.
 - **hmmscore 20's sample (2026-12-10):** `hmmscore-sample-1`'s 14 families, all in 20, plus PTHR47970, for the example's two other hits on 20's full library, and PTHR34812, 20's smallest one-subfamily family, since PTHR35774 has two subfamilies in 20. The survey doc's "Release 20's Sample" has the table. 20's `names.tab` has no ID without a model file, so `name-without-model` finds nothing in 20.
-- **Left for later tasks:** `docs/design/tech-stack.md`'s data table still names `data.json` (7.3). `frontend/src/mocks/data/organisms.ts`'s comment names `refmap/organisms.json` (group 3 or 5, the frontend's).
+- **Left for later tasks:** `docs/design/tech-stack.md`'s data table still names `data.json` (7.3). `frontend/src/mocks/data/organisms.ts`'s comment, which named `refmap/organisms.json`, names the pin files since 5.9.
 
 ### Decisions (after #102 merged, 2026-12-11)
 
@@ -348,6 +369,8 @@ From the reviews on #102, which merged on 2026-12-11:
 - **Pinning refmap 20 as 19 was (2026-12-10).** `data manifest --panther 20` refused every member: 20's tarball holds its files in `panther_classification/`, where 19's has `panther_classifications/`, and the engine expected the plural. The engine now takes the one folder a tarball's first member names, and refuses any member that isn't that folder or a file directly in it. 19's pins regenerate byte for byte.
 
 ### Lessons learned
+
+- **Don't fetch the default release's list again under its own name.** The refmap form asked for the organisms without `?panther=` until the versions report loaded, then again for `?panther=19`. The selector went back to loading, and the extra renders held up the deferred count of a 100,000-ID file to about 5 s, the e2e assertion's limit: it failed about half the time. Fetching the default's for no release keeps the first list (`askedRelease`), and a page test counts the requests.
 
 - **Check for a carve-out when a rule says "every command".** Pinning a new release must accept a value the rule refuses for every other command.
 - **Split a concept rather than add a merge rule.** One list meant both "the engine can use it" and "users can choose it", so pinning 20 would have offered it. A rule that a branch mustn't merge before a deploy is enforced by nothing. Two lists, `PINNED` and `RELEASES`, let every branch merge.

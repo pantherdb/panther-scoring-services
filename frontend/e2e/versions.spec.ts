@@ -7,7 +7,7 @@ import { expectNoSidewaysScroll } from './layout'
 type Versions = components['schemas']['Versions']
 
 // Each service's data as one entry, in the order reported: its releases, with the default
-// marked when there's another, such as "PANTHER 19 (default), PANTHER 20".
+// marked when there's another, such as "PANTHER 19, PANTHER 20 (default)".
 function dataShown(versions: Versions): [string, string][] {
   const services = [...new Set(versions.data.map(data => data.service))]
   return services.map(service => {
@@ -43,10 +43,10 @@ test('shows the mocked versions without scrolling sideways', { tag: '@mock' }, a
   await page.goto('/')
 
   await expectVersionsShown(page, mocked)
-  // The mocks serve 19 and 20 for three services, with 19 the default.
+  // The mocks serve 19 and 20 for three services, with 20 the default.
   await expect(page.getByRole('contentinfo').getByRole('definition')).toContainText([
     'PANTHER 9',
-    'PANTHER 19 (default), PANTHER 20',
+    'PANTHER 19, PANTHER 20 (default)',
   ])
   await expectNoSidewaysScroll(page)
 })

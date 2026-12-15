@@ -97,12 +97,12 @@ describe("a mocked job's release", () => {
   it.each(['refmap', 'hmmscore', 'treegrafter'] as const)(
     'is the one a %s job was sent, or its default',
     service => {
-      const sent = createJob(service, [], undefined, { panther: '20' })
+      const sent = createJob(service, [], undefined, { panther: '19' })
       const unnamed = createJob(service)
 
-      expect(pollJob(sent.id)?.versions.data).toEqual([{ service, panther: '20', default: false }])
+      expect(pollJob(sent.id)?.versions.data).toEqual([{ service, panther: '19', default: false }])
       expect(pollJob(unnamed.id)?.versions.data).toEqual([
-        { service, panther: '19', default: true },
+        { service, panther: '20', default: true },
       ])
     }
   )
@@ -110,7 +110,7 @@ describe("a mocked job's release", () => {
 
 describe('the mocked organism lists', () => {
   it.each([
-    ['', 'AJECA'],
+    ['', 'ACAPH'],
     ['?panther=19', 'AJECA'],
     ['?panther=20', 'ACAPH'],
   ])('%s lists its release’s organisms', async (query, only) => {

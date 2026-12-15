@@ -46,13 +46,13 @@ Then open `http://localhost:5173` in a browser.
 - [ ] Open `http://localhost:5173/treegrafter`, click **Use an example**, then **Graft sequence**. The button shows a spinner for a moment.
 - [ ] The address changes to `/jobs/` followed by a long id, the page is headed **TreeGrafter**, and the **TreeGrafter** tab is marked as current.
 - [ ] The status shows **Queued**, then **Running**, then **Succeeded**, without a reload.
-- [ ] Above the result it says **Results from PANTHER 19.**
+- [ ] Above the result it says **Results from PANTHER 20.**
 - [ ] The page shows **PANTHER ID** `PTHR00000:SF1`, **Graft node** `AN1`, **Graft point** `PTN000000001`, **Protein class** `PC00000`, **GO terms** `GO:0000001` then `GO:0000002`, **E-value** `5.7e-47`, **Bit score** `172.6` and **Annotations** naming the PAINT release of `2026-08-28`, written exactly so.
 - [ ] Click `PTHR00000:SF1`. pantherdb.org's family page opens in a new tab, its address ending `clsAccession=PTHR00000%3ASF1`; this page stays open in the first tab.
 - [ ] Click `PC00000`. pantherdb.org's category page opens in a new tab, its address ending `categoryAcc=PC00000`.
 - [ ] Click `GO:0000001`. AmiGO's term page opens in a new tab, its address ending `GO%3A0000001`.
 - [ ] With a screen reader, each of those links is named as opening in a new tab.
-- [ ] **Versions used** lists the API, the engine and the four tools, matching the footer, and **treegrafter data** as **PANTHER 19**.
+- [ ] **Versions used** lists the API, the engine and the four tools, matching the footer, and **treegrafter data** as **PANTHER 20**.
 - [ ] Click **New TreeGrafter search**. The form opens, empty.
 - [ ] Press the browser's Back button, and click **Edit and resubmit**. The form opens with a note that it was filled in from your earlier job, and the box holds the example as it was.
 - [ ] On a phone, or with the browser window narrowed to phone width, the form and the results page don't scroll sideways.
@@ -62,11 +62,11 @@ Then open `http://localhost:5173` in a browser.
 
 ## TC 5.4 Choose the PANTHER Release (Mock Data)
 
-- [ ] Open `http://localhost:5173/treegrafter`. Under **Use an example**, **PANTHER release** offers **PANTHER 20**, then **PANTHER 19 (default)**, and 19 is chosen. The footer lists **treegrafter data** as **PANTHER 19 (default), PANTHER 20**.
+- [ ] Open `http://localhost:5173/treegrafter`. Under **Use an example**, **PANTHER release** offers **PANTHER 20 (default)**, then **PANTHER 19**, and 20 is chosen. The footer lists **treegrafter data** as **PANTHER 19, PANTHER 20 (default)**.
 - [ ] Using only the keyboard, Tab to the release choice and press the left and right arrows. The choice moves between the two releases.
-- [ ] Choose **PANTHER 20**, click **Use an example**, then **Graft sequence**. The job page says **Results from PANTHER 20.** above the result, and **Versions used** lists **treegrafter data** as **PANTHER 20**.
-- [ ] Click **Edit and resubmit**. The form opens with **PANTHER 20** chosen and the example in the box.
-- [ ] Click the **TreeGrafter** tab. The form opens empty, with **PANTHER 19 (default)** chosen.
+- [ ] Choose **PANTHER 19**, click **Use an example**, then **Graft sequence**. The job page says **Results from PANTHER 19.** above the result, and **Versions used** lists **treegrafter data** as **PANTHER 19**.
+- [ ] Click **Edit and resubmit**. The form opens with **PANTHER 19** chosen and the example in the box.
+- [ ] Click the **TreeGrafter** tab. The form opens empty, with **PANTHER 20 (default)** chosen.
 
 **Pass / Fail:**
 **Notes:**
@@ -95,7 +95,7 @@ npm run dev:api
 ## TC 5.5 Graft the Example (Real API)
 
 - [ ] Open `http://localhost:5173/treegrafter`. There is no **Mock data** banner at the top of the page.
-- [ ] If the form offers a choice of **PANTHER release**, leave **PANTHER 19** chosen: the data fetched above is release 19's.
+- [ ] If the form offers a choice of **PANTHER release**, choose **PANTHER 19**: the data fetched above is release 19's.
 - [ ] Click **Use an example**, then **Graft sequence**. A job page opens, and its status reaches **Succeeded** within about a minute; the first job takes longest. It says **Results from PANTHER 19.**
 - [ ] The page shows **PANTHER ID** `PTHR18976:SF2`, **Graft node** `AN163`, **Graft point** `PTN002498710`, **Protein class** `PC00052`, **E-value** `5.7e-47` and **Bit score** `172.6`.
 - [ ] **GO terms** lists 12 terms, starting `GO:0005543` and `GO:0008203`, each a link. Click one: AmiGO's page for that term opens in a new tab.

@@ -309,7 +309,13 @@ Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, 
 
 **6.2 is done (2026-12-14),** on `main` after #108 and #109, with compose's `api` and `web` built from it. `.data/` held both releases' refmap data and hmmscore samples, and TreeGrafter's full libraries for 19 and 20 rather than its fixtures, which give the same answers for APOE. From the site, the ID mapping, HMM scoring and TreeGrafter examples ran on 19 and on 20, six jobs. Each job page named its release, and each result matched that release's golden: `U1GCA1` and `U1GJ40` map differently on 20, APOE scores 439.0 bits on 19 and 482.9 on 20, and grafts at `AN163` on 19 and `AN113` on 20.
 
-**Next:** step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
+**#110 was approved on 2026-12-14** by the frontend developer, with two points out of date once #109 merged, applied on #110. The runbook's Checking It Works now chooses each release on the forms of a site built from `4d5f87e` or later, with 20's results. The Next below updates the site's build before 7.1. The record's "the site needs no rebuild" stays: it was true of #108's deploy.
+
+**Next:**
+
+1. Update the site's build on the server from `main` at `4d5f87e` (#109) or later, with its dated deployment record, so the refmap, HMM scoring and TreeGrafter forms offer 19 and 20 before 7.1. The server serves the site as built files, way B in the runbook.
+2. Run TC 3.5, 4.4 and 5.4's steps there with 20 chosen, as asked on #109. Those cases are written for the mocks' organisms and results, so check them against the runbook's Checking It Works: each job page says "Results from PANTHER 20.", and the footer lists each of the three as "PANTHER 19 (default), PANTHER 20" (the frontend developer, #109).
+3. Step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
 
 **Step 3, 5.4 to 5.12, the frontend (2026-12-14),** is on `feat/add-panther-20-step-3-frontend`, with #108 merged in on 2026-12-14. Its first commit is the API developer's docs note after #106 (b7db95e, stranded on step 1's branch after it merged), cherry-picked.
 

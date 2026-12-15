@@ -338,16 +338,17 @@ After either way, against the site's address:
 - [ ] `/` shows the home page, with the four services.
 - [ ] Reloading a job's page, `/jobs/<id>`, shows the job, not the web server's 404.
 - [ ] `/api/v1/health` returns `{"status":"ok"}` through the site.
-- [ ] The footer shows the API's versions, not "unavailable". If it says "unavailable" while `/` works, check `API_UPSTREAM`.
+- [ ] The footer shows the API's versions, not "unavailable". If it says "unavailable" while `/` works, check `API_UPSTREAM`. A service with more than one release lists them as one entry, the default marked, such as "PANTHER 19 (default), PANTHER 20".
 - [ ] A cSNP job, such as the form's example, runs to **Succeeded**.
 - [ ] An ID mapping job, such as the form's example, runs to **Succeeded**, with six mappings.
 - [ ] An HMM scoring job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2`, **APOLIPOPROTEIN E**.
-- [ ] A TreeGrafter job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2` and **Graft node** `AN163`.
+- [ ] A TreeGrafter job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2` and **Graft node** `AN163` on 19, or `AN113` on 20.
+- [ ] **Each release:** where the API serves more than one release of a service, its form offers them, with the default chosen. Run the ID mapping, HMM scoring and TreeGrafter examples again with each other release chosen. Each job page says "Results from PANTHER <release>.", and gives that release's results from the table in [Each Release, Through the API](#each-release-through-the-api): on 20, `U1GCA1` at `PTHR21058:SF3` and `U1GJ40` at `PTHR13401:SF3`, a **Bit score** of 482.9, and **Graft node** `AN113`. A site built before #109 (`4d5f87e`) offers no choice: its forms send no `panther`, so its jobs read the default.
 - [ ] The page has no **Mock data** banner.
 
 ### Each Release, Through the API
 
-The site's forms send no `panther`, so the list above checks each service's default release alone. Check each release the API serves from the server, against the API itself, and from the server's checkout of this repository, which has the forms' example, human APOE:
+Whatever the site's build, check each release the API serves against the API itself too, from the server's checkout of this repository, which has the forms' example, human APOE. This can run before the site is updated, and it checks a release the API doesn't serve, which the site never sends:
 
 ```bash
 API=http://localhost:8000/api/v1

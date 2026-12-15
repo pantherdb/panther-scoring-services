@@ -184,7 +184,7 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 
 ## 6. Step 3: deploy 20 before PANTHER 20's release
 
-- [ ] 6.1 `docs/deployment/runbook-server.md`:
+- [x] 6.1 `docs/deployment/runbook-server.md`:
   - each service's fetch, verify and classification-JSON commands, with `--panther 19` and `--panther 20`;
   - the disk each release needs;
   - treegrafter 19's fetch with `--annotations 2026-08-28`;
@@ -291,7 +291,23 @@ Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, 
 - Every service's example ran as expected on each release it serves, cSNP on 9: ID mapping; HMM scoring, at 439.0 bits on 19 and 482.9 on 20; and TreeGrafter, at `AN163` on 19 and `AN113` on 20, in 40 s and 41 s. A release no service serves gets a `422`. Through the site, the runbook's Checking It Works passed, on 19, since the site sends no `panther`.
 - The website's developer was told on #108 the same day, tree grafting included.
 
-**Next:** 6.1, the runbook, and 6.2, the compose integration check. Then step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
+**6.1 is done (2026-12-14),** on #110 with 6.3's record, as the frontend developer suggested.
+
+- `runbook-server.md` gives:
+  - each service's fetch, verify and classification-JSON commands, for 19 and for 20, with each release's files;
+  - the disk each release needs;
+  - treegrafter 19's fetch with `--annotations 2026-08-28`;
+  - the container's `docker run`;
+  - step 3's order, as "Serving a New PANTHER Release";
+  - the rollback to `panther-api:6944a6e` and what it takes away;
+  - "Each Release, Through the API", with each release's expected results.
+- Run as written, in `panther-api:09eecda` on a Mac:
+  - refmap's fetch, `verify` and `build-json` for 19 and 20, from the real downloads into a scratch data folder: 1,533 and 1,457 organisms, with 677 MB and 671 MB in place. The native `build-json` gave the same bytes.
+  - treegrafter's `verify` for 19 and 20, against a local data folder with both full libraries: 0 missing and 0 differing.
+  - Each Release, Through the API, against a local container: every result as the runbook's table gives it.
+- Not run locally: hmmscore's fetch and `verify`, and treegrafter's fetch, which download 18 GB and 3 GB a release. Their 20 forms ran on the server on 2026-12-14 (the record), and their 19 forms are the earlier runbook's with `--panther 19` added.
+
+**Next:** 6.2, the compose integration check. Then step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
 
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 

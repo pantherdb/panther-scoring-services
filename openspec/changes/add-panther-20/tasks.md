@@ -288,7 +288,7 @@ Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, 
 **6.3 is done (2026-12-14):** `panther-api:09eecda` is deployed on the server (`docs/deployment/2026-12-14-server.md`).
 
 - In the new image, treegrafter 20's data verifies against the committed pin without `--manifest`: 0 missing and 0 differing. The startup log has no `ERROR` or `WARNING` line.
-- Every service's example ran as expected on each release it serves, cSNP on 9: ID mapping; HMM scoring, at 439.0 bits on 19 and 482.9 on 20; and TreeGrafter, at `AN163` on 19 and `AN113` on 20, in 40 s and 41 s. A release no service serves gets a `422`.
+- Every service's example ran as expected on each release it serves, cSNP on 9: ID mapping; HMM scoring, at 439.0 bits on 19 and 482.9 on 20; and TreeGrafter, at `AN163` on 19 and `AN113` on 20, in 40 s and 41 s. A release no service serves gets a `422`. Through the site, the runbook's Checking It Works passed, on 19, since the site sends no `panther`.
 - The website's developer was told on #108 the same day, tree grafting included.
 
 **Next:** 6.1, the runbook, and 6.2, the compose integration check. Then step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.

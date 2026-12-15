@@ -13,6 +13,8 @@ uv run python -m panther_api.openapi    # after any change to a route, a model o
 
 If the schema changed, also run `npm run api:types` in `frontend/` and commit `src/app/api/schema.d.ts`. CI's `frontend` job fails when it doesn't match `api/openapi.json`.
 
+If a job's or a report's JSON changed shape, also check the `api-image` job's smoke steps in `.github/workflows/ci.yml`, such as "A csnp job scores a sample protein": they compare the JSON with `jq`, and run only in CI.
+
 ## The Contract
 
 - **The OpenAPI schema is the contract** with the frontend and the PANTHER website. Commit `openapi.json` in the same pull request as the change that alters it; `tests/test_openapi.py` fails when they differ.
@@ -114,7 +116,7 @@ The setup is in [docs/testing/api.md](../docs/testing/api.md), "Tests (pytest)".
 
 ## Running It With Docker
 
-- **The data:** the compose `api` service reads the cSNP data sample, the refmap data and the hmmscore data sample from `.data/`. Fetch them there first; [docs/testing/engine.md](../docs/testing/engine.md), "The cSNP Data Sample", and [docs/testing/api.md](../docs/testing/api.md), "The refmap Data" and "The hmmscore Job", say how. Without a service's data, its jobs fail with the generic error: without the hmmscore sample, every `hmmscore` job does, the `@api` e2e spec and manual QA's TC 4.4 included.
+- **The data:** the compose `api` service reads the cSNP data sample, the refmap data and the hmmscore data sample from `.data/`. Fetch them there first; [docs/testing/engine.md](../docs/testing/engine.md), "The cSNP Data Sample", and [docs/testing/api.md](../docs/testing/api.md), "The refmap Data" and "The hmmscore Job", say how. Without a service's data, its jobs fail with the generic error: without the hmmscore sample, every `hmmscore` job does, the `@api` e2e spec and manual QA's TC 4.5 included.
 - **In Git Bash, start a `docker run` line with `MSYS_NO_PATHCONV=1`.** Otherwise Git Bash rewrites container paths such as `/data` into Windows paths, and every `csnp` job fails with the generic error.
 - **Check that the image was loaded.** If `docker build` warns that the result stays in the build cache, `docker run` starts an older image. Build with `docker buildx build --load`.
 - **Don't disturb a developer's running API.** An agent, or a script, testing the image should run it with `docker run` on another port, such as 8001. Never `docker compose down`, `stop` or `up` the repository's project, which may be serving the developer's frontend on port 8000.

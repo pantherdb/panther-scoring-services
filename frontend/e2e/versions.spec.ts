@@ -6,6 +6,21 @@ import { expectNoSidewaysScroll } from './layout'
 
 type Versions = components['schemas']['Versions']
 
+// Each service's data as one entry, in the order reported: its releases, with the default
+// marked when there's another, such as "PANTHER 19 (default), PANTHER 20".
+function dataShown(versions: Versions): [string, string][] {
+  const services = [...new Set(versions.data.map(data => data.service))]
+  return services.map(service => {
+    const releases = versions.data.filter(data => data.service === service)
+    const named = releases.map(data =>
+      data.default && releases.length > 1
+        ? `PANTHER ${data.panther} (default)`
+        : `PANTHER ${data.panther}`
+    )
+    return [`${service} data`, named.join(', ')]
+  })
+}
+
 // Each label with its value, in the order the API reports them. A null version shows as
 // not available.
 async function expectVersionsShown(page: Page, versions: Versions) {
@@ -14,13 +29,13 @@ async function expectVersionsShown(page: Page, versions: Versions) {
     'API',
     'Engine',
     ...versions.tools.map(tool => tool.name),
-    ...versions.data.map(data => `${data.service} data`),
+    ...dataShown(versions).map(([label]) => label),
   ])
   await expect(footer.getByRole('definition')).toHaveText([
     versions.api,
     versions.engine,
     ...versions.tools.map(tool => tool.version ?? /not available/i),
-    ...versions.data.map(data => `PANTHER ${data.panther}`),
+    ...dataShown(versions).map(([, value]) => value),
   ])
 }
 
@@ -28,6 +43,11 @@ test('shows the mocked versions without scrolling sideways', { tag: '@mock' }, a
   await page.goto('/')
 
   await expectVersionsShown(page, mocked)
+  // The mocks serve 19 and 20 for three services, with 19 the default.
+  await expect(page.getByRole('contentinfo').getByRole('definition')).toContainText([
+    'PANTHER 9',
+    'PANTHER 19 (default), PANTHER 20',
+  ])
   await expectNoSidewaysScroll(page)
 })
 

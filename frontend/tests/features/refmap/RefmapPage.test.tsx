@@ -1,11 +1,12 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
-import { organisms as mockedOrganisms } from '@/mocks/data/organisms'
+import { organisms as mockedOrganisms, organismsByRelease } from '@/mocks/data/organisms'
 import { createJob } from '@/mocks/jobs'
 
 import { server } from '../../mocks/server'
+import { failVersions, serveReleases } from '../../utils/releases'
 import { renderRoute } from '../../utils/render'
 import { startedJobs } from '../../utils/startedJobs'
 
@@ -19,6 +20,12 @@ const SENT_IDS = ['P04217', 'p04217', 'P01023', 'P04217-2']
 const ENDPU = 'Endocarpon pusillum (ENDPU)'
 
 type User = ReturnType<typeof renderRoute>['user']
+
+// Waits for the versions report, which the form's release choice reads, so the request names
+// the release the form shows.
+async function releasesLoaded() {
+  await main().findByRole('radiogroup', { name: /panther release/i })
+}
 
 function main() {
   return within(screen.getByRole('main'))
@@ -232,10 +239,13 @@ describe('the organism selector', () => {
     const { user, router } = renderRoute('/refmap')
     await fillValid(user)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS } }])
+    expect(bodies).toEqual([
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+    ])
   })
 
   it('works with the keyboard alone', async () => {
@@ -312,10 +322,13 @@ describe('when the organism list can’t be loaded', () => {
     await user.paste(IDS)
     await user.type(organismBox(), typed)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS } }])
+    expect(bodies).toEqual([
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+    ])
   })
 
   it.each([
@@ -397,9 +410,12 @@ describe('loading a text file', () => {
     expect(await main().findByText(/^4 IDs will be sent\./)).toBeInTheDocument()
     expect(bodies).toEqual([])
     await chooseOrganism(user)
+    await releasesLoaded()
     await user.click(submitButton())
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS } }])
+    expect(bodies).toEqual([
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+    ])
   })
 
   it('replaces what was in the box, and clears its error', async () => {
@@ -484,10 +500,13 @@ describe('submitting a refmap request', () => {
     const { user, router } = renderRoute('/refmap')
     await fillValid(user)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS } }])
+    expect(bodies).toEqual([
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+    ])
     // The status first: the form's own heading reads the same as the job page's.
     expect(await main().findByRole('status')).toHaveTextContent(/queued/i)
     expect(main().getByRole('heading', { level: 2, name: /protein id mapping/i })).toBeVisible()
@@ -501,10 +520,13 @@ describe('submitting a refmap request', () => {
     await user.paste(ids.join('\n'))
     await chooseOrganism(user)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'refmap', input: { organism: 'ENDPU', ids } }])
+    expect(bodies).toEqual([
+      { service: 'refmap', input: { organism: 'ENDPU', ids, panther: '19' } },
+    ])
   })
 
   it('is disabled while the request is in flight', async () => {
@@ -653,6 +675,98 @@ describe('when the job is not started', () => {
       await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
     }
   )
+})
+
+describe('the PANTHER release', () => {
+  // Every mocked organism of a release, by the name the selector shows.
+  function namesIn(release: '19' | '20') {
+    return (organismsByRelease[release] ?? []).map(({ code, name }) => `${name} (${code})`).sort()
+  }
+
+  async function choose(user: User, release: string) {
+    await releasesLoaded()
+    await user.click(main().getByRole('radio', { name: new RegExp(`^PANTHER ${release}`) }))
+  }
+
+  it('sends the one release, with no choice, when refmap lists one', async () => {
+    serveReleases('refmap', ['19'], '19')
+    const bodies = serveStart()
+    const { user, router } = renderRoute('/refmap')
+    await fillValid(user)
+    // The footer's refmap entry, once the versions have loaded: one release, not marked.
+    expect(await screen.findByText('PANTHER 19')).toBeInTheDocument()
+
+    await user.click(submitButton())
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    expect(main().queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(bodies).toEqual([
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+    ])
+  })
+
+  it('shows no choice and sends no release when the versions can’t be loaded', async () => {
+    failVersions()
+    const bodies = serveStart()
+    const { user, router } = renderRoute('/refmap')
+    expect(await screen.findByText(/versions are unavailable/i)).toBeInTheDocument()
+    await fillValid(user)
+
+    await user.click(submitButton())
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    expect(main().queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(bodies).toEqual([{ service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS } }])
+  })
+
+  it.each(['19', '20'] as const)("offers release %s's organisms, and no other", async release => {
+    const { user } = renderRoute('/refmap')
+    await choose(user, release)
+
+    await search(user, ' ')
+    await user.clear(organismBox())
+
+    expect((await optionNames()).sort()).toEqual(namesIn(release))
+  })
+
+  it("fetches the default's organisms once, by no release, and another release's by name", async () => {
+    const asked: (string | null)[] = []
+    const record = ({ request }: { request: Request }) => {
+      const url = new URL(request.url)
+      if (url.pathname.endsWith('/refmap/organisms')) asked.push(url.searchParams.get('panther'))
+    }
+    server.events.on('request:start', record)
+    onTestFinished(() => server.events.removeListener('request:start', record))
+    const { user } = renderRoute('/refmap')
+    await releasesLoaded()
+    await organismsLoaded()
+
+    await choose(user, '20')
+    await organismsLoaded()
+
+    expect(asked).toEqual([null, '20'])
+  })
+
+  it('keeps an organism both releases list', async () => {
+    const { user } = renderRoute('/refmap')
+    await chooseOrganism(user)
+
+    await choose(user, '20')
+    await organismsLoaded()
+
+    expect(organismBox()).toHaveValue(ENDPU)
+    expect(organismBox()).toBeValid()
+  })
+
+  it("clears an organism the new release doesn't list, and says so", async () => {
+    const { user } = renderRoute('/refmap')
+    await chooseOrganism(user, 'ajell', 'Ajellomyces capsulatus (AJECA)')
+
+    await choose(user, '20')
+
+    await waitFor(() => expect(organismBox()).toHaveValue(''))
+    expect(organismBox()).toHaveAccessibleDescription(/AJECA isn’t in PANTHER 20/)
+  })
 })
 
 describe('after submitting', () => {

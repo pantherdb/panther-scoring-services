@@ -3,8 +3,10 @@ import { type FormEvent, useState } from 'react'
 
 import { service } from '@/app/services'
 import { APOE_SEQUENCE } from '@/components/apoe'
+import { ReleaseField } from '@/components/ReleaseField'
 import { SubmitAlert } from '@/components/SubmitAlert'
 import { FilledFromJob, useEditedInput } from '@/features/jobs'
+import { sentRelease, useServiceReleases } from '@/features/versions'
 
 import { checkHmmscore } from './checks'
 import { type Rejection, useSubmitHmmscore } from './useSubmitHmmscore'
@@ -14,13 +16,20 @@ type Errors = { sequence: string[]; form: string[] }
 
 const NO_ERRORS: Errors = { sequence: [], form: [] }
 
-// The HMM scoring form: one box, the example, and submitting. One box, so the draft is plain
-// state. The client checks run first; the API's errors then land on the same box.
+// The HMM scoring form: the release, one box, the example, and submitting. Little to hold, so
+// the draft is plain state. The client checks run first; the API's errors then land on the same
+// box.
 export function HmmscoreForm() {
   // From "Edit and resubmit", the earlier job's input, which the hook reads once, on mount. The
   // page remounts the form when it's opened again, so a new visit starts from its own state.
   const edited = useEditedInput('hmmscore')
   const [sequence, setSequence] = useState(edited?.sequence ?? '')
+  // The release picked, or the earlier job's. The release sent is derived from the versions
+  // report: the picked one if the service lists it, otherwise its default, or none while the
+  // report is unknown, so the form works without it.
+  const releases = useServiceReleases('hmmscore')
+  const [picked, setPicked] = useState(edited?.panther ?? '')
+  const release = sentRelease(releases, picked)
   const [filledFromJob, setFilledFromJob] = useState(edited !== undefined)
   const [errors, setErrors] = useState<Errors>(NO_ERRORS)
   const { submit, isSubmitting, failure, clearFailure } = useSubmitHmmscore(
@@ -31,6 +40,13 @@ export function HmmscoreForm() {
   function edit(text: string) {
     setSequence(text)
     setErrors(NO_ERRORS)
+    clearFailure()
+  }
+
+  // A message about the last release, the API's alert included, no longer applies.
+  function chooseRelease(next: string) {
+    setPicked(next)
+    setErrors(({ sequence }) => ({ sequence, form: [] }))
     clearFailure()
   }
 
@@ -46,7 +62,7 @@ export function HmmscoreForm() {
     // Nothing is sent when a check fails, so an earlier answer from the API mustn't stay beside
     // its message.
     clearFailure()
-    if (found.length === 0) void submit({ sequence })
+    if (found.length === 0) void submit({ sequence, panther: release })
   }
 
   return (
@@ -57,6 +73,15 @@ export function HmmscoreForm() {
           Use an example
         </Button>
       </div>
+      {releases && (
+        <ReleaseField
+          releases={releases.releases}
+          defaultRelease={releases.default}
+          value={release}
+          onChange={chooseRelease}
+          disabled={isSubmitting}
+        />
+      )}
       <Textarea
         label="Protein sequence"
         description="Plain residues, or FASTA with one header line. One protein."

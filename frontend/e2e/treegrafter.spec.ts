@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { APOE_SEQUENCE } from '../src/components/apoe'
 import { treegrafterResult } from '../src/mocks/data/jobs'
 import { expectNoSidewaysScroll } from './layout'
+import { chooseRelease } from './release'
 
 const BUILD_DETAILS = /localhost|127\.0\.0\.1|:\d{4,5}\b|VITE_|API_PROXY|npm |npx /
 const JOB_URL = /\/jobs\/[0-9a-f-]{36}$/
@@ -70,6 +71,7 @@ test(
   async ({ page }) => {
     const hit = treegrafterResult.hit!
     await openFormWithExample(page)
+    await chooseRelease(page, '19')
     const request = page.waitForRequest(
       request => request.url().endsWith('/api/v1/jobs') && request.method() === 'POST'
     )
@@ -77,10 +79,14 @@ test(
     await fields(page).submit.click()
 
     const body = (await request).postDataJSON() as unknown
-    expect(body).toEqual({ service: 'treegrafter', input: { sequence: APOE_SEQUENCE } })
+    expect(body).toEqual({
+      service: 'treegrafter',
+      input: { sequence: APOE_SEQUENCE, panther: '19' },
+    })
     await expect(page).toHaveURL(JOB_URL)
     const main = page.getByRole('main')
     await expect(main.getByRole('status')).toHaveText(/succeeded/i)
+    await expect(main.getByText('Results from PANTHER 19.')).toBeVisible()
     await expect(main.getByRole('link', { name: /pantherdb\.org.*new tab/i }).first()).toHaveText(
       hit.panther_id
     )
@@ -104,6 +110,8 @@ test(
     // behind other specs' jobs.
     test.setTimeout(150_000)
     await openFormWithExample(page)
+    // Release 19's golden node, on its fixture.
+    await chooseRelease(page, '19')
 
     await fields(page).submit.click()
 
@@ -114,6 +122,7 @@ test(
     await expect(main.getByRole('link', { name: /pantherdb\.org.*new tab/i }).first()).toHaveText(
       'PTHR18976:SF2'
     )
+    await expect(main.getByText('Results from PANTHER 19.')).toBeVisible()
     await expect(main.getByText('AN163', { exact: true })).toBeVisible()
     await expect(main.getByText('PTN002498710', { exact: true })).toBeVisible()
     await expect(main.getByRole('link', { name: /GO:0005543 on AmiGO/ })).toBeVisible()

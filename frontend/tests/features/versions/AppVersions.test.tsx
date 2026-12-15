@@ -71,6 +71,23 @@ describe('versions on every page', () => {
     expect(shown).not.toContainEqual(['csnp data', 'PANTHER 9'])
   })
 
+  it("shows a service's two releases as one entry, marking the default", async () => {
+    reportVersions({
+      ...reported,
+      data: [
+        { service: 'csnp', panther: '9', default: true },
+        { service: 'hmmscore', panther: '19', default: false },
+        { service: 'hmmscore', panther: '20', default: true },
+      ],
+    })
+    renderRoute('/')
+
+    expect((await shownVersions()).slice(-2)).toEqual([
+      ['csnp data', 'PANTHER 9'],
+      ['hmmscore data', 'PANTHER 19, PANTHER 20 (default)'],
+    ])
+  })
+
   it('shows a tool with a null version as not available, and the other tools', async () => {
     reportVersions({
       ...reported,

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { APOE_SEQUENCE } from '../src/components/apoe'
 import { hmmscoreResult } from '../src/mocks/data/jobs'
 import { expectNoSidewaysScroll } from './layout'
+import { chooseRelease } from './release'
 
 const BUILD_DETAILS = /localhost|127\.0\.0\.1|:\d{4,5}\b|VITE_|API_PROXY|npm |npx /
 const JOB_URL = /\/jobs\/[0-9a-f-]{36}$/
@@ -58,6 +59,7 @@ test(
   async ({ page }) => {
     const hit = hmmscoreResult.hit!
     await openFormWithExample(page)
+    await chooseRelease(page, '19')
     const request = page.waitForRequest(
       request => request.url().endsWith('/api/v1/jobs') && request.method() === 'POST'
     )
@@ -65,10 +67,11 @@ test(
     await fields(page).submit.click()
 
     const body = (await request).postDataJSON() as unknown
-    expect(body).toEqual({ service: 'hmmscore', input: { sequence: APOE_SEQUENCE } })
+    expect(body).toEqual({ service: 'hmmscore', input: { sequence: APOE_SEQUENCE, panther: '19' } })
     await expect(page).toHaveURL(JOB_URL)
     const main = page.getByRole('main')
     await expect(main.getByRole('status')).toHaveText(/succeeded/i)
+    await expect(main.getByText('Results from PANTHER 19.')).toBeVisible()
     const link = main.getByRole('link', { name: /opens in a new tab/i })
     await expect(link).toHaveText(hit.panther_id)
     await expect(link).toHaveAttribute('target', '_blank')
@@ -115,13 +118,22 @@ test(
     // The job can wait for the one running hmmscore job and a worker, behind other specs' jobs.
     test.setTimeout(90_000)
     await openFormWithExample(page)
+    // Release 19's hit, on its sample: chosen when the API offers more than one release, and sent
+    // either way.
+    await chooseRelease(page, '19')
+    const request = page.waitForRequest(
+      request => request.url().endsWith('/api/v1/jobs') && request.method() === 'POST'
+    )
 
     await fields(page).submit.click()
 
+    const body = (await request).postDataJSON() as { input: { panther?: string } }
+    expect(body.input.panther).toBe('19')
     await expect(page).toHaveURL(JOB_URL)
     const main = page.getByRole('main')
     // A search on the data sample takes about a second, but a cold start can take longer.
     await expect(main.getByRole('status')).toHaveText(/succeeded/i, { timeout: 60_000 })
+    await expect(main.getByText('Results from PANTHER 19.')).toBeVisible()
     await expect(main.getByRole('link', { name: /opens in a new tab/i })).toHaveText(
       'PTHR18976:SF2'
     )

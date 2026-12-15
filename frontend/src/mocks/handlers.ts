@@ -1,7 +1,7 @@
 import { http, HttpResponse, type AnyHandler } from 'msw'
 
 import { jobNotFound } from '@/mocks/data/jobs'
-import { organisms } from '@/mocks/data/organisms'
+import { organisms, organismsByRelease } from '@/mocks/data/organisms'
 import { species } from '@/mocks/data/species'
 import { versions } from '@/mocks/data/versions'
 import { createJob, pollJob } from '@/mocks/jobs'
@@ -23,11 +23,13 @@ function submittedIds(body: unknown): string[] {
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
 }
 
-// A refmap request's `input.organism`, or undefined when it has no string there.
-function submittedOrganism(body: unknown): string | undefined {
+// A request's string field in `input`, such as a refmap job's `organism` or any job's `panther`,
+// or undefined when it has no string there.
+function submittedText(body: unknown, field: string): string | undefined {
   const input = inputOf(body)
-  if (input === undefined || !('organism' in input)) return undefined
-  return typeof input.organism === 'string' ? input.organism : undefined
+  if (input === undefined || !(field in input)) return undefined
+  const value: unknown = (input as Record<string, unknown>)[field]
+  return typeof value === 'string' ? value : undefined
 }
 
 // Mock API handlers, shared by the dev server, the e2e build and Vitest.
@@ -36,15 +38,31 @@ export const handlers: AnyHandler[] = [
 
   http.get('/api/v1/csnp/species', () => HttpResponse.json(species)),
 
-  http.get('/api/v1/refmap/organisms', () => HttpResponse.json(organisms)),
+  // Each release's organisms, the default's without `?panther=`, and a 404 for any other release,
+  // as the API answers.
+  http.get('/api/v1/refmap/organisms', ({ request }) => {
+    const panther = new URL(request.url).searchParams.get('panther')
+    if (panther === null) return HttpResponse.json(organisms)
+    const listed = organismsByRelease[panther]
+    if (listed) return HttpResponse.json(listed)
+    return HttpResponse.json(
+      {
+        type: 'about:blank',
+        title: 'Not Found',
+        status: 404,
+        detail: "refmap doesn't serve that PANTHER release. It serves 19 or 20.",
+      },
+      { status: 404, headers: PROBLEM }
+    )
+  }),
 
   http.post('/api/v1/jobs', async ({ request }) => {
     const body: unknown = await request.json()
     const service =
       typeof body === 'object' && body !== null && 'service' in body ? body.service : undefined
-    // A csnp, refmap, hmmscore or treegrafter job is accepted as the API accepts it, and gets a mock result:
-    // a refmap job maps the IDs it was sent, against the organism it was sent. No input is
-    // validated.
+    // A csnp, refmap, hmmscore or treegrafter job is accepted as the API accepts it, and gets a
+    // mock result: a refmap job maps the IDs it was sent, against the organism it was sent, and
+    // each job names the release it was sent, or its service's default. No input is validated.
     if (
       service !== 'tools' &&
       service !== 'csnp' &&
@@ -69,7 +87,9 @@ export const handlers: AnyHandler[] = [
         { status: 422, headers: PROBLEM }
       )
     }
-    const job = createJob(service, submittedIds(body), submittedOrganism(body))
+    const job = createJob(service, submittedIds(body), submittedText(body, 'organism'), {
+      panther: submittedText(body, 'panther'),
+    })
     return HttpResponse.json(job, { status: 202, headers: { Location: `/api/v1/jobs/${job.id}` } })
   }),
 

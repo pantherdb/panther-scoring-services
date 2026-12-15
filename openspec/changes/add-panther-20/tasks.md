@@ -184,7 +184,7 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 
 ## 6. Step 3: deploy 20 before PANTHER 20's release
 
-- [ ] 6.1 `docs/deployment/runbook-server.md`:
+- [x] 6.1 `docs/deployment/runbook-server.md`:
   - each service's fetch, verify and classification-JSON commands, with `--panther 19` and `--panther 20`;
   - the disk each release needs;
   - treegrafter 19's fetch with `--annotations 2026-08-28`;
@@ -193,8 +193,8 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
   - checking each service's example on each release.
 
   Verify with `npx markdownlint-cli2`. Also run every new command, as written, against a local data folder with 19's data and 20's samples
-- [ ] 6.2 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden
-- [ ] 6.3 On the server, before PANTHER 20's release on 2026-12-15: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. This is the engine developer's. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against, for all three services, tree grafting included. If treegrafter's part was reverted out of #108 (5.13), deploy refmap's and hmmscore's without it, and tell the website's developer that treegrafter serves 19 only for now
+- [x] 6.2 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden
+- [x] 6.3 On the server, before PANTHER 20's release on 2026-12-15: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. This is the engine developer's. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against, for all three services, tree grafting included. If treegrafter's part was reverted out of #108 (5.13), deploy refmap's and hmmscore's without it, and tell the website's developer that treegrafter serves 19 only for now
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
 
@@ -264,7 +264,7 @@ The `api` job ran 807 tests, 24 skipped, and the `frontend` job found `schema.d.
 
 Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as an entry of its own, with a duplicate React key.
 
-**treegrafter's 20 joins #108 (2026-12-14),** since its PAINT file was vetted (Decisions, 2026-12-14). 20's data for all three services is fetched and verified on the server, with refmap 20's classification JSON built (`docs/deployment/2026-12-14-server.md`, not yet committed: #107 merged without it). It's on #108 in commits of its own: ffcbe35, the plan; ae68b74, 4.4; and abb9012, 5.13, which can be reverted on its own if #108 stalls.
+**treegrafter's 20 joins #108 (2026-12-14),** since its PAINT file was vetted (Decisions, 2026-12-14). 20's data for all three services is fetched and verified on the server, with refmap 20's classification JSON built (`docs/deployment/2026-12-14-server.md`). It's on #108 in commits of its own: ffcbe35, the plan; ae68b74, 4.4; and abb9012, 5.13, which can be reverted on its own if #108 stalls.
 
 - **4.4 is done,** by the session that pinned the PAINT release: the pin of release 2026-12-15, 20's fixture of PTHR18976, PTHR11442 and PTHR11034, cut with `data fixture`, 20's goldens, and the engine's treegrafter parity and data tests run over `PINNED`.
   - `pytest`: the engine's suite in `panther-engine:add-panther-20` on arm64, with tools required, 2,346 passed, none skipped; `test_treegrafter_parity.py` and `test_treegrafter_data.py` 99 passed on amd64 and on arm64; natively, 2,253 passed.
@@ -283,7 +283,39 @@ Until 5.4, our site's footer lists each of refmap's and hmmscore's releases as a
   - `frontend`: found `schema.d.ts` current.
   - The only data tests skipped are the two of every organism's refmap classification, as before, since CI doesn't build the classification JSON (`ci.yml`).
 
-Pull request #108 was approved on 2026-12-14, and `main` was merged in after #107. On #108, the frontend developer suggested that 6.1's runbook land with 6.3's deployment record, and the website's developer asked to hear as soon as 6.3 is done, and if `abb9012` is reverted. **Next:** merge #108. Then 6.3: switch the container to #108's image, verify treegrafter 20 in it without `--manifest`, and tell the website's developer on #108.
+Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, and merged that day, as `09eecda`. On #108, the frontend developer suggested that 6.1's runbook land with 6.3's deployment record, and the website's developer asked to hear as soon as 6.3 is done.
+
+**6.3 is done (2026-12-14):** `panther-api:09eecda` is deployed on the server (`docs/deployment/2026-12-14-server.md`).
+
+- In the new image, treegrafter 20's data verifies against the committed pin without `--manifest`: 0 missing and 0 differing. The startup log has no `ERROR` or `WARNING` line.
+- Every service's example ran as expected on each release it serves, cSNP on 9: ID mapping; HMM scoring, at 439.0 bits on 19 and 482.9 on 20; and TreeGrafter, at `AN163` on 19 and `AN113` on 20, in 40 s and 41 s. A release no service serves gets a `422`. Through the site, the runbook's Checking It Works passed, on 19, since the site sends no `panther`.
+- The website's developer was told on #108 the same day, tree grafting included.
+
+**6.1 is done (2026-12-14),** on #110 with 6.3's record, as the frontend developer suggested.
+
+- `runbook-server.md` gives:
+  - each service's fetch, verify and classification-JSON commands, for 19 and for 20, with each release's files;
+  - the disk each release needs;
+  - treegrafter 19's fetch with `--annotations 2026-08-28`;
+  - the container's `docker run`;
+  - step 3's order, as "Serving a New PANTHER Release";
+  - the rollback to `panther-api:6944a6e` and what it takes away;
+  - "Each Release, Through the API", with each release's expected results.
+- Run as written, in `panther-api:09eecda` on a Mac:
+  - refmap's fetch, `verify` and `build-json` for 19 and 20, from the real downloads into a scratch data folder: 1,533 and 1,457 organisms, with 677 MB and 671 MB in place. The native `build-json` gave the same bytes.
+  - treegrafter's `verify` for 19 and 20, against a local data folder with both full libraries: 0 missing and 0 differing.
+  - Each Release, Through the API, against a local container: every result as the runbook's table gives it.
+- Not run locally: hmmscore's fetch and `verify`, and treegrafter's fetch, which download 18 GB and 3 GB a release. Their 20 forms ran on the server on 2026-12-14 (the record), and their 19 forms are the earlier runbook's with `--panther 19` added.
+
+**6.2 is done (2026-12-14),** on `main` after #108 and #109, with compose's `api` and `web` built from it. `.data/` held both releases' refmap data and hmmscore samples, and TreeGrafter's full libraries for 19 and 20 rather than its fixtures, which give the same answers for APOE. From the site, the ID mapping, HMM scoring and TreeGrafter examples ran on 19 and on 20, six jobs. Each job page named its release, and each result matched that release's golden: `U1GCA1` and `U1GJ40` map differently on 20, APOE scores 439.0 bits on 19 and 482.9 on 20, and grafts at `AN163` on 19 and `AN113` on 20.
+
+**#110 was approved on 2026-12-14** by the frontend developer, with two points out of date once #109 merged, applied on #110. The runbook's Checking It Works now chooses each release on the forms of a site built from `4d5f87e` or later, with 20's results. The Next below updates the site's build before 7.1. The record's "the site needs no rebuild" stays: it was true of #108's deploy.
+
+**Next:**
+
+1. Update the site's build on the server from `main` at `4d5f87e` (#109) or later, with its dated deployment record, so the refmap, HMM scoring and TreeGrafter forms offer 19 and 20 before 7.1. The server serves the site as built files, way B in the runbook.
+2. Run TC 3.5, 4.4 and 5.4's steps there with 20 chosen, as asked on #109. Those cases are written for the mocks' organisms and results, so check them against the runbook's Checking It Works: each job page says "Results from PANTHER 20.", and the footer lists each of the three as "PANTHER 19 (default), PANTHER 20" (the frontend developer, #109).
+3. Step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
 
 **Step 3, 5.4 to 5.12, the frontend (2026-12-14),** is on `feat/add-panther-20-step-3-frontend`, with #108 merged in on 2026-12-14. Its first commit is the API developer's docs note after #106 (b7db95e, stranded on step 1's branch after it merged), cherry-picked.
 
@@ -304,7 +336,7 @@ The checks pass after the merge:
 - Playwright in mock mode, 54 passed on both projects;
 - Playwright in api mode, 64 passed on both projects, against `panther-api` built from this branch on port 8001. That API lists 19 and 20 for the three services, with only 19's data in `.data/`, so the specs' choice of 19 is what lets them pass.
 
-`routeErrors.test.tsx` timed out once in a full run, then passed alone three times and in the next full run: the load timeouts `docs/testing/frontend.md` describes. **Next:** review and merge this branch's pull request before 7.1, so the e2e specs name 19 before the default moves.
+`routeErrors.test.tsx` timed out once in a full run, then passed alone three times and in the next full run: the load timeouts `docs/testing/frontend.md` describes. Pull request #109 merged on 2026-12-14, before 7.1, so the e2e specs name 19 before the default moves.
 
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 
@@ -321,8 +353,7 @@ The example still shows a subfamily, a family and no hit on 20, so it can stay. 
 
 ### Blockers
 
-- **6.3** waits on #108's merge.
-- **Step 4 (7.1 to 7.4)** waits on PANTHER 20's release on 2026-12-15, and on step 3 for all three services. It can slip past that day without affecting the website (design.md, Risks).
+- **Step 4 (7.1 to 7.5)** waits on PANTHER 20's release on 2026-12-15. Step 3 is deployed for all three services. It can slip past that day without affecting the website (design.md, Risks).
 
 ### Decisions (group 1)
 
@@ -359,7 +390,7 @@ From the reviews on #102, which merged on 2026-12-11:
 
 - **treegrafter's 20 joins step 3, on #108** (the engine developer). Its PAINT file was vetted on 2026-12-14: release 2026-12-15 at `paint/20.0/2026-12-15/`, 20,665,689 bytes, sha256 `de7f9021…`, from GO's 2026-08-05 release. So treegrafter's 20 ships with refmap's and hmmscore's in one deploy, with its default 19, and its default flips with theirs (7.5, in 7.1's pull request). This supersedes 7.5's separate deploy after the release (design.md, decision 9). Its part of #108 goes in commits of its own, so it can be reverted out if its CI or review stalls (design.md, Risks).
 - **20's fixture keeps PTHR18976, PTHR11442 and PTHR11034** (the engine developer), 19's three families.
-- **The deployment record isn't in #108.** It records the deploy of #108's image, so it's finished after #108 merges. It wasn't added to #107 either, which merged on 2026-12-14 without it. 20's data for all three services was fetched and verified on the server on 2026-12-14 with `panther-api:6944a6e`, treegrafter's with `--manifest` naming this branch's uncommitted pin, since `6944a6e` doesn't pin 20's annotation release.
+- **The deployment record isn't in #108.** It records the deploy of #108's image, so it's finished after #108 merges. It wasn't added to #107 either, which merged on 2026-12-14 without it. It went in a pull request of its own after the deploy (user, 2026-12-14), recording the deploy too. 20's data for all three services was fetched and verified on the server on 2026-12-14 with `panther-api:6944a6e`, treegrafter's with `--manifest` naming this branch's uncommitted pin, since `6944a6e` doesn't pin 20's annotation release.
 
 ### Failed approaches
 

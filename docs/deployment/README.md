@@ -14,7 +14,7 @@ How the service gets deployed, and a record of each deployment.
 | Runbook | What it covers |
 | ------- | -------------- |
 | [runbook-pages.md](runbook-pages.md) | Publishing the frontend to GitHub Pages, pointed at the API. Not used: the frontend is served from our server, and the workflow was removed on 2026-12-08 |
-| [runbook-server.md](runbook-server.md) | Building the frontend on our server with Docker, and serving it beside the API |
+| [runbook-server.md](runbook-server.md) | Building the frontend on our server with Docker, and serving it beside the API; the API's data for each PANTHER release, its container, serving a new release, and checking each release |
 
 ## What a Deployment Record Includes
 

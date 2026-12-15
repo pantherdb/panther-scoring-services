@@ -126,83 +126,172 @@ The same as the `web` image's nginx config, `frontend/nginx/default.conf.templat
 
 ## The API's Data
 
-The API reads each service's data from the folder `PANTHER_DATA_DIR` names, mounted read-only into its container: the cSNP data under `csnp/`; for ID mapping, the refmap data under `refmap/19/`, PANTHER 19's generic mapping release; for HMM scoring, PANTHER 19's HMM library under `hmmscore/19/` ([below](#the-hmm-library)); and for TreeGrafter, PANTHER 19's TreeGrafter library and a PAINT annotation release under `treegrafter/19/` ([below](#the-treegrafter-data)). Until the refmap data is there, every `refmap` job fails with the generic error, and the API's log says at startup which files are missing (`refmap jobs for PANTHER 19 will fail until the refmap data is in place: …`); everything else works.
+The API reads each service's data from the folder `PANTHER_DATA_DIR` names, mounted read-only into its container, with a folder for each PANTHER release it serves: 19 and 20 for refmap, hmmscore and treegrafter. The cSNP data, frozen at PANTHER 9, is under `csnp/`. For ID mapping, each release's generic mapping data is under `refmap/<release>/`; for HMM scoring, its HMM library is under `hmmscore/<release>/` ([below](#the-hmm-library)); and for TreeGrafter, its TreeGrafter library and a PAINT annotation release are under `treegrafter/<release>/` ([below](#the-treegrafter-data)). Until a release's data is there, that service's jobs on that release fail with the generic error, and the API's log says at startup which files are missing, naming the service and the release (`refmap jobs for PANTHER 20 will fail until the refmap data is in place: …`); everything else works.
 
-Fetch it into the same folder once, before or with the deploy that wires `refmap` in. The server's outbound HTTPS goes through a TLS-inspecting proxy whose CA the container doesn't trust: the CA secret is used only while the image builds, and leaves nothing in it. So download the release on the host, which trusts the CA, then hand the local copies to the engine's CLI in the API image, as the user who owns the data folder. From a new, empty folder:
+Each release needs this much room in the data folder, measured on our server where it says so ([2026-12-14-server.md](2026-12-14-server.md#disk)):
+
+| Service | PANTHER 19 | PANTHER 20 |
+| ------- | ---------- | ---------- |
+| refmap | About 680 MB, 176 MB of it the classification JSON | 671 MB with the classification JSON, on the server |
+| hmmscore | 67 GB | 61 GB, on the server |
+| treegrafter | About 4.4 GB for the library, plus 320 MB per prepared annotation release | 4.4 GB with one prepared release, on the server |
+
+The downloads need room of their own until they're deleted: 18.5 GB for 19's HMM library tarball and 18.1 GB for 20's, about 3 GB for each TreeGrafter library, and less than 200 MB for the rest. `hmmscore data fetch` also writes the library into a temporary folder in the data folder before moving it into place. Check `df -h <the data folder>` before fetching a release.
+
+Fetch each release once, before or with the deploy that serves it. The server's outbound HTTPS goes through a TLS-inspecting proxy whose CA the container doesn't trust: the CA secret is used only while the image builds, and leaves nothing in it. So download each release on the host, which trusts the CA, then hand the local copies to the engine's CLI in the API image, as the user who owns the data folder. Both releases' refmap files have the same names, so use a new, empty folder for each. For PANTHER 19:
 
 ```bash
 curl -fO https://data.pantherdb.org/ftp/generic_mapping/archive/2024-06-20/panther_classifications.tar.gz
 curl -fO https://data.pantherdb.org/ftp/generic_mapping/archive/2024-06-20/stats
 docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
-  panther-engine refmap data fetch --data-dir /fetch \
+  panther-engine refmap data fetch --data-dir /fetch --panther 19 \
   --tarball /release/panther_classifications.tar.gz --stats /release/stats
 ```
 
-It checks each copy's size and sha256 against the pinned manifest, then every file it writes, and writes nothing under `refmap/19/` unless every file matches. Run again, it writes nothing and only checks the files. The downloaded copies can be deleted afterwards. On a host whose container can reach `data.pantherdb.org` directly, leave out the second `-v`, `--tarball` and `--stats`, and it downloads the release itself. The API reads the data when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. The data changes only with a new manifest in the engine; [api.md, The refmap Data](../testing/api.md#the-refmap-data) has the details.
+For PANTHER 20:
 
-`GET /refmap/organisms/{code}/classification` sends each organism's classification as a gzipped JSON file built from those files, `refmap/19/classification_json/<code>.json.gz`, 176 MB in all. Build it on the server, in the API image as `fetch` runs, or on any machine with the same release, such as the HPC system, and copy it.
+```bash
+curl -fO https://data.pantherdb.org/ftp/generic_mapping/archive/2026-12-15/panther_classifications.tar.gz
+curl -fO https://data.pantherdb.org/ftp/generic_mapping/archive/2026-12-15/stats
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
+  panther-engine refmap data fetch --data-dir /fetch --panther 20 \
+  --tarball /release/panther_classifications.tar.gz --stats /release/stats
+```
+
+It checks each copy's size and sha256 against that release's pin in the engine (`refmap/pins/<release>.json`), then every file it writes, and writes nothing under `refmap/<release>/` unless every file matches. Run again, it writes nothing and only checks the files. The user it runs as must be able to write to `refmap/` itself: on our server, refmap's 19 data predated the engine's `fetch`, and fetching 20 stopped with `Permission denied` until `chown` gave that user `refmap/`'s top level ([2026-12-14-server.md](2026-12-14-server.md#manual-steps)). The downloaded copies can be deleted afterwards. On a host whose container can reach `data.pantherdb.org` directly, leave out the second `-v`, `--tarball` and `--stats`, and it downloads the release itself.
+
+To check a release already in place, run `verify` in the same `docker run`, without the second `-v`:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine refmap data verify --data-dir /fetch --panther 19
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine refmap data verify --data-dir /fetch --panther 20
+```
+
+The API reads the data when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. The data changes only with a new pin in the engine; [api.md, The refmap Data](../testing/api.md#the-refmap-data) has the details.
+
+`GET /refmap/organisms/{code}/classification` sends each organism's classification as a gzipped JSON file built from those files, `refmap/<release>/classification_json/<code>.json.gz`, 176 MB in all for 19. Build it for each release on the server, in the API image as `fetch` runs, or on any machine with the same release, such as the HPC system, and copy it.
 
 **On the server,** as the user who owns the data folder. No copy is needed: the build writes each file beside its target and renames it into place, so the API never sends a half-written one:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
-  panther-engine refmap data build-json --data-dir /fetch
+  panther-engine refmap data build-json --data-dir /fetch --panther 19
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine refmap data build-json --data-dir /fetch --panther 20
 ```
 
 **Elsewhere,** such as the HPC system, with the engine installed there:
 
 ```bash
-panther-engine refmap data build-json --data-dir <the data folder>
+panther-engine refmap data build-json --data-dir <the data folder> --panther 19
+panther-engine refmap data build-json --data-dir <the data folder> --panther 20
 ```
 
-Then copy `classification_json/` into the server's `refmap/19/` so that no file is ever half-written where the API reads it: `rsync --delay-updates` writes each file beside its target and renames them into place only once every one has arrived, so a request during the copy gets the old file or the new one, never a truncated one. `-p` with `--chmod` sets every file's mode, new or replaced, so the API's user can read them whatever the receiving account's umask; without `-p`, rsync leaves a replaced file's mode as it was and masks a new one's, and a file the API can't read answers the generic error though the startup check, which only looks for each file, reports nothing missing:
+Then copy each release's `classification_json/` into the server's `refmap/<release>/` so that no file is ever half-written where the API reads it: `rsync --delay-updates` writes each file beside its target and renames them into place only once every one has arrived, so a request during the copy gets the old file or the new one, never a truncated one. `-p` with `--chmod` sets every file's mode, new or replaced, so the API's user can read them whatever the receiving account's umask; without `-p`, rsync leaves a replaced file's mode as it was and masks a new one's, and a file the API can't read answers the generic error though the startup check, which only looks for each file, reports nothing missing. For release 20:
 
 ```bash
-rsync -rtp --delay-updates --chmod=D755,F644 <the data folder>/refmap/19/classification_json/ \
-  <server>:<the server's data folder>/refmap/19/classification_json/
+rsync -rtp --delay-updates --chmod=D755,F644 <the data folder>/refmap/20/classification_json/ \
+  <server>:<the server's data folder>/refmap/20/classification_json/
 ```
 
-Don't use `cp` or `scp` into the live folder: they write the server's copy in place. The build takes about a minute, and the same release gives the same bytes. Until the files are there, that endpoint answers the generic error, and the API's startup log says how many are missing (`refmap classifications for PANTHER 19 will fail until the classification JSON is built …`). Build them again whenever the refmap data changes.
+Don't use `cp` or `scp` into the live folder: they write the server's copy in place. The build takes about a minute, and the same release gives the same bytes. Until a release's files are there, that endpoint answers the generic error for it, and the API's startup log says how many are missing (`refmap classifications for PANTHER 20 will fail until the classification JSON is built …`). Build them again whenever that release's refmap data changes.
 
 ### The HMM Library
 
-HMM scoring reads PANTHER 19's HMM library, `PANTHER19.0_hmmscoring.tgz` on `data.pantherdb.org`, a tarball of 18.5 GB that unpacks to 67 GB under `hmmscore/19/`: the README, `globals/` (`names.tab` and the four pressed `binHmm` files) and a model file for each of the 143,693 families and subfamilies under `books/`. Until it's there, every `hmmscore` job fails with the generic error, and the API's log says at startup what's missing (`hmmscore jobs will fail until the hmmscore data is in place: …`); everything else works.
+HMM scoring reads each release's HMM library, a tarball on `data.pantherdb.org`:
 
-Fetch it once, before or with the deploy that wires `hmmscore` in, as the refmap data is: download the tarball on the host, which trusts the proxy's CA, then hand the local copy to the engine's CLI in the API image, as the user who owns the data folder. From a new, empty folder with room for the tarball:
+| Release | Tarball | In place | Model files |
+| ------- | ------- | -------- | ----------: |
+| 19 | `hmm_scoring/19.0/PANTHER19.0_hmmscoring.tgz`, 18.5 GB | 67 GB under `hmmscore/19/` | 143,693 |
+| 20 | `hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz`, 18.1 GB | 61 GB under `hmmscore/20/` | 133,525 |
+
+Each unpacks to the README, `globals/` (`names.tab` and the four pressed `binHmm` files) and a model file for each family and subfamily under `books/`. Until a release's library is there, `hmmscore` jobs on that release fail with the generic error, and the API's log says at startup what's missing (`hmmscore jobs for PANTHER 20 will fail until the hmmscore data is in place: …`); everything else works.
+
+Fetch each release once, before or with the deploy that serves it, as the refmap data is: download the tarball on the host, which trusts the proxy's CA, then hand the local copy to the engine's CLI in the API image, as the user who owns the data folder. From a folder with room for the tarball, one release at a time. For PANTHER 19:
 
 ```bash
 curl -fO -C - https://data.pantherdb.org/ftp/hmm_scoring/19.0/PANTHER19.0_hmmscoring.tgz
 docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
-  panther-engine hmmscore data fetch --data-dir /fetch --tarball /release/PANTHER19.0_hmmscoring.tgz
+  panther-engine hmmscore data fetch --data-dir /fetch --panther 19 --tarball /release/PANTHER19.0_hmmscoring.tgz
 ```
 
-`-C -` resumes a download that stopped. `fetch` checks the tarball's size and sha256 against release 19's pin in the engine (`hmmscore/pins/19.json`), keeps only what scoring reads, and checks every file it writes, in a temporary folder inside the data folder, before moving any into place: the data folder needs room for the library while it's written, and the user `fetch` runs as must be able to write to the data folder itself, not only `hmmscore/`. On the server, the data folder belonged to root, and `fetch` stopped with `Permission denied` until `chown` gave its top level to that user ([2026-11-20-server.md](2026-11-20-server.md)). It writes nothing under `hmmscore/19/` unless every file matches, and run again, it only checks the files. `panther-engine hmmscore data verify --data-dir /fetch`, in the same `docker run`, checks a folder already in place. The tarball can be deleted afterwards. The API reads the library when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. [engine.md, The hmmscore Full Library](../testing/engine.md#the-hmmscore-full-library) has the details.
+For PANTHER 20:
 
-### The TreeGrafter Data
+```bash
+curl -fO -C - https://data.pantherdb.org/ftp/hmm_scoring/20.0/PANTHER20.0_hmmscoring.tgz
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
+  panther-engine hmmscore data fetch --data-dir /fetch --panther 20 --tarball /release/PANTHER20.0_hmmscoring.tgz
+```
 
-TreeGrafter reads PANTHER 19's TreeGrafter library, `PANTHER19.0_data_trees_hmms_only.tar.gz` on `data.pantherdb.org`, 3.07 GB, and one PAINT annotation release, about 24 MB, under `treegrafter/19/`: about 4.4 GB for the library and 320 MB per prepared release. Until they're there, every `treegrafter` job fails with the generic error, and the API's log says at startup what's missing (`treegrafter jobs will fail until the treegrafter data is in place: …`); everything else works.
+`-C -` resumes a download that stopped. `fetch` checks the tarball's size and sha256 against that release's pin in the engine (`hmmscore/pins/<release>.json`), keeps only what scoring reads, and checks every file it writes, in a temporary folder inside the data folder, before moving any into place: the data folder needs room for the library while it's written, and the user `fetch` runs as must be able to write to the data folder itself, not only `hmmscore/`. On the server, the data folder belonged to root, and `fetch` stopped with `Permission denied` until `chown` gave its top level to that user ([2026-11-20-server.md](2026-11-20-server.md)). It writes nothing under `hmmscore/<release>/` unless every file matches, and run again, it only checks the files. On the server, 20's took 6 min 18 s. The tarball can be deleted afterwards.
 
-Fetch them once, before or with the deploy that wires `treegrafter` in, with the engine's CLI in the API image, as the user who owns the data folder:
+To check a release already in place:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
-  panther-engine treegrafter data fetch --data-dir /fetch
+  panther-engine hmmscore data verify --data-dir /fetch --panther 19
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine hmmscore data verify --data-dir /fetch --panther 20
 ```
 
-`fetch` downloads the library and the current annotation release, checks both against release 19's pins in the engine (`treegrafter/pins/19.json`), prepares the release and makes it active. Preparing a release takes about 1.4 GB of memory.
+If `fetch` runs in a detached container (`docker run -d`), wait for it to exit (`docker wait <the container>`) before running `verify`: `fetch` moves files into `hmmscore/<release>/` only at the end, so a `verify` while it runs lists files as missing ([2026-12-14-server.md](2026-12-14-server.md#manual-steps)). The API reads the library when a job runs, so it needs no restart, though its startup line keeps saying the data is missing until the next one. [engine.md, The hmmscore Full Library](../testing/engine.md#the-hmmscore-full-library) has the details.
 
-On our server, the container can't download through the proxy, so download the library and the release on the host, as for the HMM library, and hand `fetch` the local copies. From a new, empty folder with room for the 3.07 GB tarball:
+### The TreeGrafter Data
+
+TreeGrafter reads each release's TreeGrafter library and one of its PAINT annotation releases, under `treegrafter/<release>/`: about 4.4 GB for the library and 320 MB per prepared annotation release.
+
+| Release | Library | Families | Active annotation release |
+| ------- | ------- | -------: | ------------------------- |
+| 19 | `downloads/TreeGrafter/PANTHER19.0_data_trees_hmms_only.tar.gz`, 3.07 GB | 15,683 | 2026-08-28, from GO's 2026-08-05, about 24 MB |
+| 20 | `downloads/TreeGrafter/PANTHER20.0_data.tar.gz`, 3.04 GB | 15,790 | 2026-12-15, from GO's 2026-08-05, about 21 MB |
+
+Until a release's data is there, `treegrafter` jobs on that release fail with the generic error, and the API's log says at startup what's missing (`treegrafter jobs for PANTHER 20 will fail until the treegrafter data is in place: …`); everything else works.
+
+Fetch each release once, before or with the deploy that serves it, with the engine's CLI in the API image, as the user who owns the data folder:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine treegrafter data fetch --data-dir /fetch --panther 19 --annotations 2026-08-28
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine treegrafter data fetch --data-dir /fetch --panther 20 --annotations 2026-12-15
+```
+
+`fetch` downloads the library and the annotation release `--annotations` names, checks both against that release's pins in the engine (`treegrafter/pins/<release>.json`, which lists the pinned annotation releases), prepares the annotation release and makes it active. Preparing a release takes about 1.4 GB of memory. Always name the annotation release for 19: without `--annotations`, `fetch` takes the one `paint/current/` holds, and once that's 20's, fetching 19 stops, since 20's isn't one of 19's pins.
+
+On our server, the container can't download through the proxy, so download each release's library and annotation release on the host, as for the HMM library, and hand `fetch` the local copies. Both releases' annotation files have the same name, so use a new, empty folder for each, with room for the library's tarball. For PANTHER 19:
 
 ```bash
 curl -fO -C - https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER19.0_data_trees_hmms_only.tar.gz
 curl -fO https://data.pantherdb.org/ftp/downloads/paint/19.0/2026-08-28/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
 docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
-  panther-engine treegrafter data fetch --data-dir /fetch \
+  panther-engine treegrafter data fetch --data-dir /fetch --panther 19 \
   --library /release/PANTHER19.0_data_trees_hmms_only.tar.gz \
   --annotations 2026-08-28 --annotation-file /release/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
 ```
 
-`--annotations` names the pinned release to make active, here 2026-08-28; release 19's pin file, `treegrafter/pins/19.json`, lists the pinned releases. On the server, this took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)). The downloaded copies can be deleted afterwards. `panther-engine treegrafter data verify --data-dir /fetch` checks a folder already in place. [engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
+For PANTHER 20:
+
+```bash
+curl -fO -C - https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER20.0_data.tar.gz
+curl -fO https://data.pantherdb.org/ftp/downloads/paint/20.0/2026-12-15/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch -v "$PWD:/release:ro" <the API image> \
+  panther-engine treegrafter data fetch --data-dir /fetch --panther 20 \
+  --library /release/PANTHER20.0_data.tar.gz \
+  --annotations 2026-12-15 --annotation-file /release/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
+```
+
+On the server, 19's took 1 min 47 s ([2026-12-07-server.md](2026-12-07-server.md#manual-steps)) and 20's 1 min 41 s ([2026-12-14-server.md](2026-12-14-server.md#manual-steps)). The downloaded copies can be deleted afterwards. To check a release already in place:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine treegrafter data verify --data-dir /fetch --panther 19
+docker run --rm --user "$(id -u):$(id -g)" -v <the data folder>:/fetch <the API image> \
+  panther-engine treegrafter data verify --data-dir /fetch --panther 20
+```
+
+[engine.md, The treegrafter Data](../testing/engine.md#the-treegrafter-data) has the details, and how to move to a newer annotation release.
 
 ### The API's Settings
 
@@ -216,7 +305,31 @@ The five `treegrafter` settings do the same for a graft: `PANTHER_API_TREEGRAFTE
 
 Start the API's container with an init process: `--init` on its `docker run`, as compose's `init: true` does for the `api` service. When a worker process dies, however it dies, the kernel kills the tool it was running (`hmmscan`, `hmmsearch`, `blastp` or `epa-ng`), so no search or graft runs on without its time limit: the engine starts each search tool with `PR_SET_PDEATHSIG` (`wire-hmmscore`, design.md, decision 9). The killed tool is left to the container's first process to reap. Without an init, that's the API, which doesn't, so each such tool stays a zombie until the container restarts: harmless, but it shouldn't build up.
 
-**Rolling the API back:** run the previous image, as for the `web` container. But once the PANTHER website names the release in its calls (`panther`, `add-panther-20`), never roll back to an API image from before that change: it refuses the field, so every call from the website gets a `422`. The dated deployment record of the change names the oldest image that's safe to roll back to. The frontend works with any API image from that one on.
+It runs as `panther-api`, published on the server's loopback only, with the data folder mounted read-only. To replace it with another image, keeping its settings (`docker inspect panther-api` shows them):
+
+```bash
+docker stop panther-api && docker rm panther-api
+docker run -d --name panther-api --init --restart unless-stopped -p 127.0.0.1:8000:8000 \
+  -v <the data folder>:/data:ro -e PANTHER_DATA_DIR=/data \
+  -e PANTHER_API_JOB_WORKERS=4 -e PANTHER_API_CORS_ORIGINS=<the allowed origins> \
+  <the API image>
+```
+
+Jobs are kept in the API's memory, so a job still running when it stops is lost. Check its log afterwards: `docker logs panther-api 2>&1 | grep -E 'ERROR|WARNING|will fail'` prints nothing when every release's data is in place.
+
+**Rolling the API back:** run the previous image, as for the `web` container. But once the PANTHER website names the release in its calls (`panther`, `add-panther-20`), never roll back to an API image from before that change: it refuses the field, so every call from the website gets a `422`. The dated deployment record of the change names the oldest image that's safe to roll back to, `panther-api:6944a6e` ([2026-12-11-server.md](2026-12-11-server.md#rolling-back)). The frontend works with any API image from that one on.
+
+**Rolling back to `panther-api:6944a6e` once 20 is served** takes 20 away: that image serves 19 alone and ignores the `*/20/` folders, so the PANTHER 20 site's calls, which name 20, get a `422` until an image serving 20 is back. Leave the `*/20/` folders in place.
+
+### Serving a New PANTHER Release
+
+PANTHER 20 was added beside 19 this way on 2026-12-14 ([2026-12-14-server.md](2026-12-14-server.md)):
+
+1. **Check the disk** for the new release's folders and its downloads ([The API's Data](#the-apis-data)).
+2. **Load the image that serves it** beside the running one. An image can fetch a release it pins before it serves it, so the data can come first, but verify with the image you'll deploy.
+3. **Fetch and verify the new release's data for each service while the running container serves:** it ignores the folders of a release it doesn't serve. Build refmap's classification JSON for it too.
+4. **Switch the container** to the new image, with the same settings ([The API's Container](#the-apis-container)), and check its log.
+5. **Check each service's example on each release** ([Each Release, Through the API](#each-release-through-the-api)), then the site ([Checking It Works](#checking-it-works)).
 
 ## Checking It Works
 
@@ -225,12 +338,47 @@ After either way, against the site's address:
 - [ ] `/` shows the home page, with the four services.
 - [ ] Reloading a job's page, `/jobs/<id>`, shows the job, not the web server's 404.
 - [ ] `/api/v1/health` returns `{"status":"ok"}` through the site.
-- [ ] The footer shows the API's versions, not "unavailable". If it says "unavailable" while `/` works, check `API_UPSTREAM`.
+- [ ] The footer shows the API's versions, not "unavailable". If it says "unavailable" while `/` works, check `API_UPSTREAM`. A service with more than one release lists them as one entry, the default marked, such as "PANTHER 19 (default), PANTHER 20".
 - [ ] A cSNP job, such as the form's example, runs to **Succeeded**.
 - [ ] An ID mapping job, such as the form's example, runs to **Succeeded**, with six mappings.
 - [ ] An HMM scoring job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2`, **APOLIPOPROTEIN E**.
-- [ ] A TreeGrafter job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2` and **Graft node** `AN163`.
+- [ ] A TreeGrafter job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2` and **Graft node** `AN163` on 19, or `AN113` on 20.
+- [ ] **Each release:** where the API serves more than one release of a service, its form offers them, with the default chosen. Run the ID mapping, HMM scoring and TreeGrafter examples again with each other release chosen. Each job page says "Results from PANTHER <release>.", and gives that release's results from the table in [Each Release, Through the API](#each-release-through-the-api): on 20, `U1GCA1` at `PTHR21058:SF3` and `U1GJ40` at `PTHR13401:SF3`, a **Bit score** of 482.9, and **Graft node** `AN113`. A site built before #109 (`4d5f87e`) offers no choice: its forms send no `panther`, so its jobs read the default.
 - [ ] The page has no **Mock data** banner.
+
+### Each Release, Through the API
+
+Whatever the site's build, check each release the API serves against the API itself too, from the server's checkout of this repository, which has the forms' example, human APOE. This can run before the site is updated, and it checks a release the API doesn't serve, which the site never sends:
+
+```bash
+API=http://localhost:8000/api/v1
+curl -s "$API/versions"
+curl -s "$API/refmap/organisms?panther=19" | grep -o '"code":' | wc -l
+curl -s "$API/refmap/organisms?panther=20" | grep -o '"code":' | wc -l
+APOE=$(grep -v '^>' engine/tests/golden/hmmscore/example/apoe.fasta | tr -d '\n')
+curl -s -H 'Content-Type: application/json' "$API/jobs" \
+  -d '{"service":"refmap","input":{"organism":"ENDPU","ids":["U1G4Q5","U1GCA1","U1HRR6","U1GLV9","U1GJ40","U1HQ27"],"panther":"20"}}'
+curl -s -H 'Content-Type: application/json' "$API/jobs" \
+  -d "{\"service\":\"hmmscore\",\"input\":{\"sequence\":\"$APOE\",\"panther\":\"20\"}}"
+curl -s -H 'Content-Type: application/json' "$API/jobs" \
+  -d "{\"service\":\"treegrafter\",\"input\":{\"sequence\":\"$APOE\",\"panther\":\"20\"}}"
+curl -s "$API/jobs/<the job's id>"
+```
+
+Submit each job again with `"panther":"19"`, and poll each until its `status` is `succeeded`. A graft takes about 40 s on the server.
+
+- [ ] The versions report's `data` lists `csnp` 9, then 19 and 20 for each of `refmap`, `hmmscore` and `treegrafter`, with `"default": true` on each service's default release.
+- [ ] Each job's `versions.data` names the release it read.
+- [ ] Each release gives what its goldens give:
+
+  | Check | PANTHER 19 | PANTHER 20 |
+  | ----- | ---------- | ---------- |
+  | refmap's organisms | 1,533 | 1,457 |
+  | ID mapping, ENDPU's six IDs | `U1GCA1` at `PTHR21058:SF0`, and `U1GJ40` at the family `PTHR13401` | `U1GCA1` at `PTHR21058:SF3`, and `U1GJ40` at `PTHR13401:SF3`. The other four as on 19 |
+  | HMM scoring, APOE | `PTHR18976:SF2`, **APOLIPOPROTEIN E**, at 439.0 bits | The same subfamily, at 482.9 bits |
+  | TreeGrafter, APOE | `PTHR18976:SF2`, at `AN163`, with annotation release 2026-08-28 | The same subfamily, at `AN113`, with 2026-12-15 |
+
+- [ ] A release the API doesn't serve, such as `"21"`, gets a `422` on `panther` naming the releases it does.
 
 ## Changing Things Later
 

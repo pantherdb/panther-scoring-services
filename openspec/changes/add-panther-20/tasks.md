@@ -193,7 +193,7 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
   - checking each service's example on each release.
 
   Verify with `npx markdownlint-cli2`. Also run every new command, as written, against a local data folder with 19's data and 20's samples
-- [ ] 6.2 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden
+- [x] 6.2 Integration: compose with `.data/` holding both releases' refmap data, hmmscore samples and treegrafter fixtures. Submit one job for each service on each release from the site. Each job page names the release, and each result matches that release's golden
 - [x] 6.3 On the server, before PANTHER 20's release on 2026-12-15: check the disk, fetch and verify 20 for each service with the new image, build refmap 20's classification JSON, and switch the container. This is the engine developer's. Check the startup log for no missing release, run each service's example on each release, and write the dated deployment record with 20's timings beside 19's. Then tell the website's developer that 20 is ready to test against, for all three services, tree grafting included. If treegrafter's part was reverted out of #108 (5.13), deploy refmap's and hmmscore's without it, and tell the website's developer that treegrafter serves 19 only for now
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
@@ -307,7 +307,9 @@ Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, 
   - Each Release, Through the API, against a local container: every result as the runbook's table gives it.
 - Not run locally: hmmscore's fetch and `verify`, and treegrafter's fetch, which download 18 GB and 3 GB a release. Their 20 forms ran on the server on 2026-12-14 (the record), and their 19 forms are the earlier runbook's with `--panther 19` added.
 
-**Next:** 6.2, the compose integration check. Then step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
+**6.2 is done (2026-12-14),** on `main` after #108 and #109, with compose's `api` and `web` built from it. `.data/` held both releases' refmap data and hmmscore samples, and TreeGrafter's full libraries for 19 and 20 rather than its fixtures, which give the same answers for APOE. From the site, the ID mapping, HMM scoring and TreeGrafter examples ran on 19 and on 20, six jobs. Each job page named its release, and each result matched that release's golden: `U1GCA1` and `U1GJ40` map differently on 20, APOE scores 439.0 bits on 19 and 482.9 on 20, and grafts at `AN163` on 19 and `AN113` on 20.
+
+**Next:** step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
 
 **Step 3, 5.4 to 5.12, the frontend (2026-12-14),** is on `feat/add-panther-20-step-3-frontend`, with #108 merged in on 2026-12-14. Its first commit is the API developer's docs note after #106 (b7db95e, stranded on step 1's branch after it merged), cherry-picked.
 
@@ -328,7 +330,7 @@ The checks pass after the merge:
 - Playwright in mock mode, 54 passed on both projects;
 - Playwright in api mode, 64 passed on both projects, against `panther-api` built from this branch on port 8001. That API lists 19 and 20 for the three services, with only 19's data in `.data/`, so the specs' choice of 19 is what lets them pass.
 
-`routeErrors.test.tsx` timed out once in a full run, then passed alone three times and in the next full run: the load timeouts `docs/testing/frontend.md` describes. **Next:** review and merge this branch's pull request before 7.1, so the e2e specs name 19 before the default moves.
+`routeErrors.test.tsx` timed out once in a full run, then passed alone three times and in the next full run: the load timeouts `docs/testing/frontend.md` describes. Pull request #109 merged on 2026-12-14, before 7.1, so the e2e specs name 19 before the default moves.
 
 **For 5.6, refmap 20 and the form's example (2026-12-10).** ENDPU is in 20: 9,228 IDs, as in 19, 7,678 of them mapped. The six IDs on 20, with 19's where it differs:
 

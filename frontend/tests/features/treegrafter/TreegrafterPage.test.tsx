@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createJob } from '@/mocks/jobs'
 
 import { server } from '../../mocks/server'
+import { serveReleases } from '../../utils/releases'
 import { renderRoute } from '../../utils/render'
 import { startedJobs } from '../../utils/startedJobs'
 
@@ -14,6 +15,12 @@ const JOB_PATH = /^\/jobs\/[0-9a-f-]{36}$/
 const STATUS_CODES = /\b50[0-3]\b|not implemented|service unavailable|internal server error/i
 
 const VALID = '>sp|P02649|APOE_HUMAN\nmkvl waal\n'
+
+// Waits for the versions report, which the form's release choice reads, so the request names
+// the release the form shows.
+async function releasesLoaded() {
+  await main().findByRole('radiogroup', { name: /panther release/i })
+}
 
 function main() {
   return within(screen.getByRole('main'))
@@ -196,10 +203,11 @@ describe('the client checks', () => {
     const { user, router } = renderRoute('/treegrafter')
     enter(text)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'treegrafter', input: { sequence: text } }])
+    expect(bodies).toEqual([{ service: 'treegrafter', input: { sequence: text, panther: '19' } }])
   })
 
   it('clears the error once the box is edited', async () => {
@@ -220,10 +228,11 @@ describe('submitting an treegrafter request', () => {
     await user.click(sequenceBox())
     await user.paste(VALID)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'treegrafter', input: { sequence: VALID } }])
+    expect(bodies).toEqual([{ service: 'treegrafter', input: { sequence: VALID, panther: '19' } }])
     expect(await main().findByRole('status')).toHaveTextContent(/queued/i)
     expect(main().getByRole('heading', { level: 2, name: /treegrafter/i })).toBeVisible()
   })
@@ -449,6 +458,22 @@ describe('when the job is not started', () => {
     expect(await main().findByRole('alert')).toHaveTextContent(/can.t be reached/i)
     expect(screen.getByRole('main').textContent).not.toMatch(BUILD_DETAILS)
     await keptAndUsable(rendered, VALID)
+  })
+})
+
+describe('the PANTHER release', () => {
+  it('sends the release chosen', async () => {
+    serveReleases('treegrafter', ['19', '20'], '20')
+    const bodies = serveStart()
+    const { user, router } = renderRoute('/treegrafter')
+    await releasesLoaded()
+    enter(VALID)
+
+    await user.click(main().getByRole('radio', { name: 'PANTHER 19' }))
+    await user.click(submitButton())
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    expect(bodies).toEqual([{ service: 'treegrafter', input: { sequence: VALID, panther: '19' } }])
   })
 })
 

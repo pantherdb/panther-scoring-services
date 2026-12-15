@@ -92,3 +92,39 @@ describe('a mocked hmmscore job', () => {
     expect(MOCK_ALIGNMENT_WIDTH).toBe(200)
   })
 })
+
+describe("a mocked job's release", () => {
+  it.each(['refmap', 'hmmscore', 'treegrafter'] as const)(
+    'is the one a %s job was sent, or its default',
+    service => {
+      const sent = createJob(service, [], undefined, { panther: '20' })
+      const unnamed = createJob(service)
+
+      expect(pollJob(sent.id)?.versions.data).toEqual([{ service, panther: '20', default: false }])
+      expect(pollJob(unnamed.id)?.versions.data).toEqual([
+        { service, panther: '19', default: true },
+      ])
+    }
+  )
+})
+
+describe('the mocked organism lists', () => {
+  it.each([
+    ['', 'AJECA'],
+    ['?panther=19', 'AJECA'],
+    ['?panther=20', 'ACAPH'],
+  ])('%s lists its release’s organisms', async (query, only) => {
+    const response = await fetch(`/api/v1/refmap/organisms${query}`)
+    const codes = ((await response.json()) as { code: string }[]).map(({ code }) => code)
+
+    expect(codes).toContain(only)
+    expect(codes).toContain('ENDPU')
+  })
+
+  it('answers a release refmap doesn’t serve with a 404 problem', async () => {
+    const response = await fetch('/api/v1/refmap/organisms?panther=21')
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get('content-type')).toBe('application/problem+json')
+  })
+})

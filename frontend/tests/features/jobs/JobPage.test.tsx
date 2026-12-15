@@ -401,6 +401,39 @@ describe("a job page's next step", () => {
     expect(main().getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/')
   })
 
+  it.each([
+    ['refmap', refmapJob(ID, 'succeeded', ['U1G4Q5'], 'ENDPU', '20')],
+    ['hmmscore', hmmscoreJob(ID, 'succeeded', undefined, '19')],
+  ] as const)('names the PANTHER release a %s job read beside its result', async (_name, job) => {
+    serveJob(job)
+    renderRoute(`/jobs/${ID}`)
+
+    expect(await shownStatus()).toMatch(/succeeded/i)
+    const release = job.versions.data[0]?.panther ?? ''
+    expect(main().getByText(`Results from PANTHER ${release}.`)).toBeVisible()
+  })
+
+  it('shows the result and no release for a job whose versions name no data', async () => {
+    serveJob({ ...refmapJob(ID, 'succeeded', ['U1G4Q5']), versions: { ...versions, data: [] } })
+    renderRoute(`/jobs/${ID}`)
+
+    expect(await shownStatus()).toMatch(/succeeded/i)
+    expect(await main().findByText(/mapped against/i)).toBeVisible()
+    expect(main().queryByText(/results from panther/i)).not.toBeInTheDocument()
+  })
+
+  it('offers no "Edit and resubmit" for an hmmscore input kept before the release choice', async () => {
+    window.sessionStorage.setItem(
+      `panther-scoring:input:${ID}`,
+      JSON.stringify({ service: 'hmmscore', values: { sequence: 'MKV' } })
+    )
+    serveJob(hmmscoreJob(ID, 'succeeded'))
+    renderRoute(`/jobs/${ID}`)
+
+    expect(await shownStatus()).toMatch(/succeeded/i)
+    expect(main().queryByRole('link', { name: /edit and resubmit/i })).not.toBeInTheDocument()
+  })
+
   it('offers "Edit and resubmit" for a job whose input this tab kept', async () => {
     keepInput(ID, 'csnp', { sequence: 'MKV', substitutions: 'K2A', species: 'HUMAN' })
     serveJob(csnpJob(ID, 'succeeded'))

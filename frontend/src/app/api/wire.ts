@@ -148,6 +148,20 @@ export function isValidationProblem(value: unknown): value is ValidationProblem 
   )
 }
 
+/**
+ * A form's input with the PANTHER release it uses as `panther`, or without `panther` when the
+ * form knows no release, so the job reads its service's default. The release comes from the
+ * versions report, so it's one the API serves. The schema types `panther` as the releases this
+ * build was generated with, which a release read at runtime can't be checked against, hence the
+ * assertion.
+ */
+export function withRelease<Input extends { panther?: string }>(
+  input: Omit<Input, 'panther'>,
+  release: string
+): Input {
+  return (release === '' ? input : { ...input, panther: release }) as Input
+}
+
 /** One of the API's messages about an input field; `item` is the list index it names, if any. */
 export type InputError = { msg: string; item: number | null }
 

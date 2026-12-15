@@ -7,10 +7,10 @@ import { checkSequence, HMMSCORE_SEQUENCE } from '@/components/sequence'
 
 export type HmmscoreField = (typeof HMMSCORE_FIELDS)[number]
 
-/** The box's text, as typed. */
+/** The box's text, as typed, and the release the form used. */
 export type HmmscoreValues = Record<HmmscoreField, string>
 
 /** The sequence's errors, if any. */
-export function checkHmmscore(values: HmmscoreValues): string[] {
-  return checkSequence(values.sequence, HMMSCORE_SEQUENCE)
+export function checkHmmscore({ sequence }: Pick<HmmscoreValues, 'sequence'>): string[] {
+  return checkSequence(sequence, HMMSCORE_SEQUENCE)
 }

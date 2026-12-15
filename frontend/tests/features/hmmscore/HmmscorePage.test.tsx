@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createJob } from '@/mocks/jobs'
 
 import { server } from '../../mocks/server'
+import { serveReleases } from '../../utils/releases'
 import { renderRoute } from '../../utils/render'
 import { startedJobs } from '../../utils/startedJobs'
 
@@ -14,6 +15,12 @@ const JOB_PATH = /^\/jobs\/[0-9a-f-]{36}$/
 const STATUS_CODES = /\b50[0-3]\b|not implemented|service unavailable|internal server error/i
 
 const VALID = '>sp|P02649|APOE_HUMAN\nmkvl waal\n'
+
+// Waits for the versions report, which the form's release choice reads, so the request names
+// the release the form shows.
+async function releasesLoaded() {
+  await main().findByRole('radiogroup', { name: /panther release/i })
+}
 
 function main() {
   return within(screen.getByRole('main'))
@@ -196,10 +203,11 @@ describe('the client checks', () => {
     const { user, router } = renderRoute('/hmmscore')
     enter(text)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: text } }])
+    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: text, panther: '19' } }])
   })
 
   it('clears the error once the box is edited', async () => {
@@ -220,10 +228,11 @@ describe('submitting an hmmscore request', () => {
     await user.click(sequenceBox())
     await user.paste(VALID)
 
+    await releasesLoaded()
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: VALID } }])
+    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: VALID, panther: '19' } }])
     expect(await main().findByRole('status')).toHaveTextContent(/queued/i)
     expect(main().getByRole('heading', { level: 2, name: /hmm scoring/i })).toBeVisible()
   })
@@ -446,6 +455,86 @@ describe('when the job is not started', () => {
     expect(await main().findByRole('alert')).toHaveTextContent(/can.t be reached/i)
     expect(screen.getByRole('main').textContent).not.toMatch(BUILD_DETAILS)
     await keptAndUsable(rendered, VALID)
+  })
+})
+
+describe('the PANTHER release', () => {
+  function releaseGroup() {
+    return main().findByRole('radiogroup', { name: /panther release/i })
+  }
+
+  it('offers the releases newest first, marking the default, and starts on it', async () => {
+    serveReleases('hmmscore', ['19', '20'], '20')
+    renderRoute('/hmmscore')
+
+    const radios = within(await releaseGroup()).getAllByRole('radio')
+
+    expect(radios.map(radio => radio.getAttribute('value'))).toEqual(['20', '19'])
+    expect(main().getByRole('radio', { name: 'PANTHER 20 (default)' })).toBeChecked()
+    expect(main().getByRole('radio', { name: 'PANTHER 19' })).not.toBeChecked()
+  })
+
+  it('sends the default when it is left as it is', async () => {
+    serveReleases('hmmscore', ['19', '20'], '20')
+    const bodies = serveStart()
+    const { user, router } = renderRoute('/hmmscore')
+    await releaseGroup()
+    enter(VALID)
+
+    await user.click(submitButton())
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: VALID, panther: '20' } }])
+  })
+
+  it('is chosen from the keyboard', async () => {
+    serveReleases('hmmscore', ['19', '20'], '20')
+    const bodies = serveStart()
+    const { user, router } = renderRoute('/hmmscore')
+    await releaseGroup()
+    enter(VALID)
+
+    await user.click(main().getByRole('button', { name: /use an example/i }))
+    await user.tab()
+    await user.keyboard('{ArrowRight}')
+
+    expect(main().getByRole('radio', { name: 'PANTHER 19' })).toBeChecked()
+    await user.click(submitButton())
+    await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
+    expect(bodies).toEqual([
+      { service: 'hmmscore', input: { sequence: expect.any(String) as unknown, panther: '19' } },
+    ])
+  })
+
+  it("shows the API's message about the release on the form", async () => {
+    serveValidationProblem({
+      loc: ['body', 'hmmscore', 'input', 'panther'],
+      msg: 'The PANTHER release must be one that hmmscore serves: 19 or 20.',
+    })
+    const { user } = renderRoute('/hmmscore')
+    await releaseGroup()
+    enter(VALID)
+
+    await user.click(submitButton())
+
+    expect(await main().findByText(/must be one that hmmscore serves/)).toBeVisible()
+    expect(sequenceBox()).toBeValid()
+  })
+
+  it('is kept by "Edit and resubmit"', async () => {
+    serveReleases('hmmscore', ['19', '20'], '20')
+    serveStart()
+    const { user } = renderRoute('/hmmscore')
+    await releaseGroup()
+    await user.click(main().getByRole('radio', { name: 'PANTHER 19' }))
+    enter(VALID)
+    await user.click(submitButton())
+    expect(await main().findByRole('status')).toHaveTextContent(/queued/i)
+
+    await user.click(main().getByRole('link', { name: /edit and resubmit/i }))
+
+    expect(sequenceBox()).toHaveValue(VALID)
+    expect(await main().findByRole('radio', { name: 'PANTHER 19' })).toBeChecked()
   })
 })
 

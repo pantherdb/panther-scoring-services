@@ -1,12 +1,12 @@
 # 04: HMM Scoring Form
 
-Checks the HMM scoring form: the example, the checks it makes before sending, and the results page with mock data; then, against the real API with the hmmscore data sample, that the example is scored and its real hit shown. The first three test cases use mock data; the last two use the real API: TC 4.4 scores the example, and TC 4.5 leaves the form while a job starts. About 20 minutes.
+Checks the HMM scoring form: the example, the checks it makes before sending, and the results page with mock data; then, against the real API with the hmmscore data sample, that the example is scored and its real hit shown. The first four test cases use mock data, TC 4.4 the choice of PANTHER release; the last two use the real API: TC 4.5 scores the example, and TC 4.6 leaves the form while a job starts. About 25 minutes.
 
 ## Before You Start
 
-You need Node `^22.22.2` or `>=24.15.0`, and for TC 4.4 and TC 4.5, Docker (with compose). Ports 8000 and 5173 must be free.
+You need Node `^22.22.2` or `>=24.15.0`, and for TC 4.5 and TC 4.6, Docker (with compose). Ports 8000 and 5173 must be free.
 
-For TC 4.1 to TC 4.3, start the website with mock data:
+For TC 4.1 to TC 4.4, start the website with mock data:
 
 ```sh
 cd frontend
@@ -48,6 +48,7 @@ Then open `http://localhost:5173` in a browser.
 - [ ] Open `http://localhost:5173/hmmscore`, click **Use an example**, then **Score sequence**. The button shows a spinner for a moment.
 - [ ] The address changes to `/jobs/` followed by a long id, the page is headed **HMM scoring**, and the **HMM scoring** tab is marked as current.
 - [ ] The status shows **Queued**, then **Running**, then **Succeeded**, without a reload.
+- [ ] Above the result it says **Results from PANTHER 19.**
 - [ ] The page shows **PANTHER ID** `PTHR00000:SF1`, **Name** **MOCK FAMILY**, **E-value** `7e-131` and **Bit score** `439.0`, written exactly so.
 - [ ] Click `PTHR00000:SF1`. pantherdb.org's family page opens in a new tab, its address ending `clsAccession=PTHR00000%3ASF1`; this page stays open in the first tab. A screen reader names the link as opening in a new tab.
 - [ ] Under **Alignment**, the alignment shows in a fixed-width font, its first line saying it's mock data, with its columns lined up and no line wrapped.
@@ -56,6 +57,17 @@ Then open `http://localhost:5173` in a browser.
 - [ ] Click **New HMM scoring search**. The form opens, empty, without the note about an earlier job.
 - [ ] Press the browser's Back button, and click **Edit and resubmit**. The form opens with a note that it was filled in from your earlier job, and the box holds the example as it was.
 - [ ] On a phone, or with the browser window narrowed to phone width, the form and the results page don't scroll sideways; only the alignment's box does, when you swipe it.
+
+**Pass / Fail:**
+**Notes:**
+
+## TC 4.4 Choose the PANTHER Release (Mock Data)
+
+- [ ] Open `http://localhost:5173/hmmscore`. Under **Use an example**, **PANTHER release** offers **PANTHER 20**, then **PANTHER 19 (default)**, and 19 is chosen. The footer lists **hmmscore data** as **PANTHER 19 (default), PANTHER 20**.
+- [ ] Using only the keyboard, Tab to the release choice and press the left and right arrows. The choice moves between the two releases.
+- [ ] Choose **PANTHER 20**, click **Use an example**, then **Score sequence**. The job page says **Results from PANTHER 20.** above the result, and **Versions used** lists **hmmscore data** as **PANTHER 20**.
+- [ ] Click **Edit and resubmit**. The form opens with **PANTHER 20** chosen and the example in the box.
+- [ ] Click the **HMM scoring** tab. The form opens empty, with **PANTHER 19 (default)** chosen.
 
 **Pass / Fail:**
 **Notes:**
@@ -75,10 +87,11 @@ cd frontend
 npm run dev:api
 ```
 
-## TC 4.4 Score the Example (Real API)
+## TC 4.5 Score the Example (Real API)
 
 - [ ] Open `http://localhost:5173/hmmscore`. There is no **Mock data** banner at the top of the page, and no note above the box.
-- [ ] Click **Use an example**, then **Score sequence**. A job page opens, and its status reaches **Succeeded** within about half a minute; the first job takes longest.
+- [ ] If the form offers a choice of **PANTHER release**, leave **PANTHER 19** chosen: the data fetched above is release 19's.
+- [ ] Click **Use an example**, then **Score sequence**. A job page opens, and its status reaches **Succeeded** within about half a minute; the first job takes longest. It says **Results from PANTHER 19.**
 - [ ] The page shows **PANTHER ID** `PTHR18976:SF2` and **Name** **APOLIPOPROTEIN E**, with an **E-value** and a **Bit score**. With the data sample, they're `2.2e-133` and `439.0`.
 - [ ] Under **Alignment**, the alignment begins `>> sequence`, and lines up the model `PTHR18976.SF2.pir` against `sequence`, starting `MKVLWAALLVTFLAGCQAKV`.
 - [ ] **Versions used** lists **hmmscore data** as **PANTHER 19**, and `hmmscan` and `hmmsearch` as `3.4`.
@@ -88,7 +101,7 @@ npm run dev:api
 **Pass / Fail:**
 **Notes:**
 
-## TC 4.5 Leave the Form While the Job Starts
+## TC 4.6 Leave the Form While the Job Starts
 
 A job that's starting opens its page only if you're still on the form. Slowing the connection gives you time to leave first.
 

@@ -40,9 +40,9 @@ const CREATED_AT = '2026-10-29T12:00:00.000Z'
 const STARTED_AT = '2026-10-29T12:00:00.020Z'
 const FINISHED_AT = '2026-10-29T12:00:01.520Z'
 
-// The times and error a job has in the given status, and its versions, with only its
-// service's data, as the API gives them.
-function jobFields(id: string, status: JobStatus, service: string) {
+// The times and error a job has in the given status, and its versions, with only the data entry
+// of the release it read, `panther` or its service's default, as the API gives them.
+function jobFields(id: string, status: JobStatus, service: string, panther?: string) {
   const started = status !== 'queued'
   const finished = status === 'succeeded' || status === 'failed'
   return {
@@ -52,7 +52,7 @@ function jobFields(id: string, status: JobStatus, service: string) {
     started_at: started ? STARTED_AT : null,
     finished_at: finished ? FINISHED_AT : null,
     error: status === 'failed' ? jobError : null,
-    versions: jobVersions(service),
+    versions: jobVersions(service, panther),
   }
 }
 
@@ -133,10 +133,11 @@ export function refmapJob(
   id: string,
   status: JobStatus,
   ids: readonly string[] = [],
-  organism = 'ENDPU'
+  organism = 'ENDPU',
+  panther?: string
 ): RefmapJob {
   return {
-    ...jobFields(id, status, 'refmap'),
+    ...jobFields(id, status, 'refmap', panther),
     service: 'refmap',
     result: status === 'succeeded' ? refmapResult(ids, organism) : null,
   }
@@ -183,9 +184,14 @@ export const hmmscoreResult: HmmscoreResult = {
  * An hmmscore job in the given status, with the mock hit once it has succeeded. `createdAt` is
  * when it was created, the same fixed time as every mocked job's unless given.
  */
-export function hmmscoreJob(id: string, status: JobStatus, createdAt = CREATED_AT): HmmscoreJob {
+export function hmmscoreJob(
+  id: string,
+  status: JobStatus,
+  createdAt = CREATED_AT,
+  panther?: string
+): HmmscoreJob {
   return {
-    ...jobFields(id, status, 'hmmscore'),
+    ...jobFields(id, status, 'hmmscore', panther),
     created_at: createdAt,
     service: 'hmmscore',
     result: status === 'succeeded' ? hmmscoreResult : null,
@@ -218,9 +224,9 @@ export const treegrafterResult: TreegrafterResult = {
 }
 
 /** A treegrafter job in the given status, with the mock graft once it has succeeded. */
-export function treegrafterJob(id: string, status: JobStatus): TreegrafterJob {
+export function treegrafterJob(id: string, status: JobStatus, panther?: string): TreegrafterJob {
   return {
-    ...jobFields(id, status, 'treegrafter'),
+    ...jobFields(id, status, 'treegrafter', panther),
     service: 'treegrafter',
     result: status === 'succeeded' ? treegrafterResult : null,
   }

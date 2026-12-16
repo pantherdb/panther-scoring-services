@@ -95,7 +95,7 @@ def test_the_reference_runs_hmmsearch_then_ebis_run_with_treegrafter_shs_options
     golden = tmp_path / "golden"
     shutil.copytree(GOLDEN, golden, ignore=shutil.ignore_patterns("parity"))
 
-    names = parity.run_reference(golden, "fixture", None, ["apoe"], fixture=FIXTURE)
+    names = parity.run_reference(golden, "fixture", None, ["apoe"], fixture=FIXTURE, panther="19")
 
     assert names == ["apoe"]
     search = (hmmsearch.parent / "hmmsearch.argv").read_bytes().decode().split("\0")[:-1]

@@ -478,8 +478,9 @@ jobs:
                 {substitution: "S213G", age: 91, message: "probably benign", pdel: "0.19"}
               ]
             }' job.json
-      # The HMM scoring form's example, human APOE, on the data sample. Not its E-value, which
-      # depends on the library searched.
+      # The HMM scoring form's example, human APOE, on the data sample, with no release: the
+      # default, 20. Not its E-value, which depends on the library searched. Its score is 20's,
+      # 482.9 bits, where 19's library gives 439.0.
       - name: An hmmscore job scores the form's example
         run: |
           sequence=$(grep -v '>' engine/tests/golden/hmmscore/example/apoe.fasta | tr -d '\n')
@@ -495,17 +496,17 @@ jobs:
           jq 'del(.result.hit.alignment)' job.json
           jq -e '
             .status == "succeeded"
-            and .versions.data == [{service: "hmmscore", panther: "19", default: true}]
+            and .versions.data == [{service: "hmmscore", panther: "20", default: true}]
             and .result.hit.panther_id == "PTHR18976:SF2"
             and .result.hit.name == "APOLIPOPROTEIN E"
+            and .result.hit.score == "482.9"
             and (.result.hit.alignment | startswith(">> sequence"))' job.json
-      # The same example on release 20's sample, which the image serves beside 19, the default.
-      # Its score is 20's, 482.9 bits, where 19's library gives 439.0.
-      - name: An hmmscore job scores the form's example on release 20
+      # The same example on release 19's sample, which the image serves beside 20, the default.
+      - name: An hmmscore job scores the form's example on release 19
         run: |
           sequence=$(grep -v '>' engine/tests/golden/hmmscore/example/apoe.fasta | tr -d '\n')
           jq -n --arg sequence "$sequence" \
-            '{service: "hmmscore", input: {sequence: $sequence, panther: "20"}}' > request.json
+            '{service: "hmmscore", input: {sequence: $sequence, panther: "19"}}' > request.json
           id=$(curl -fsS -H 'Content-Type: application/json' -d @request.json \
             http://localhost:8000/api/v1/jobs | jq -r .id)
           for _ in $(seq 120); do
@@ -516,9 +517,9 @@ jobs:
           jq 'del(.result.hit.alignment)' job.json
           jq -e '
             .status == "succeeded"
-            and .versions.data == [{service: "hmmscore", panther: "20", default: false}]
+            and .versions.data == [{service: "hmmscore", panther: "19", default: false}]
             and .result.hit.panther_id == "PTHR18976:SF2"
-            and .result.hit.score == "482.9"' job.json
+            and .result.hit.score == "439.0"' job.json
       - name: API logs
         if: failure()
         run: docker logs api

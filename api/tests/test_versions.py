@@ -5,9 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 from panther_engine.core.tools import TOOLS, ToolReport
 from panther_engine.csnp import DATA_VERSION as CSNP_DATA_VERSION
-from panther_engine.hmmscore import DATA_VERSION as HMMSCORE_DATA_VERSION
-from panther_engine.refmap import DATA_VERSION as REFMAP_DATA_VERSION
-from panther_engine.treegrafter import DATA_VERSION as TREEGRAFTER_DATA_VERSION
 
 from panther_api.main import create_app
 from panther_api.versions import read_versions
@@ -53,21 +50,15 @@ def test_missing_and_unreadable_tools_are_null(monkeypatch: pytest.MonkeyPatch) 
 def test_read_versions_names_each_services_releases_and_default() -> None:
     assert [(item.service, item.panther, item.default) for item in read_versions().data] == [
         ("csnp", CSNP_DATA_VERSION, True),
-        ("refmap", REFMAP_DATA_VERSION, True),
-        ("refmap", "20", False),
-        ("hmmscore", HMMSCORE_DATA_VERSION, True),
-        ("hmmscore", "20", False),
-        ("treegrafter", TREEGRAFTER_DATA_VERSION, True),
-        ("treegrafter", "20", False),
+        ("refmap", "19", False),
+        ("refmap", "20", True),
+        ("hmmscore", "19", False),
+        ("hmmscore", "20", True),
+        ("treegrafter", "19", False),
+        ("treegrafter", "20", True),
     ]
-    # cSNP's frozen PANTHER 9 data (CLAUDE.md), and refmap's, hmmscore's and treegrafter's
-    # default, PANTHER 19 until step 4, whatever the engine calls the constants.
-    assert (
-        CSNP_DATA_VERSION,
-        REFMAP_DATA_VERSION,
-        HMMSCORE_DATA_VERSION,
-        TREEGRAFTER_DATA_VERSION,
-    ) == ("9", "19", "19", "19")
+    # cSNP's frozen PANTHER 9 data (CLAUDE.md), whatever the engine calls the constant.
+    assert CSNP_DATA_VERSION == "9"
 
 
 def test_the_data_version_doesnt_need_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,27 +107,27 @@ def test_each_service_has_one_default() -> None:
 
 
 @pytest.fixture
-def hmmscore_defaults_to_20(monkeypatch: pytest.MonkeyPatch) -> None:
-    """hmmscore serving 19 and 20, with 20 the default, as from step 4."""
-    monkeypatch.setattr("panther_engine.hmmscore.DEFAULT_RELEASE", "20")
+def hmmscore_defaults_to_19(monkeypatch: pytest.MonkeyPatch) -> None:
+    """hmmscore serving 19 and 20, with 19 the default, as before step 4: the report reads the
+    engine's default when it's called, not at import."""
+    monkeypatch.setattr("panther_engine.hmmscore.DEFAULT_RELEASE", "19")
 
 
-@pytest.mark.usefixtures("hmmscore_defaults_to_20")
+@pytest.mark.usefixtures("hmmscore_defaults_to_19")
 def test_every_release_is_listed_in_order_with_its_default() -> None:
     data = [item.model_dump() for item in read_versions().data]
 
     assert data == [
         {"service": "csnp", "panther": "9", "default": True},
-        {"service": "refmap", "panther": "19", "default": True},
-        {"service": "refmap", "panther": "20", "default": False},
-        {"service": "hmmscore", "panther": "19", "default": False},
-        {"service": "hmmscore", "panther": "20", "default": True},
-        {"service": "treegrafter", "panther": "19", "default": True},
-        {"service": "treegrafter", "panther": "20", "default": False},
+        {"service": "refmap", "panther": "19", "default": False},
+        {"service": "refmap", "panther": "20", "default": True},
+        {"service": "hmmscore", "panther": "19", "default": True},
+        {"service": "hmmscore", "panther": "20", "default": False},
+        {"service": "treegrafter", "panther": "19", "default": False},
+        {"service": "treegrafter", "panther": "20", "default": True},
     ]
 
 
-@pytest.mark.usefixtures("hmmscore_defaults_to_20")
 @pytest.mark.parametrize(
     ("panther", "data"),
     [
@@ -172,12 +163,12 @@ def test_versions_lists_every_tool(client: TestClient) -> None:
         ],
         "data": [
             {"service": "csnp", "panther": "9", "default": True},
-            {"service": "refmap", "panther": "19", "default": True},
-            {"service": "refmap", "panther": "20", "default": False},
-            {"service": "hmmscore", "panther": "19", "default": True},
-            {"service": "hmmscore", "panther": "20", "default": False},
-            {"service": "treegrafter", "panther": "19", "default": True},
-            {"service": "treegrafter", "panther": "20", "default": False},
+            {"service": "refmap", "panther": "19", "default": False},
+            {"service": "refmap", "panther": "20", "default": True},
+            {"service": "hmmscore", "panther": "19", "default": False},
+            {"service": "hmmscore", "panther": "20", "default": True},
+            {"service": "treegrafter", "panther": "19", "default": False},
+            {"service": "treegrafter", "panther": "20", "default": True},
         ],
     }
 

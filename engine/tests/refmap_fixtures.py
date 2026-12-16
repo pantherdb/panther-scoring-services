@@ -84,8 +84,9 @@ def make_release(
     return Release(tarball, path)
 
 
-def write_manifest(release: Release, out: Path) -> int:
-    """`refmap data manifest` on `release`, writing `data.json` and `organisms.json` to `out`."""
+def write_manifest(release: Release, out: Path, panther: str = "19") -> int:
+    """`refmap data manifest` on `release`, writing `data.json` and `organisms.json` to `out`, for
+    `panther`: release 19 unless named, since the stand-in is pinned at 19's archive URL."""
     out.mkdir(parents=True, exist_ok=True)
     return main(
         [
@@ -102,5 +103,7 @@ def write_manifest(release: Release, out: Path) -> int:
             str(out / "data.json"),
             "--organisms",
             str(out / "organisms.json"),
+            "--panther",
+            panther,
         ]
     )

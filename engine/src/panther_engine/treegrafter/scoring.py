@@ -42,9 +42,6 @@ from panther_engine.treegrafter.ebi import TreegrafterError
 PINNED = data.PINNED
 RELEASES = data.RELEASES
 DEFAULT_RELEASE = data.DEFAULT_RELEASE
-# The default release, as it was named before treegrafter served more than one. Goes once the API
-# names the release (add-panther-20, task 7.5).
-DATA_VERSION = DEFAULT_RELEASE
 # The name the query is given, which EBI's output and EPA-ng's placements use.
 QUERY = "query"
 # treegrafter.sh's options, with one thread (design.md, decision 6).

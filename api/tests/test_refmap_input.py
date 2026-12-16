@@ -264,6 +264,6 @@ def test_every_invalid_field_is_listed() -> None:
 def test_the_log_summary_gives_the_organism_and_a_count_not_the_ids() -> None:
     summary = RefmapInput.model_validate(VALID).log_summary()
 
-    assert summary == "ENDPU, PANTHER 19, 2 IDs"
+    assert summary == "ENDPU, PANTHER 20, 2 IDs"
     for value in VALID["ids"]:
         assert value not in summary

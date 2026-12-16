@@ -338,7 +338,7 @@ After either way, against the site's address:
 - [ ] `/` shows the home page, with the four services.
 - [ ] Reloading a job's page, `/jobs/<id>`, shows the job, not the web server's 404.
 - [ ] `/api/v1/health` returns `{"status":"ok"}` through the site.
-- [ ] The footer shows the API's versions, not "unavailable". If it says "unavailable" while `/` works, check `API_UPSTREAM`. A service with more than one release lists them as one entry, the default marked, such as "PANTHER 19 (default), PANTHER 20".
+- [ ] The footer shows the API's versions, not "unavailable". If it says "unavailable" while `/` works, check `API_UPSTREAM`. A service with more than one release lists them as one entry, the default marked, such as "PANTHER 19, PANTHER 20 (default)".
 - [ ] A cSNP job, such as the form's example, runs to **Succeeded**.
 - [ ] An ID mapping job, such as the form's example, runs to **Succeeded**, with six mappings.
 - [ ] An HMM scoring job, such as the form's example, runs to **Succeeded**, with `PTHR18976:SF2`, **APOLIPOPROTEIN E**.

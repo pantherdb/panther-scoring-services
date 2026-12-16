@@ -74,7 +74,7 @@ Then open `http://localhost:5173` in a browser.
 
 ## Against the Real API
 
-Stop the mock website with Ctrl+C. If `.data/hmmscore/19/` isn't there yet, fetch the hmmscore data sample, from `engine/`, with `uv run panther-engine hmmscore sample fetch --data-dir ../.data` (33 MB). Then, from the repository root, start the API:
+Stop the mock website with Ctrl+C. If `.data/hmmscore/19/` isn't there yet, fetch the hmmscore data sample, from `engine/`, with `uv run panther-engine hmmscore sample fetch --panther 19 --data-dir ../.data` (33 MB). Then, from the repository root, start the API:
 
 ```sh
 docker compose up --build api

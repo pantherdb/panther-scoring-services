@@ -76,7 +76,7 @@ Then open `http://localhost:5173` in a browser.
 Stop the mock website with Ctrl+C. If `.data/treegrafter/19/` isn't there yet, install the engine's TreeGrafter fixture, from `engine/`:
 
 ```sh
-uv run panther-engine treegrafter data install-fixture --data-dir ../.data
+uv run panther-engine treegrafter data install-fixture --panther 19 --data-dir ../.data
 ```
 
 The fixture holds three families, APOE's among them, so only they graft: any other protein gets no hit. Then, from the repository root, start the API:

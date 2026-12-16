@@ -839,7 +839,7 @@ def test_an_hmmscore_job_names_only_its_own_data(client: TestClient) -> None:
 
     assert job["versions"] == {
         **client.get("/api/v1/versions").json(),
-        "data": [{"service": "hmmscore", "panther": "19", "default": True}],
+        "data": [{"service": "hmmscore", "panther": "20", "default": True}],
     }
 
 

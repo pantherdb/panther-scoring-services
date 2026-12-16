@@ -9,9 +9,8 @@ build-json` builds, checked by `check_classification_json()`.
 reads data takes any of them, the default release unless named. `RELEASES` are the ones it serves,
 which the API offers, and `DEFAULT_RELEASE` the one a request that names none reads.
 `organism_codes()` are the organisms it maps for in a release, `organism_names()` their names and
-`organism_genes()` their gene counts. `ORGANISM_CODES`,
-`ORGANISM_NAMES`, `ORGANISM_GENES` and `DATA_VERSION` are the default release's, for callers that
-don't name a release yet (add-panther-20).
+`organism_genes()` their gene counts. `ORGANISM_CODES`, `ORGANISM_NAMES` and `ORGANISM_GENES`
+are the default release's.
 Importing the package reads no data, and doesn't load the fetch or parity code.
 """
 
@@ -38,12 +37,7 @@ from panther_engine.refmap.organisms import (
     organism_names,
 )
 
-# The default release, as it was named before refmap served more than one. Goes once the API
-# names the release (add-panther-20, task 7.1).
-DATA_VERSION = DEFAULT_RELEASE
-
 __all__ = [
-    "DATA_VERSION",
     "DEFAULT_RELEASE",
     "ORGANISM_CODES",
     "ORGANISM_GENES",

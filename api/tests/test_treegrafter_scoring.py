@@ -9,8 +9,8 @@ engine's `panther_engine.treegrafter.parity` (openspec add-treegrafter-job, desi
 9). Each job's hit is compared with the engine's golden through `differences()`, which leaves out
 the graft point, since EBI's row doesn't have it.
 
-Each release's jobs run on its own fixture and goldens, and name their release. Release 20's name
-20, since 19 is the default until step 4 (openspec add-panther-20, design.md, decision 10).
+Each release's jobs run on its own fixture and goldens, and name their release, so a change of the
+default changes none of them (openspec add-panther-20, design.md, decision 10).
 """
 
 from collections.abc import Iterator
@@ -58,8 +58,8 @@ CASES_20 = {case.name for case in read_cases(GOLDEN_20)}
 
 @pytest.fixture(scope="module")
 def fixture_data() -> Iterator[Path]:
-    """The engine's fixture, installed once for the module in a temporary data folder."""
-    with data_folder("fixture", None, FIXTURE) as folder:
+    """Release 19's fixture, installed once for the module in a temporary data folder."""
+    with data_folder("fixture", None, FIXTURE, panther="19") as folder:
         yield folder
 
 

@@ -86,7 +86,7 @@ Then open `http://localhost:5173` in a browser.
 
 ## Against the Real API
 
-Stop the mock website with Ctrl+C. If `.data/refmap/19/` isn't there yet, fetch the refmap data, from `engine/`, with `uv run panther-engine refmap data fetch --data-dir ../.data`. Then, from the repository root, start the API:
+Stop the mock website with Ctrl+C. If `.data/refmap/19/` isn't there yet, fetch the refmap data, from `engine/`, with `uv run panther-engine refmap data fetch --panther 19 --data-dir ../.data`. Then, from the repository root, start the API:
 
 ```sh
 docker compose up --build api

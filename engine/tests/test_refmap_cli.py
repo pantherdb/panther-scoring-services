@@ -18,6 +18,8 @@ def test_a_file_of_ids_prints_the_goldens_first_two_fields(
         [
             "refmap",
             "map",
+            "--panther",
+            "19",
             "--organism",
             "ENDPU",
             "--file",
@@ -44,6 +46,8 @@ def test_json_prints_the_result(refmap_data: Path, capsys: pytest.CaptureFixture
             "U1G4Q5",
             "U1HQ27",
             "U1G4Q5",
+            "--panther",
+            "19",
             "--organism",
             "ENDPU",
             "--json",
@@ -71,7 +75,20 @@ def test_ids_on_the_command_line_print_one_line_each(
     (folder / "PEA").write_bytes(b"P1\tPTHR00002:SF3\nP2\tNOHIT\nP3\t\n")
 
     status = main(
-        ["refmap", "map", "P1", "P2", "P3", "P4", "--organism", "PEA", "--data-dir", str(tmp_path)]
+        [
+            "refmap",
+            "map",
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "--panther",
+            "19",
+            "--organism",
+            "PEA",
+            "--data-dir",
+            str(tmp_path),
+        ]
     )
 
     assert status == 0
@@ -107,7 +124,19 @@ def test_without_a_data_folder_it_fails_with_the_message_and_no_traceback(
 def test_a_missing_classification_file_fails_naming_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    status = main(["refmap", "map", "U1G4Q5", "--organism", "ENDPU", "--data-dir", str(tmp_path)])
+    status = main(
+        [
+            "refmap",
+            "map",
+            "U1G4Q5",
+            "--panther",
+            "19",
+            "--organism",
+            "ENDPU",
+            "--data-dir",
+            str(tmp_path),
+        ]
+    )
 
     captured = capsys.readouterr()
     assert status == 1

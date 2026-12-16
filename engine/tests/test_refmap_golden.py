@@ -71,6 +71,7 @@ def test_the_release_lists_cover_every_endpu_id(panther: str, data_dir: Path) ->
 
 @pytest.fixture
 def copy(tmp_path: Path) -> Path:
+    """A copy of release 19's golden folder, which the tests below check as 19's."""
     folder = tmp_path / "golden"
     shutil.copytree(GOLDEN, folder)
     return folder
@@ -83,7 +84,7 @@ def test_a_changed_golden_line_is_one_difference_naming_the_case_and_the_line(
     out.write_bytes(out.read_bytes().replace(b"A1\tPTHR00002", b"A1\tPTHR00009"))
     case = next(case for case in parity.read_cases(copy) if case.name == "repeated-id")
 
-    differences = parity.check_case(case, copy, tmp_path / "no-data")
+    differences = parity.check_case(case, copy, tmp_path / "no-data", panther="19")
 
     assert differences == [
         "repeated-id line 1: the reference has 'A1\\tPTHR00009', the port 'A1\\tPTHR00002'"
@@ -98,7 +99,7 @@ def test_a_refused_case_the_port_maps_is_a_difference(copy: Path, tmp_path: Path
     (copy / "cases.json").write_text(json.dumps(listed))
     case = next(case for case in parity.read_cases(copy) if case.name == "stored-nohit")
 
-    assert parity.check_case(case, copy, tmp_path / "no-data") == [
+    assert parity.check_case(case, copy, tmp_path / "no-data", panther="19") == [
         "stored-nohit: the port mapped the IDs, but divergence 10 has it raise ValueError"
     ]
 
@@ -111,7 +112,7 @@ def test_a_case_refused_for_another_reason_is_a_difference(copy: Path, tmp_path:
     (copy / "cases.json").write_text(json.dumps(listed))
     case = next(case for case in parity.read_cases(copy) if case.name == "empty-line")
 
-    assert parity.check_case(case, copy, tmp_path / "no-data") == [
+    assert parity.check_case(case, copy, tmp_path / "no-data", panther="19") == [
         "empty-line: the port raised ValueError (ID 2 isn't 1 to 64 printable ASCII characters "
         "with no whitespace: ''), not ValueError with 'not an organism refmap maps for'"
     ]
@@ -126,7 +127,19 @@ def test_parity_check_reports_the_difference_and_fails(
     out = copy / "out" / "crlf.out"
     out.write_bytes(out.read_bytes().replace(b"B2\tPTHR00002:SF1\r", b"B2\tPTHR00002:SF1"))
 
-    status = main(["refmap", "parity", "check", "--golden", str(copy), "--data-dir", str(tmp_path)])
+    status = main(
+        [
+            "refmap",
+            "parity",
+            "check",
+            "--panther",
+            "19",
+            "--golden",
+            str(copy),
+            "--data-dir",
+            str(tmp_path),
+        ]
+    )
 
     captured = capsys.readouterr()
     assert status == 1
@@ -140,7 +153,7 @@ def test_parity_check_without_a_data_folder_still_checks_what_needs_none(
 ) -> None:
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    status = main(["refmap", "parity", "check", "--golden", str(copy)])
+    status = main(["refmap", "parity", "check", "--panther", "19", "--golden", str(copy)])
 
     captured = capsys.readouterr()
     assert status == 1
@@ -167,5 +180,5 @@ def test_parity_check_of_cases_that_need_no_data_passes_without_it(
     listed["cases"] = [item for item in listed["cases"] if "file" in item or "refused" in item]
     (copy / "cases.json").write_text(json.dumps(listed))
 
-    assert main(["refmap", "parity", "check", "--golden", str(copy)]) == 0
+    assert main(["refmap", "parity", "check", "--panther", "19", "--golden", str(copy)]) == 0
     assert "not checked" not in capsys.readouterr().out

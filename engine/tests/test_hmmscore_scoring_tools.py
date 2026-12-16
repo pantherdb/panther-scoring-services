@@ -36,7 +36,7 @@ def fixture_library(tmp_path: Path) -> Path:
 
 @pytest.mark.tools("hmmscan", "hmmsearch")
 def test_a_models_consensus_gets_that_models_id(fixture_library: Path) -> None:
-    hit = score(HmmscoreInput(SF2_CONSENSUS), data_dir=fixture_library).hit
+    hit = score(HmmscoreInput(SF2_CONSENSUS, "19"), data_dir=fixture_library).hit
 
     assert hit is not None
     assert (hit.panther_id, hit.name) == ("PTHR99999:SF2", "TEST SUBFAMILY 2")
@@ -47,7 +47,7 @@ def test_a_models_consensus_gets_that_models_id(fixture_library: Path) -> None:
 @pytest.mark.tools("hmmscan", "hmmsearch")
 @pytest.mark.data("hmmscore")
 def test_the_example_against_the_sample(sample: Path) -> None:
-    hit = score(HmmscoreInput(APOE), data_dir=sample).hit
+    hit = score(HmmscoreInput(APOE, "19"), data_dir=sample).hit
 
     assert hit is not None
     assert (hit.panther_id, hit.score) == ("PTHR18976:SF2", "439.0")
@@ -60,7 +60,7 @@ def test_the_example_against_the_sample(sample: Path) -> None:
 @pytest.mark.tools("hmmscan", "hmmsearch")
 @pytest.mark.data("hmmscore")
 def test_the_thread_count_changes_nothing(sample: Path) -> None:
-    results = [score(HmmscoreInput(APOE), data_dir=sample, cpu=cpu) for cpu in (0, 2)]
+    results = [score(HmmscoreInput(APOE, "19"), data_dir=sample, cpu=cpu) for cpu in (0, 2)]
 
     assert results[0] == results[1]
 
@@ -68,10 +68,10 @@ def test_the_thread_count_changes_nothing(sample: Path) -> None:
 @pytest.mark.tools("hmmscan", "hmmsearch")
 @pytest.mark.data("hmmscore")
 def test_a_result_doesnt_depend_on_what_was_scored_before(sample: Path) -> None:
-    first = score(HmmscoreInput(APOE), data_dir=sample)
-    score(HmmscoreInput(TEST), data_dir=sample)
+    first = score(HmmscoreInput(APOE, "19"), data_dir=sample)
+    score(HmmscoreInput(TEST, "19"), data_dir=sample)
 
-    assert score(HmmscoreInput(APOE), data_dir=sample) == first
+    assert score(HmmscoreInput(APOE, "19"), data_dir=sample) == first
 
 
 @pytest.mark.tools("hmmscan", "hmmsearch")
@@ -92,10 +92,10 @@ def test_scoring_in_19_then_20_then_19_again(data_dir: Path) -> None:
 @pytest.mark.tools("hmmscan", "hmmsearch")
 @pytest.mark.data("hmmscore")
 def test_two_proteins_at_once_each_get_their_own_result(sample: Path) -> None:
-    alone = [score(HmmscoreInput(sequence), data_dir=sample) for sequence in (APOE, TEST)]
+    alone = [score(HmmscoreInput(sequence, "19"), data_dir=sample) for sequence in (APOE, TEST)]
 
     def scored(sequence: str) -> HmmscoreResult:
-        return score(HmmscoreInput(sequence), data_dir=sample)
+        return score(HmmscoreInput(sequence, "19"), data_dir=sample)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         together = list(pool.map(scored, (APOE, TEST)))

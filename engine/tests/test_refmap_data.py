@@ -325,6 +325,8 @@ def fetch(pinned: Pinned, data: Path, *args: str, manifest: Path | None = None) 
             str(manifest or pinned.manifest),
             "--organisms",
             str(pinned.organisms),
+            "--panther",
+            "19",
             *args,
         ]
     )
@@ -336,7 +338,17 @@ def local(pinned: Pinned) -> list[str]:
 
 def verify(pinned: Pinned, data: Path) -> int:
     return main(
-        ["refmap", "data", "verify", "--data-dir", str(data), "--manifest", str(pinned.manifest)]
+        [
+            "refmap",
+            "data",
+            "verify",
+            "--data-dir",
+            str(data),
+            "--manifest",
+            str(pinned.manifest),
+            "--panther",
+            "19",
+        ]
     )
 
 

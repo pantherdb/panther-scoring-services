@@ -2,7 +2,7 @@
 add-panther-20: scoring-input, "PANTHER release of a scoring input", "cSNP's one release", "tools
 takes no release", and "refmap organism is an organism code").
 
-Step 3 serves 19 and 20 for refmap, hmmscore and treegrafter, with 19 the default, and 9 for cSNP.
+Step 4 serves 19 and 20 for refmap, hmmscore and treegrafter, with 20 the default, and 9 for cSNP.
 The check reads the engine's releases on every input, so the tests of a release's own organisms
 patch in made-up ones.
 """
@@ -40,14 +40,14 @@ VALID: dict[str, tuple[type[BaseModel], dict[str, Any]]] = {
     "hmmscore": (HmmscoreInput, {"sequence": "MKVLWAALLV"}),
     "treegrafter": (TreegrafterInput, {"sequence": "MKVLWAALLV"}),
 }
-# Each service's releases in step 3, its default, and how a message names its releases.
+# Each service's releases from step 4, its default, and how a message names its releases.
 RELEASES = {
     "csnp": ("9",),
     "refmap": ("19", "20"),
     "hmmscore": ("19", "20"),
     "treegrafter": ("19", "20"),
 }
-DEFAULTS = {"csnp": "9", "refmap": "19", "hmmscore": "19", "treegrafter": "19"}
+DEFAULTS = {"csnp": "9", "refmap": "20", "hmmscore": "20", "treegrafter": "20"}
 LISTED = {"csnp": "9", "refmap": "19 or 20", "hmmscore": "19 or 20", "treegrafter": "19 or 20"}
 NAMES = {"csnp": "cSNP", "refmap": "refmap", "hmmscore": "hmmscore", "treegrafter": "treegrafter"}
 THREE = ["refmap", "hmmscore", "treegrafter"]
@@ -152,16 +152,18 @@ def endpu_only_in_19(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.usefixtures("endpu_only_in_19")
 def test_an_organism_of_another_release() -> None:
-    # The model's default is fixed when the app is built, so 20 is named here, as the default
-    # would be from step 4.
-    assert validate("refmap", panther="19").organism == "ENDPU"
-    assert errors("refmap", panther="20") == [
+    rejected = [
         (
             ("organism",),
             "Value error, The organism must be the code of an organism refmap maps for in "
             "PANTHER 20, such as ENDPU.",
         )
     ]
+
+    assert validate("refmap", panther="19").organism == "ENDPU"
+    # With no release, the default, 20.
+    assert errors("refmap") == rejected
+    assert errors("refmap", panther="20") == rejected
 
 
 @pytest.mark.parametrize("organism", ["ENDPU", "HUMAN"])
@@ -208,10 +210,10 @@ def test_two_releases_are_an_enum_in_the_schema(schemas: dict[str, Any], model: 
     panther = entry["properties"]["panther"]
 
     assert "panther" not in entry["required"]
-    assert (panther["type"], panther["enum"], panther["default"]) == ("string", ["19", "20"], "19")
+    assert (panther["type"], panther["enum"], panther["default"]) == ("string", ["19", "20"], "20")
     assert "const" not in panther
     assert "19 or 20" in panther["description"]
-    assert "Left out, it's 19." in panther["description"]
+    assert "Left out, it's 20." in panther["description"]
 
 
 def test_tools_has_no_release_in_the_schema(schemas: dict[str, Any]) -> None:

@@ -252,18 +252,18 @@ docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" -v "$PWD/.d
 
 ### The hmmscore Staging Run
 
-M1's acceptance for hmmscore's engine: the same cases on the full library, into `full/`, on an amd64 machine with the full library verified (`panther-engine hmmscore data verify`, [engine.md](../testing/engine.md#the-hmmscore-full-library)) and the reference image. With the library's data folder at `/full-data`:
+M1's acceptance for hmmscore's engine: the same cases on the full library, into `full/`, on an amd64 machine with the full library verified (`panther-engine hmmscore data verify --panther 19`, [engine.md](../testing/engine.md#the-hmmscore-full-library)) and the reference image. With the library's data folder at `/full-data`:
 
 ```sh
 docker run --rm -v "$PWD/engine:/work/engine" -v /full-data:/data:ro \
   -e PANTHER_DATA_DIR=/data -e PYTHONDONTWRITEBYTECODE=1 --user "$(id -u):$(id -g)" \
   panther-hmmscore-reference sh -c '
-    panther-engine hmmscore parity reference --goldens full &&
-    panther-engine hmmscore parity check --goldens full'
+    panther-engine hmmscore parity reference --panther 19 --goldens full &&
+    panther-engine hmmscore parity check --panther 19 --goldens full'
 ```
 
 - **3.1b2 reads the library's shipped pressed files** for `full`, as production's did; nothing is pressed.
-- **The time limit:** in fresh processes, time `titin-10000` and the example with `panther-engine hmmscore score --usage --cpu 0` ([engine.md](../testing/engine.md#scoring-from-the-command-line)), for #68 and the survey's timing section.
+- **The time limit:** in fresh processes, time `titin-10000` and the example with `panther-engine hmmscore score --panther 19 --usage --cpu 0` ([engine.md](../testing/engine.md#scoring-from-the-command-line)), for #68 and the survey's timing section.
 - **Record the machine, the date and the result** in [inputs.md](inputs.md#the-hmmscore-staging-run), and commit `full/` with its sha256s in the golden folder's README.
 
 ### The hmmscore Staging Run Under Apptainer
@@ -310,13 +310,13 @@ On a cluster without Docker, such as CARC's Endeavour, where the survey fetched 
    }
 
    hostname; lscpu | grep -E '^(Model name|CPU\(s\)):'; free -g | sed -n 2p; date -u
-   run panther-engine hmmscore data verify
-   run panther-engine hmmscore parity reference --goldens full
-   run panther-engine hmmscore parity check --goldens full || echo "parity check exited with status $?"
+   run panther-engine hmmscore data verify --panther 19
+   run panther-engine hmmscore parity reference --panther 19 --goldens full
+   run panther-engine hmmscore parity check --panther 19 --goldens full || echo "parity check exited with status $?"
    for query in tests/golden/hmmscore/example/apoe.fasta tests/golden/hmmscore/parity/inputs/titin-10000.txt; do
      for attempt in 1 2; do
        echo "== $query, run $attempt"
-       run panther-engine hmmscore score --usage --cpu 0 "$query" > /dev/null
+       run panther-engine hmmscore score --panther 19 --usage --cpu 0 "$query" > /dev/null
      done
    done
    ```
@@ -349,13 +349,13 @@ The reference is EBI's `treegrafter` at the commit `engine/pyproject.toml` pins,
 
 ### Regenerating the treegrafter Goldens
 
-The cases are in `engine/tests/golden/treegrafter/cases.json` for release 19, and in a folder named for each later release, such as `engine/tests/golden/treegrafter/20/`; why each is there is in [inputs.md](inputs.md#treegrafter). `--panther` names the release, and each runs on its own fixture, release 19's by default. amd64 is the target, as for hmmscore. Build the engine image for amd64, then run the cases with your working copy mounted over the engine, from the repository root:
+The cases are in `engine/tests/golden/treegrafter/cases.json` for release 19, and in a folder named for each later release, such as `engine/tests/golden/treegrafter/20/`; why each is there is in [inputs.md](inputs.md#treegrafter). `--panther` names the release, and each runs on its own fixture; without it, the default release's, 20 from PANTHER 20's release. The commands below name 19. amd64 is the target, as for hmmscore. Build the engine image for amd64, then run the cases with your working copy mounted over the engine, from the repository root:
 
 ```sh
 docker buildx build --platform linux/amd64 --load --target engine -t panther-engine:amd64 .
 docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" \
   -e PYTHONDONTWRITEBYTECODE=1 --user "$(id -u):$(id -g)" \
-  panther-engine:amd64 panther-engine treegrafter parity reference
+  panther-engine:amd64 panther-engine treegrafter parity reference --panther 19
 ```
 
 - **For each case, one at a time,** in a temporary folder: the case's sequence as `>query`, then `hmmsearch -Z 65000000 -E 0.001 --domE 0.00000001 --incdomE 0.00000001 --notextw` against `famhmm/binHmm`, `treegrafter.sh search`'s, then EBI's console script, `treegrafter run -e 0.00000001 --print-go`, with the active release. Its output replaces `parity/fixture/<case>/result.tsv` once it has run; a case that fails leaves its golden as it was.
@@ -368,12 +368,12 @@ docker run --rm --platform linux/amd64 -v "$PWD/engine:/work/engine" \
 - **Then check the engine against them,** in the engine image, on each architecture:
 
   ```sh
-  docker compose run --rm -T engine panther-engine treegrafter parity check
+  docker compose run --rm -T engine panther-engine treegrafter parity check --panther 19
   ```
 
   It prints each case's time, every difference, field by field, and how many cases match, and exits with status 1 if any differs or has no output. EBI's row has no graft point, so the engine's is left out of the comparison. CI runs the same comparison in `tests/test_treegrafter_parity.py`, on both `engine-image` legs.
 - **Update the sha256s** in the golden folder's README, and commit `parity/fixture/` with them.
-- **A new release's goldens** start from its fixture, cut with `panther-engine treegrafter data fixture --panther <release>` from the release's pinned library and annotation release, with release 19's three families, and from copies of 19's `cases.json` and `inputs/`, and of `library/`'s. Every input stays release 19's, which `tests/test_treegrafter_parity.py` checks: only a case's `why` changes, where the new release answers it differently. Then run the command above with `--panther <release>`, and check on both architectures. 20's were made this way on 2026-12-14, from `pins/20.json`, on `linux/amd64` in `panther-engine:add-panther-20-amd64`, and the engine matched all twelve on amd64 and arm64 ([the golden README](../../engine/tests/golden/treegrafter/README.md#20-release-20)).
+- **A new release's goldens** start from its fixture, cut with `panther-engine treegrafter data fixture --panther <release>` from the release's pinned library and annotation release, with release 19's three families, and from copies of 19's `cases.json` and `inputs/`, and of `library/`'s. Every input stays release 19's, which `tests/test_treegrafter_parity.py` checks: only a case's `why` changes, where the new release answers it differently. Then run the command above with `--panther <release>` in place of 19, and check on both architectures. 20's were made this way on 2026-12-14, from `pins/20.json`, on `linux/amd64` in `panther-engine:add-panther-20-amd64`, and the engine matched all twelve on amd64 and arm64 ([the golden README](../../engine/tests/golden/treegrafter/README.md#20-release-20)).
 
 ### The Cross-Check in InterPro's Published Image
 
@@ -387,12 +387,12 @@ The goldens use HMMER 3.4 and EPA-ng 0.3.8, where EBI's Dockerfile builds 3.3.1 
 
 ### The treegrafter Full-Library Run
 
-The goldens' cases, and a second set, `full/`, on the full library with release 2026-08-28, on a machine where `panther-engine treegrafter data verify` reports nothing. With the data folder in `.data/`:
+The goldens' cases, and a second set, `full/`, on the full library with release 2026-08-28, on a machine where `panther-engine treegrafter data verify --panther 19` reports nothing. With the data folder in `.data/`:
 
 ```sh
 docker compose run --rm -T engine sh -c '
-  panther-engine treegrafter parity reference --goldens full &&
-  panther-engine treegrafter parity check --goldens full'
+  panther-engine treegrafter parity reference --panther 19 --goldens full &&
+  panther-engine treegrafter parity check --panther 19 --goldens full'
 ```
 
 - **EBI's code and the engine read the same data folder:** the full library and the active release.

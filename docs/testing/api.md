@@ -189,11 +189,11 @@ A finished job looks like this:
 }
 ```
 
-`GET /api/v1/versions` lists, in `data`, every PANTHER release each service serves, with `default` true for the one a request that names none reads: cSNP's frozen PANTHER 9 data, PANTHER 19 and 20 for refmap, hmmscore and treegrafter, with 19 the default until PANTHER 20's release. They're the releases the engine serves, read from the engine at startup, not a check that the data is there. A job's `versions.data` has only the entry of the release it read, such as `[{ "service": "refmap", "panther": "19", "default": true }]` for a `refmap` job, and a `tools` job, which reads no data, has none.
+`GET /api/v1/versions` lists, in `data`, every PANTHER release each service serves, with `default` true for the one a request that names none reads: cSNP's frozen PANTHER 9 data, PANTHER 19 and 20 for refmap, hmmscore and treegrafter, with 20 the default from PANTHER 20's release on 2026-12-15. They're the releases the engine serves, read from the engine at startup, not a check that the data is there. A job's `versions.data` has only the entry of the release it read, such as `[{ "service": "refmap", "panther": "20", "default": true }]` for a `refmap` job that names no release, and a `tools` job, which reads no data, has none.
 
 ### The PANTHER Release
 
-Every `csnp`, `refmap`, `hmmscore` and `treegrafter` input takes an optional `panther`, the PANTHER release whose data the job reads, as a string (`add-panther-20`). cSNP takes only `"9"`, its frozen data. refmap, hmmscore and treegrafter take the releases the engine serves for them: `"19"` and `"20"` for each; left out, a job reads the service's default release, 19 until PANTHER 20's release, and the schema gives both. Any other value, a number included, is a `422` on `panther` naming the releases, such as "The PANTHER release must be one that hmmscore serves: 19 or 20.", without the value. A `tools` input refuses the field, as any field it doesn't take. The PANTHER website names the release on every call, so a change of the default never changes what it shows. The refmap routes take it as `?panther=`; one refmap doesn't serve is a `404` naming the releases. The examples below name it.
+Every `csnp`, `refmap`, `hmmscore` and `treegrafter` input takes an optional `panther`, the PANTHER release whose data the job reads, as a string (`add-panther-20`). cSNP takes only `"9"`, its frozen data. refmap, hmmscore and treegrafter take the releases the engine serves for them: `"19"` and `"20"` for each; left out, a job reads the service's default release, 20 from PANTHER 20's release, and the schema gives both. Any other value, a number included, is a `422` on `panther` naming the releases, such as "The PANTHER release must be one that hmmscore serves: 19 or 20.", without the value. A `tools` input refuses the field, as any field it doesn't take. The PANTHER website names the release on every call, so a change of the default never changes what it shows. The refmap routes take it as `?panther=`; one refmap doesn't serve is a `404` naming the releases. The examples below name it.
 
 What else to try:
 
@@ -461,7 +461,7 @@ On the sample, the search takes about a second, and the first job also starts a 
 }
 ```
 
-The full library gives the same hit, with an E-value of `7e-131`: an E-value depends on the models searched. With `"panther": "20"`, the job scores against 20's sample and gives the hit of 20's golden: the same subfamily, at `482.9` bits and an E-value of `1.3e-146`, and its `versions.data` is `[{ "service": "hmmscore", "panther": "20", "default": false }]` until PANTHER 20's release. A sequence that matches no family, or whose best hit's E-value is over 1e-3, succeeds with `{"hit": null}`, as the legacy service applied its cutoff. A tool that fails, or a missing library, fails the job with the generic `500`, and the details go only to the log.
+The full library gives the same hit, with an E-value of `7e-131`: an E-value depends on the models searched. With `"panther": "20"`, the job scores against 20's sample and gives the hit of 20's golden: the same subfamily, at `482.9` bits and an E-value of `1.3e-146`, and its `versions.data` is `[{ "service": "hmmscore", "panther": "20", "default": true }]`, 20 being the default from PANTHER 20's release. A sequence that matches no family, or whose best hit's E-value is over 1e-3, succeeds with `{"hit": null}`, as the legacy service applied its cutoff. A tool that fails, or a missing library, fails the job with the generic `500`, and the details go only to the log.
 
 Each job's search has a time limit that grows with its length ([Settings](#settings)). Past it, the running tool is killed, and the job fails with an `error` of status `503`, since a short query gets there only on a busy server ([divergence 14](../parity/divergences.md)):
 
@@ -506,7 +506,7 @@ A `treegrafter` job grafts one protein onto its PANTHER family's tree, with EBI'
 The API reads each release's library and annotation release from `PANTHER_DATA_DIR`, under `treegrafter/19/` and `treegrafter/20/`. For development, that's the engine's committed fixture of three families for each release, among them the form's example's. The compose `api` service mounts `.data/` there, so install both into `.data/` once, from `engine/`:
 
 ```sh
-uv run panther-engine treegrafter data install-fixture --data-dir ../.data
+uv run panther-engine treegrafter data install-fixture --data-dir ../.data --panther 19
 uv run panther-engine treegrafter data install-fixture --data-dir ../.data --panther 20
 ```
 

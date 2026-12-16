@@ -30,4 +30,4 @@ export const organismsByRelease: Readonly<Record<string, RefmapOrganism[]>> = {
 }
 
 /** The default release's organisms, which the API lists without `?panther=`. */
-export const organisms = organismsByRelease['19']
+export const organisms = organismsByRelease['20']

@@ -19,6 +19,9 @@ from panther_engine.treegrafter import (
 from panther_engine.treegrafter import data as treegrafter_data
 
 FIXTURE = Path(__file__).parent / "fixtures" / "treegrafter"
+# The fixture's PANTHER release: tests/fixtures/treegrafter/ is release 19's, so each graft names 19
+# whatever the default.
+PANTHER = "19"
 INPUTS = Path(__file__).parent / "golden" / "treegrafter" / "inputs"
 RELEASE = "2026-08-28"
 APOE_HIT = TreegrafterHit(
@@ -56,14 +59,14 @@ pytestmark = pytest.mark.tools("hmmsearch", "epa-ng")
 
 
 def sequence(case: str) -> TreegrafterInput:
-    return TreegrafterInput((INPUTS / f"{case}.txt").read_text(encoding="ascii"))
+    return TreegrafterInput((INPUTS / f"{case}.txt").read_text(encoding="ascii"), panther=PANTHER)
 
 
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The treegrafter fixture, prepared once, with release 2026-08-28 active."""
+    """Release 19's treegrafter fixture, prepared once, with release 2026-08-28 active."""
     prepared = tmp_path_factory.mktemp("prepared")
-    treegrafter_data.install_fixture(FIXTURE, prepared)
+    treegrafter_data.install_fixture(FIXTURE, prepared, panther=PANTHER)
     return prepared
 
 

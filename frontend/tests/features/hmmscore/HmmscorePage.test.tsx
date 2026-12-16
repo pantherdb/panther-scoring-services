@@ -207,7 +207,7 @@ describe('the client checks', () => {
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: text, panther: '19' } }])
+    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: text, panther: '20' } }])
   })
 
   it('clears the error once the box is edited', async () => {
@@ -232,7 +232,7 @@ describe('submitting an hmmscore request', () => {
     await user.click(submitButton())
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
-    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: VALID, panther: '19' } }])
+    expect(bodies).toEqual([{ service: 'hmmscore', input: { sequence: VALID, panther: '20' } }])
     expect(await main().findByRole('status')).toHaveTextContent(/queued/i)
     expect(main().getByRole('heading', { level: 2, name: /hmm scoring/i })).toBeVisible()
   })

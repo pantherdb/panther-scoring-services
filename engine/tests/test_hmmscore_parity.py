@@ -222,7 +222,7 @@ def made_up_golden(
     make_tool: Callable[[str, str], Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[Path, Path]:
     """A golden folder with one case, `apoe`, whose goldens agree with fake HMMER, and a data
-    folder for it. Returns both."""
+    folder for it, release 19's. Returns both."""
     folder = tmp_path / "bin"
     monkeypatch.setenv("PATH", f"{folder}:/usr/bin:/bin")
     install_fake_hmmer(make_tool, folder, "apoe.domtblout")
@@ -250,7 +250,7 @@ def test_the_check_passes_when_the_port_agrees(made_up_golden: tuple[Path, Path]
     golden, data = made_up_golden
     (case,) = parity.read_cases(golden)
 
-    checked = parity.check_case(case, golden, "sample", data)
+    checked = parity.check_case(case, golden, "sample", data, panther="19")
 
     assert checked.differences == ()
     assert checked.seconds >= 0
@@ -262,7 +262,7 @@ def test_a_hand_changed_e_value_fails_naming_the_case(made_up_golden: tuple[Path
     best.write_text(APOE_LINE.replace("2.2e-133", "2.3e-133"), encoding="latin-1")
     (case,) = parity.read_cases(golden)
 
-    checked = parity.check_case(case, golden, "sample", data)
+    checked = parity.check_case(case, golden, "sample", data, panther="19")
 
     assert "apoe: the reference's evalue is '2.3e-133', the port's '2.2e-133'" in (
         checked.differences
@@ -273,7 +273,7 @@ def test_a_case_without_outputs_fails_naming_it(made_up_golden: tuple[Path, Path
     golden, data = made_up_golden
     (case,) = parity.read_cases(golden)
 
-    checked = parity.check_case(case, golden, "full", data)
+    checked = parity.check_case(case, golden, "full", data, panther="19")
 
     assert len(checked.differences) == 1
     assert checked.differences[0].startswith("apoe: no reference outputs")
@@ -291,9 +291,9 @@ def test_an_arm64_copy_replaces_the_expected_result_on_arm64(
     (case,) = parity.read_cases(golden)
 
     monkeypatch.setattr(parity, "architecture", lambda: "arm64")
-    on_arm64 = parity.check_case(case, golden, "sample", data)
+    on_arm64 = parity.check_case(case, golden, "sample", data, panther="19")
     monkeypatch.setattr(parity, "architecture", lambda: "amd64")
-    on_amd64 = parity.check_case(case, golden, "sample", data)
+    on_amd64 = parity.check_case(case, golden, "sample", data, panther="19")
 
     assert on_arm64.differences == (
         "apoe: the reference's evalue is '9.9e-133', the port's '2.2e-133'",
@@ -358,9 +358,9 @@ def test_a_report_is_named_without_a_colon() -> None:
 
 
 def test_the_self_check_wants_the_example_at_439_bits() -> None:
-    assert parity.self_check_problem(APOE_LINE) is None
-    assert parity.self_check_problem(APOE_LINE.replace("439.0", "438.9")) is not None
-    assert parity.self_check_problem("") is not None
+    assert parity.self_check_problem(APOE_LINE, panther="19") is None
+    assert parity.self_check_problem(APOE_LINE.replace("439.0", "438.9"), panther="19") is not None
+    assert parity.self_check_problem("", panther="19") is not None
 
 
 def test_the_self_check_wants_each_releases_score() -> None:

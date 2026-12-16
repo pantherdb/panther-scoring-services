@@ -24,10 +24,12 @@ from treegrafter_fixtures import (
     release_readme,
 )
 
+from panther_engine import treegrafter
 from panther_engine.cli import main
 from panther_engine.core.data import MissingDataError
 from panther_engine.treegrafter import (
-    DATA_VERSION,
+    DEFAULT_RELEASE,
+    RELEASES,
     AnnotationRelease,
     annotations,
     check_data,
@@ -35,6 +37,9 @@ from panther_engine.treegrafter import (
 )
 
 URL = "https://data.example.org/TreeGrafter/PANTHER19.0_data_trees_hmms_only.tar.gz"
+# The stand-in library is release 19's, under its prefix, so each command and call names 19 whatever
+# the default.
+PANTHER = "19"
 
 
 def sha256(content: bytes) -> str:
@@ -49,7 +54,7 @@ def library_list(files: dict[str, bytes]) -> bytes:
 
 def manifest(tarball: Path, out: Path, *extra: str) -> int:
     args = ["treegrafter", "data", "manifest", str(tarball), "--url", URL, "--manifest", str(out)]
-    return main([*args, *extra])
+    return main([*args, "--panther", PANTHER, *extra])
 
 
 # manifest
@@ -262,17 +267,17 @@ def library_snapshot(files: dict[str, bytes]) -> dict[str, bytes]:
 def test_a_fresh_fetch_downloads_keeps_the_layout_and_checks_it(
     library: Library, served: list[str], folder: Path
 ) -> None:
-    assert data.fetch_library(folder, manifest=library.pin) is True
+    assert data.fetch_library(folder, manifest=library.pin, panther=PANTHER) is True
 
     assert served == [URL]
-    assert snapshot(folder / "treegrafter" / "19") == library_snapshot(library.files)
+    assert snapshot(folder / "treegrafter" / PANTHER) == library_snapshot(library.files)
     assert sorted(path.name for path in folder.iterdir()) == ["treegrafter"]
-    assert data.verify_library(folder, manifest=library.pin).ok
+    assert data.verify_library(folder, manifest=library.pin, panther=PANTHER).ok
 
 
 def test_the_list_checks_by_hand(library: Library, offline: None, folder: Path) -> None:
-    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball)
-    root = folder / "treegrafter" / "19"
+    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
+    root = folder / "treegrafter" / PANTHER
 
     for line in (root / "library.sha256").read_text().splitlines():
         digest, _, path = line.partition("  ")
@@ -282,17 +287,20 @@ def test_the_list_checks_by_hand(library: Library, offline: None, folder: Path) 
 def test_a_local_copy_is_checked_and_used_without_the_network(
     library: Library, offline: None, folder: Path
 ) -> None:
-    assert data.fetch_library(folder, manifest=library.pin, tarball=library.tarball) is True
+    assert (
+        data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
+        is True
+    )
 
-    assert snapshot(folder / "treegrafter" / "19") == library_snapshot(library.files)
+    assert snapshot(folder / "treegrafter" / PANTHER) == library_snapshot(library.files)
 
 
 def test_a_folder_that_already_matches_downloads_nothing(
     library: Library, offline: None, folder: Path
 ) -> None:
-    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball)
+    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
 
-    assert data.fetch_library(folder, manifest=library.pin) is False
+    assert data.fetch_library(folder, manifest=library.pin, panther=PANTHER) is False
 
 
 def test_a_wrong_checksum_writes_nothing_and_names_both(
@@ -304,7 +312,7 @@ def test_a_wrong_checksum_writes_nothing_and_names_both(
     pinned = json.loads(library.pin.read_text())["tarball"]["sha256"]
 
     with pytest.raises(data.TreegrafterDataError) as caught:
-        data.fetch_library(folder, manifest=library.pin, tarball=tarball)
+        data.fetch_library(folder, manifest=library.pin, tarball=tarball, panther=PANTHER)
 
     assert sha256(tarball.read_bytes()) in str(caught.value)
     assert pinned in str(caught.value)
@@ -329,7 +337,7 @@ def test_an_unexpected_or_unsafe_member_writes_nothing_and_is_named(
     tarball = library_tarball(tmp_path / "bad.tgz", library.files, extra=[member])
 
     with pytest.raises(data.TreegrafterDataError, match=named):
-        data.fetch_library(folder, manifest=library.pin, tarball=tarball)
+        data.fetch_library(folder, manifest=library.pin, tarball=tarball, panther=PANTHER)
 
     assert list(folder.iterdir()) == []
     assert not (tmp_path / "escape").exists()
@@ -343,17 +351,20 @@ def test_a_failed_fetch_removes_a_data_folder_it_created(
     broken.write_bytes(b"not a tarball")
 
     with pytest.raises(data.TreegrafterDataError):
-        data.fetch_library(folder, manifest=library.pin, tarball=broken)
+        data.fetch_library(folder, manifest=library.pin, tarball=broken, panther=PANTHER)
 
     assert not folder.exists()
 
 
 def test_a_fetch_replaces_a_changed_file(library: Library, offline: None, folder: Path) -> None:
-    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball)
-    changed = folder / "treegrafter" / "19" / "Tree_MSF" / "PTHR10000.AN.fasta"
+    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
+    changed = folder / "treegrafter" / PANTHER / "Tree_MSF" / "PTHR10000.AN.fasta"
     changed.write_bytes(b">AN2\nXXXX\n")
 
-    assert data.fetch_library(folder, manifest=library.pin, tarball=library.tarball) is True
+    assert (
+        data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
+        is True
+    )
 
     assert changed.read_bytes() == library.files["Tree_MSF/PTHR10000.AN.fasta"]
 
@@ -377,18 +388,36 @@ class Releases:
 def pin_release(date: str, file: Path, readme: Path, pin: Path, folder: Path, *extra: str) -> int:
     args = ["treegrafter", "data", "manifest", "--release", date, str(file)]
     return main(
-        [*args, "--readme", str(readme), "--manifest", str(pin), "--data-dir", str(folder), *extra]
+        [
+            *args,
+            "--readme",
+            str(readme),
+            "--manifest",
+            str(pin),
+            "--data-dir",
+            str(folder),
+            "--panther",
+            PANTHER,
+            *extra,
+        ]
     )
 
 
 def fetch(releases: Releases, *args: str) -> int:
-    common = ["--data-dir", str(releases.folder), "--manifest", str(releases.pin)]
+    common = [
+        "--data-dir",
+        str(releases.folder),
+        "--manifest",
+        str(releases.pin),
+        "--panther",
+        PANTHER,
+    ]
     return main(["treegrafter", "data", "fetch", *common, *args])
 
 
 @pytest.fixture
 def releases(library: Library, offline: None, folder: Path, tmp_path: Path) -> Releases:
-    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball)
+    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
     files: dict[str, Path] = {}
     for date, subfamily, go_release in (
         (RELEASE, "SF1", "2026-08-05"),
@@ -404,7 +433,7 @@ def releases(library: Library, offline: None, folder: Path, tmp_path: Path) -> R
 
 
 def annotations_folder(releases: Releases) -> Path:
-    return releases.folder / "treegrafter" / "19" / "annotations"
+    return releases.folder / "treegrafter" / PANTHER / "annotations"
 
 
 def active(releases: Releases) -> str:
@@ -447,7 +476,7 @@ def test_a_pinned_date_ends_prepared_and_active(
     assert entries["AN1"] == ["PTHR10000:SF1", "GO:0005515,GO:0008150", "PC00052", "PTN000000002"]
     assert active(releases) == f"{RELEASE}\n"
     assert f"release {RELEASE} is active" in capsys.readouterr().out
-    assert data.verify_folder(releases.folder, manifest=releases.pin).ok
+    assert data.verify_folder(releases.folder, manifest=releases.pin, panther=PANTHER).ok
 
 
 def test_a_wrong_release_checksum_changes_nothing_and_names_both(
@@ -482,7 +511,7 @@ def test_a_release_missing_a_node_isnt_pinned_and_names_it(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball)
+    data.fetch_library(folder, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
     file = annotation_file(tmp_path / "gap.txt.gz", annotation_lines(skip=["PTHR10001:AN2"]))
     readme = tmp_path / "README"
     readme.write_bytes(release_readme("2026-08-05"))
@@ -533,7 +562,7 @@ def test_another_release_becomes_active_and_both_stay_prepared(releases: Release
         RELEASE,
         "active",
     ]
-    assert data.verify_folder(releases.folder, manifest=releases.pin).ok
+    assert data.verify_folder(releases.folder, manifest=releases.pin, panther=PANTHER).ok
 
 
 def test_a_prepared_release_becomes_active_again_without_a_download(
@@ -558,12 +587,12 @@ def test_a_fresh_fetch_puts_the_library_and_a_release_in_place(
 ) -> None:
     # Pinned against a library fetched elsewhere, then fetched into an empty folder.
     elsewhere = tmp_path / "elsewhere"
-    data.fetch_library(elsewhere, manifest=library.pin, tarball=library.tarball)
+    data.fetch_library(elsewhere, manifest=library.pin, tarball=library.tarball, panther=PANTHER)
     file = annotation_file(tmp_path / "release.txt.gz", annotation_lines())
     readme = tmp_path / "README"
     readme.write_bytes(release_readme("2026-08-05"))
     assert pin_release(RELEASE, file, readme, library.pin, elsewhere) == 0
-    args = ["--data-dir", str(folder), "--manifest", str(library.pin)]
+    args = ["--data-dir", str(folder), "--manifest", str(library.pin), "--panther", PANTHER]
 
     status = main(
         [
@@ -581,7 +610,7 @@ def test_a_fresh_fetch_puts_the_library_and_a_release_in_place(
     )
 
     assert status == 0
-    assert data.verify_folder(folder, manifest=library.pin).ok
+    assert data.verify_folder(folder, manifest=library.pin, panther=PANTHER).ok
 
 
 # the current release
@@ -669,7 +698,14 @@ def fetched(releases: Releases) -> Releases:
 
 
 def verify_data(releases: Releases) -> int:
-    common = ["--data-dir", str(releases.folder), "--manifest", str(releases.pin)]
+    common = [
+        "--data-dir",
+        str(releases.folder),
+        "--manifest",
+        str(releases.pin),
+        "--panther",
+        PANTHER,
+    ]
     return main(["treegrafter", "data", "verify", *common])
 
 
@@ -683,7 +719,7 @@ def test_verify_passes_on_a_fetched_folder(
 def test_verify_lists_a_changed_alignment_and_fails(
     fetched: Releases, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    changed = fetched.folder / "treegrafter" / "19" / "Tree_MSF" / "PTHR10000.AN.fasta"
+    changed = fetched.folder / "treegrafter" / PANTHER / "Tree_MSF" / "PTHR10000.AN.fasta"
     content = bytearray(changed.read_bytes())
     content[-2] = ord("W")
     changed.write_bytes(bytes(content))
@@ -717,11 +753,11 @@ def test_verify_lists_no_active_release_and_fails(
 def test_the_data_check_passes_on_a_fetched_folder_without_reading_the_library(
     fetched: Releases,
 ) -> None:
-    library = fetched.folder / "treegrafter" / "19"
+    library = fetched.folder / "treegrafter" / PANTHER
     # Unreadable: the check looks at names only.
     (library / "famhmm" / "binHmm").chmod(0)
     try:
-        check_data(fetched.folder)
+        check_data(fetched.folder, panther=PANTHER)
     finally:
         (library / "famhmm" / "binHmm").chmod(0o644)
 
@@ -736,33 +772,42 @@ def test_the_data_check_passes_on_a_fetched_folder_without_reading_the_library(
     ],
 )
 def test_the_data_check_names_whats_missing(fetched: Releases, remove: str, named: str) -> None:
-    target = fetched.folder / "treegrafter" / "19" / remove
+    target = fetched.folder / "treegrafter" / PANTHER / remove
     if target.is_dir():
         shutil.rmtree(target)
     else:
         target.unlink()
 
     with pytest.raises(MissingDataError, match=re.escape(named)):
-        check_data(fetched.folder)
+        check_data(fetched.folder, panther=PANTHER)
 
 
 def test_the_active_release_is_named_with_its_go_release(fetched: Releases) -> None:
-    assert annotations(fetched.folder, manifest=fetched.pin) == AnnotationRelease(
+    assert annotations(fetched.folder, manifest=fetched.pin, panther=PANTHER) == AnnotationRelease(
         RELEASE, "2026-08-05"
     )
 
 
-def test_the_data_version_needs_no_data_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_releases_need_no_data_folder(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PANTHER_DATA_DIR", raising=False)
 
-    assert DATA_VERSION == "19"
+    assert RELEASES == ("19", "20")
+    assert DEFAULT_RELEASE == "20"
+    assert not hasattr(treegrafter, "DATA_VERSION")
 
 
 # the fixture
 
 
 def build_fixture(releases: Releases, out: Path, *families: str) -> int:
-    common = ["--data-dir", str(releases.folder), "--manifest", str(releases.pin)]
+    common = [
+        "--data-dir",
+        str(releases.folder),
+        "--manifest",
+        str(releases.pin),
+        "--panther",
+        PANTHER,
+    ]
     file = str(releases.files[RELEASE])
     return main(
         [
@@ -839,10 +884,12 @@ def test_an_installed_fixture_passes_the_data_check(fetched: Releases, tmp_path:
     assert build_fixture(fetched, out, "PTHR10000", "PTHR10001", "PTHR10002") == 0
     folder = tmp_path / "installed"
 
-    data.install_fixture(out, folder)
+    data.install_fixture(out, folder, panther=PANTHER)
 
-    check_data(folder)
-    assert (folder / "treegrafter" / "19" / "annotations" / "active").read_text() == f"{RELEASE}\n"
+    check_data(folder, panther=PANTHER)
+    assert (
+        folder / "treegrafter" / PANTHER / "annotations" / "active"
+    ).read_text() == f"{RELEASE}\n"
 
 
 # the committed fixtures, one for each pinned release: 19's at the top, a later one's in a folder

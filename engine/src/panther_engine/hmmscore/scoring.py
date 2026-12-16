@@ -30,9 +30,6 @@ from panther_engine.core.data import MissingDataError
 from panther_engine.hmmscore import legacy, library
 from panther_engine.hmmscore.data import DEFAULT_RELEASE, check_release, release_folder
 
-# The default release, as it was named before hmmscore served more than one. Goes once the API
-# names the release (add-panther-20, task 7.1).
-DATA_VERSION = DEFAULT_RELEASE
 # pantherScore.pl's $distantHmmCutoff (51), which -D B applies to the best hit (147 to 148, 338).
 CUTOFF = 1e-3
 # The name scoreAlignXml.cgi gave a sequence posted without a header (93 to 95). hmmsearch's

@@ -23,7 +23,6 @@ from treegrafter_fixtures import (
 from panther_engine.cli import main
 from panther_engine.core.data import MissingDataError
 from panther_engine.treegrafter import (
-    DATA_VERSION,
     DEFAULT_RELEASE,
     PINNED,
     RELEASES,
@@ -57,7 +56,6 @@ def refuse(*args: object, **kwargs: object) -> NoReturn:
 def test_the_releases_are_ascending_and_hold_the_default() -> None:
     assert list(RELEASES) == sorted(RELEASES, key=int)
     assert DEFAULT_RELEASE in RELEASES
-    assert DATA_VERSION == DEFAULT_RELEASE
 
 
 def test_every_served_release_is_pinned() -> None:

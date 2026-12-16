@@ -26,6 +26,9 @@ from panther_engine.cli import main
 from panther_engine.hmmscore import data as hmmscore_data
 
 URL = "https://data.example.org/hmm_scoring/19.0/PANTHER19.0_hmmscoring.tgz"
+# The stand-in library is release 19's, under its prefix, so each command names 19 whatever the
+# default.
+RELEASE = "19"
 
 
 def sha256(content: bytes) -> str:
@@ -40,7 +43,7 @@ def books_list(files: dict[str, bytes]) -> bytes:
 
 def manifest(tarball: Path, out: Path, *extra: str) -> int:
     args = ["hmmscore", "data", "manifest", str(tarball), "--url", URL, "--manifest", str(out)]
-    return main([*args, *extra])
+    return main([*args, "--panther", RELEASE, *extra])
 
 
 # manifest
@@ -202,11 +205,11 @@ def folder(tmp_path: Path) -> Path:
 
 
 def fetch(*args: str) -> int:
-    return main(["hmmscore", "data", "fetch", *args])
+    return main(["hmmscore", "data", "fetch", "--panther", RELEASE, *args])
 
 
 def verify(*args: str) -> int:
-    return main(["hmmscore", "data", "verify", *args])
+    return main(["hmmscore", "data", "verify", "--panther", RELEASE, *args])
 
 
 def snapshot(path: Path) -> dict[str, bytes]:

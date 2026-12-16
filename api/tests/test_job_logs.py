@@ -112,7 +112,7 @@ def test_an_hmmscore_job_line_has_its_residues_and_not_its_sequence(
     assert job["result"] == {"hit": None}
     [record] = job_records(caplog, job)
     assert record.getMessage().startswith(
-        f"Job {job['id']} hmmscore, PANTHER 19, 317 residues: succeeded, "
+        f"Job {job['id']} hmmscore, PANTHER 20, 317 residues: succeeded, "
     )
     assert SEQUENCE[:20] not in caplog.text
 
@@ -132,7 +132,7 @@ def test_an_hmmscore_job_past_its_time_limit_has_one_warning_line_without_a_trac
     assert record.levelno == logging.WARNING
     message = record.getMessage()
     assert message.startswith(
-        f"Job {failed['id']} hmmscore, PANTHER 19, 317 residues: failed 503, past its time limit "
+        f"Job {failed['id']} hmmscore, PANTHER 20, 317 residues: failed 503, past its time limit "
         "of 139 s, waited "
     )
     assert ", ran " in message
@@ -155,7 +155,7 @@ def test_a_treegrafter_job_line_has_its_residues_and_not_its_sequence(
     assert job["status"] == "succeeded"
     [record] = job_records(caplog, job)
     assert record.getMessage().startswith(
-        f"Job {job['id']} treegrafter, PANTHER 19, 317 residues: succeeded, "
+        f"Job {job['id']} treegrafter, PANTHER 20, 317 residues: succeeded, "
     )
     assert SEQUENCE[:20] not in caplog.text
 
@@ -175,7 +175,7 @@ def test_a_treegrafter_job_past_its_time_limit_has_one_warning_line_without_a_tr
     assert record.levelno == logging.WARNING
     message = record.getMessage()
     assert message.startswith(
-        f"Job {failed['id']} treegrafter, PANTHER 19, 317 residues: failed 503, past its time "
+        f"Job {failed['id']} treegrafter, PANTHER 20, 317 residues: failed 503, past its time "
         "limit of 313 s, waited "
     )
     assert ", ran " in message

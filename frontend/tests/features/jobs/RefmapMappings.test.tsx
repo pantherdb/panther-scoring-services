@@ -69,13 +69,13 @@ describe('a refmap job on the job page', () => {
         .getAllByRole('term')
         .map(term => term.textContent)
     ).toEqual(['API', 'Engine', ...versions.tools.map(tool => tool.name), 'refmap data'])
-    // Traced to refmap's PANTHER 19 data, not cSNP's PANTHER 9.
+    // Traced to refmap's PANTHER 20 data, the default's, not cSNP's PANTHER 9.
     expect(
       main()
         .getAllByRole('definition')
         .map(definition => definition.textContent)
         .at(-1)
-    ).toBe('PANTHER 19')
+    ).toBe('PANTHER 20')
     expect(main().queryByRole('navigation', { name: /pages/i })).toBeNull()
   })
 

@@ -16,7 +16,7 @@ import pytest
 
 from panther_engine.core.errors import InputError
 from panther_engine.treegrafter import (
-    DATA_VERSION,
+    DEFAULT_RELEASE,
     TimeLimitError,
     TreegrafterError,
     TreegrafterHit,
@@ -29,6 +29,9 @@ from panther_engine.treegrafter import data as treegrafter_data
 from panther_engine.treegrafter.scoring import hit_from_row
 
 FIXTURE = Path(__file__).parent / "fixtures" / "treegrafter"
+# The fixture's PANTHER release: tests/fixtures/treegrafter/ is release 19's, so each graft names 19
+# whatever the default.
+PANTHER = "19"
 SAVED = Path(__file__).parent / "fixtures" / "treegrafter-scoring"
 RELEASE = "2026-08-28"
 APOE = (Path(__file__).parent / "golden" / "hmmscore" / "example" / "apoe.fasta").read_text()
@@ -111,9 +114,9 @@ NDRG1_STANDIN = "MSREMQDVDL"
 
 @pytest.fixture(scope="module")
 def prepared(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The treegrafter fixture, prepared once, with release 2026-08-28 active."""
+    """Release 19's treegrafter fixture, prepared once, with release 2026-08-28 active."""
     folder = tmp_path_factory.mktemp("prepared")
-    treegrafter_data.install_fixture(FIXTURE, folder)
+    treegrafter_data.install_fixture(FIXTURE, folder, panther=PANTHER)
     return folder
 
 
@@ -172,7 +175,7 @@ def tools(
 
 
 def graft(sequence: str, folder: Path, **options: float) -> TreegrafterResult:
-    return score(TreegrafterInput(sequence), data_dir=folder, **options)
+    return score(TreegrafterInput(sequence, panther=PANTHER), data_dir=folder, **options)
 
 
 # The steps, against EBI's
@@ -195,7 +198,7 @@ def test_hmmsearch_runs_as_treegrafter_sh_runs_it_with_one_thread(
     graft(APOE_SEQUENCE, folder)
 
     argv = tools.argv("hmmsearch")
-    library = folder / "treegrafter" / "19"
+    library = folder / "treegrafter" / PANTHER
     assert argv[:-2] == SEARCH_OPTIONS
     assert argv[-2] == str(library / "famhmm" / "binHmm")
     assert Path(argv[-1]).name == "query.fasta"
@@ -221,7 +224,7 @@ def test_epang_runs_with_ebis_arguments_on_the_familys_files(tools: Tools, folde
     graft(APOE_SEQUENCE, folder)
 
     argv = tools.argv("epa-ng")
-    library = folder / "treegrafter" / "19" / "Tree_MSF"
+    library = folder / "treegrafter" / PANTHER / "Tree_MSF"
     assert argv[:6] == ["-G", "0.05", "-m", "WAG", "-T", "1"]
     assert argv[6:10] == [
         "-t",
@@ -324,7 +327,7 @@ def test_ebis_dashes_are_no_value_and_its_go_terms_are_split() -> None:
 
 
 def test_a_node_without_a_subfamily_gives_the_familys_id(tools: Tools, folder: Path) -> None:
-    entries = folder / "treegrafter" / "19" / "annotations" / RELEASE / "PTHR18976.json"
+    entries = folder / "treegrafter" / PANTHER / "annotations" / RELEASE / "PTHR18976.json"
     annotated = json.loads(entries.read_text())
     annotated["AN163"][0] = None
     entries.write_text(json.dumps(annotated))
@@ -477,7 +480,7 @@ def test_a_report_ebis_parser_exits_on_is_a_treegrafter_error(tools: Tools, fold
 
 
 def test_one_release_is_read_throughout_a_graft(tools: Tools, folder: Path) -> None:
-    annotations_folder = folder / "treegrafter" / "19" / "annotations"
+    annotations_folder = folder / "treegrafter" / PANTHER / "annotations"
     other = annotations_folder / "2026-06-02"
     shutil.copytree(annotations_folder / RELEASE, other)
     entries = json.loads((other / "PTHR18976.json").read_text())
@@ -496,10 +499,11 @@ def test_one_release_is_read_throughout_a_graft(tools: Tools, folder: Path) -> N
 # The versions
 
 
-def test_the_data_version_is_19() -> None:
-    assert DATA_VERSION == "19"
+def test_a_request_that_names_no_release_reads_20() -> None:
+    assert DEFAULT_RELEASE == "20"
+    assert TreegrafterInput("MKV").panther == "20"
 
 
 def test_annotations_gives_the_active_release_and_its_go_release(prepared: Path) -> None:
-    assert annotations(prepared).date == RELEASE
-    assert annotations(prepared).go_release == "2026-08-05"
+    assert annotations(prepared, panther=PANTHER).date == RELEASE
+    assert annotations(prepared, panther=PANTHER).go_release == "2026-08-05"

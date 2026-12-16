@@ -6,14 +6,17 @@ import pytest
 
 from panther_engine.core.manifest import checksums, read_manifest
 from panther_engine.csnp import sample as csnp_sample
-from panther_engine.hmmscore import sample as hmmscore_sample
+from panther_engine.hmmscore import data as hmmscore_data_module
 from panther_engine.refmap import organisms as refmap_organisms
 
 CONFTEST = Path(__file__).with_name("conftest.py")
 # Each service with a data sample, by the manifest that lists its files, and the release a marker
 # without `panther=` reads.
-SAMPLES = {"csnp": csnp_sample.MANIFEST, "hmmscore": hmmscore_sample.MANIFEST}
 RELEASE = {"csnp": "9", "hmmscore": "19"}
+SAMPLES = {
+    "csnp": csnp_sample.MANIFEST,
+    "hmmscore": hmmscore_data_module.sample_path(RELEASE["hmmscore"]),
+}
 
 INI = """
 [pytest]

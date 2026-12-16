@@ -77,13 +77,17 @@ describe('route errors', () => {
     const { router, user } = renderRoute('/csnp')
     expect(screen.queryByRole('heading', { name: /went wrong/i })).not.toBeInTheDocument()
 
+    // React Router renders a navigation as a transition, which a full parallel run can hold back
+    // past findBy's 1 s: the cSNP page was still shown when it failed. Wait as long as a test may.
     await router.navigate('/')
-    expect(await screen.findByRole('heading', { name: /went wrong/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /went wrong/i }, { timeout: 5000 })
+    ).toBeInTheDocument()
 
     fail.page = false
     await user.click(screen.getByRole('link', { name: /home/i }))
     expect(
-      await screen.findByRole('heading', { level: 2, name: /coding snp/i })
+      await screen.findByRole('heading', { level: 2, name: /coding snp/i }, { timeout: 5000 })
     ).toBeInTheDocument()
   })
 

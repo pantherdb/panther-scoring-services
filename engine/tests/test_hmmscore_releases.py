@@ -13,7 +13,6 @@ from hmmscore_fixtures import clean_library, library_tarball
 from panther_engine.cli import main
 from panther_engine.core.data import MissingDataError
 from panther_engine.hmmscore import (
-    DATA_VERSION,
     DEFAULT_RELEASE,
     PINNED,
     RELEASES,
@@ -59,7 +58,6 @@ def offline(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_releases_are_ascending_and_hold_the_default() -> None:
     assert list(RELEASES) == sorted(RELEASES, key=int)
     assert DEFAULT_RELEASE in RELEASES
-    assert DATA_VERSION == DEFAULT_RELEASE
 
 
 def test_every_served_release_is_pinned() -> None:
@@ -213,8 +211,8 @@ def test_score_without_a_release_reads_the_default_releases_library(
     assert f"hmmscore/{DEFAULT_RELEASE}" in err
 
 
-def test_the_default_releases_goldens_stay_where_they_were() -> None:
-    assert parity.golden_folder(DEFAULT_RELEASE) == parity.GOLDEN
+def test_release_19s_goldens_stay_where_they_were() -> None:
+    assert parity.golden_folder("19") == parity.GOLDEN
 
 
 # Pinning a new release

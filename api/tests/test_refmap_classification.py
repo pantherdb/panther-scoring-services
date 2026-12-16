@@ -33,11 +33,13 @@ RESULT = {
 
 @pytest.fixture
 def data_client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:
-    """An app whose data folder holds ENDPU's classification JSON only."""
+    """An app whose data folder holds ENDPU's classification JSON only, in releases 19 and 20, so
+    a request reads it whichever it names, or the default."""
     monkeypatch.setenv("PANTHER_DATA_DIR", str(tmp_path))
-    path = classification_json_file("ENDPU", tmp_path)
-    path.parent.mkdir(parents=True)
-    path.write_bytes(gzip.compress(json.dumps(RESULT).encode(), mtime=0))
+    for panther in ("19", "20"):
+        path = classification_json_file("ENDPU", tmp_path, panther=panther)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(gzip.compress(json.dumps(RESULT).encode(), mtime=0))
     monkeypatch.setattr(refmap, "_missing", refmap._MissingLog())  # pyright: ignore[reportPrivateUsage]
     with TestClient(create_app(), raise_server_exceptions=False) as client:
         yield client
@@ -157,7 +159,7 @@ def test_a_code_refmap_doesnt_map_for_is_a_404_and_reads_nothing(
 
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/problem+json"
-    assert response.json()["detail"] == organism_not_found("19")
+    assert response.json()["detail"] == organism_not_found("20")
 
 
 def test_a_listed_organism_without_its_json_fails_with_the_generic_500_logged_once(

@@ -59,11 +59,11 @@ Then open `http://localhost:5173` in a browser.
 - [ ] Open `http://localhost:5173/refmap`, click **Use an example**, then **Map IDs**. The button shows a spinner for a moment.
 - [ ] The address changes to `/jobs/` followed by a long id, and the page is headed **Protein ID mapping**.
 - [ ] The status shows **Queued**, then **Running**, then **Succeeded**, without a reload.
-- [ ] Above the results it says **Results from PANTHER 19.** Then it says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**
+- [ ] Above the results it says **Results from PANTHER 20.** Then it says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**
 - [ ] A **Mappings** table has six rows numbered 1 to 6, in the order of the example, with columns **#**, **ID** and **PANTHER ID**: `U1G4Q5` `PTHR11360:SF130`, `U1GCA1` `PTHR21058:SF0`, `U1HRR6` `PTHR42765:SF2`, `U1GLV9` `PTHR28011`, `U1GJ40` `PTHR13401`, and `U1HQ27` **No PANTHER ID**.
 - [ ] There are no page buttons under the table: six rows fit one page.
 - [ ] Click **Download the mappings (TSV)**. The browser saves `panther-id-mapping-` followed by the job's id and `.tsv`. Open it in a text editor: the first line is `id` and `panther_id` with a tab between, then the six IDs in order, each with its PANTHER ID after a tab, and nothing after `U1HQ27`'s tab.
-- [ ] **Versions used** lists the API, the engine and the four tools, matching the footer, and only this job's data: **refmap data** `PANTHER 19`, not cSNP's `PANTHER 9`.
+- [ ] **Versions used** lists the API, the engine and the four tools, matching the footer, and only this job's data: **refmap data** `PANTHER 20`, not cSNP's `PANTHER 9`.
 - [ ] Go back to `/refmap`, load a file of more than 100 IDs (for example, `ids.txt`'s lines copied 50 times), choose **Endocarpon pusillum (ENDPU)**, and click **Map IDs**. The results show 100 rows, "Rows 1 to 100 of", and page buttons. Click page 2: the rows go on from 101.
 - [ ] On a phone, or with the browser window narrowed to phone width, the form and the results don't scroll sideways, the organism selector's list opens under it without the page jumping, and the page buttons fit.
 
@@ -72,21 +72,21 @@ Then open `http://localhost:5173` in a browser.
 
 ## TC 3.5 Choose the PANTHER Release (Mock Data)
 
-- [ ] Open `http://localhost:5173/refmap`. Under **Use an example**, **PANTHER release** offers **PANTHER 20**, then **PANTHER 19 (default)**, and 19 is chosen. The footer lists **refmap data** as **PANTHER 19 (default), PANTHER 20**.
-- [ ] Click the organism selector. It offers **Ajellomyces capsulatus (AJECA)**, and not **Acanthosepion pharaonis (ACAPH)**. Choose AJECA.
-- [ ] Click **PANTHER 20**. The organism selector empties, and under it says **AJECA isn’t in PANTHER 20. Choose an organism from its list.** The selector now offers ACAPH, and not AJECA.
-- [ ] Choose **Endocarpon pusillum (ENDPU)**, click **PANTHER 19**, then **PANTHER 20** again. ENDPU stays chosen, with no message: both releases have it.
+- [ ] Open `http://localhost:5173/refmap`. Under **Use an example**, **PANTHER release** offers **PANTHER 20 (default)**, then **PANTHER 19**, and 20 is chosen. The footer lists **refmap data** as **PANTHER 19, PANTHER 20 (default)**.
+- [ ] Click the organism selector. It offers **Acanthosepion pharaonis (ACAPH)**, and not **Ajellomyces capsulatus (AJECA)**. Choose ACAPH.
+- [ ] Click **PANTHER 19**. The organism selector empties, and under it says **ACAPH isn’t in PANTHER 19. Choose an organism from its list.** The selector now offers AJECA, and not ACAPH.
+- [ ] Choose **Endocarpon pusillum (ENDPU)**, click **PANTHER 20**, then **PANTHER 19** again. ENDPU stays chosen, with no message: both releases have it.
 - [ ] Using only the keyboard, Tab to the release choice and press the left and right arrows. The choice moves between the two releases.
-- [ ] Choose **PANTHER 20**, click **Use an example**, then **Map IDs**. PANTHER 20 stays chosen. The job page says **Results from PANTHER 20.** above the results, and **Versions used** lists **refmap data** as **PANTHER 20**.
-- [ ] Click **Edit and resubmit**. The form opens with **PANTHER 20** chosen and the example's IDs and organism.
-- [ ] Click the **ID mapping** tab. The form opens empty, with **PANTHER 19 (default)** chosen.
+- [ ] Choose **PANTHER 19**, click **Use an example**, then **Map IDs**. PANTHER 19 stays chosen. The job page says **Results from PANTHER 19.** above the results, and **Versions used** lists **refmap data** as **PANTHER 19**.
+- [ ] Click **Edit and resubmit**. The form opens with **PANTHER 19** chosen and the example's IDs and organism.
+- [ ] Click the **ID mapping** tab. The form opens empty, with **PANTHER 20 (default)** chosen.
 
 **Pass / Fail:**
 **Notes:**
 
 ## Against the Real API
 
-Stop the mock website with Ctrl+C. If `.data/refmap/19/` isn't there yet, fetch the refmap data, from `engine/`, with `uv run panther-engine refmap data fetch --data-dir ../.data`. Then, from the repository root, start the API:
+Stop the mock website with Ctrl+C. If `.data/refmap/19/` isn't there yet, fetch the refmap data, from `engine/`, with `uv run panther-engine refmap data fetch --panther 19 --data-dir ../.data`. Then, from the repository root, start the API:
 
 ```sh
 docker compose up --build api
@@ -103,7 +103,7 @@ npm run dev:api
 
 - [ ] Open `http://localhost:5173/refmap`. There is no **Mock data** banner at the top of the page.
 - [ ] Click the organism selector, and type `coli`. It offers many Escherichia coli strains, more than the six organisms of the mock list. Type `ENDPU` instead: it offers **Endocarpon pusillum (ENDPU)**.
-- [ ] If the form offers a choice of **PANTHER release**, leave **PANTHER 19** chosen: the data fetched above is release 19's.
+- [ ] If the form offers a choice of **PANTHER release**, choose **PANTHER 19**: the data fetched above is release 19's.
 - [ ] Click **Use an example**, then **Map IDs**. A job page opens, and its status reaches **Succeeded** within a few seconds. It says **Results from PANTHER 19.**
 - [ ] The page says **Mapped against Endocarpon pusillum (ENDPU).** and **6 IDs: 5 have a PANTHER ID, 1 has none.**, and the table shows the same six mappings as in TC 3.4, `U1HQ27` with **No PANTHER ID**.
 - [ ] **Versions used** lists the API and the engine, as the footer does.

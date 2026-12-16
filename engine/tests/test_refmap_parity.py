@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from panther_engine.cli import main
-from panther_engine.refmap import ORGANISM_NAMES, parity
+from panther_engine.refmap import organism_names, parity
 
 GOLDEN = Path(__file__).parent / "golden" / "refmap"
 # A stand-in for perl: prints its arguments, one per line, then the gene list it was given.
@@ -47,7 +47,7 @@ def test_each_case_runs_the_script_on_its_file_and_list(
 ) -> None:
     reference = parity.Reference(make_tool("perl", FAKE_PERL), Path("/opt/x/map_panther.pl"))
 
-    counts = parity.run_reference(reference, golden, data)
+    counts = parity.run_reference(reference, golden, data, panther="19")
 
     cases = parity.read_cases(golden)
     assert list(counts) == [case.name for case in cases]
@@ -73,7 +73,7 @@ def test_a_published_organism_without_its_file_stops_the_run(
     reference = parity.Reference(make_tool("perl", FAKE_PERL))
 
     with pytest.raises(parity.ParityError, match="ENDPU"):
-        parity.run_reference(reference, golden, data)
+        parity.run_reference(reference, golden, data, panther="19")
 
     assert not (golden / "out").exists()
 
@@ -84,7 +84,7 @@ def test_a_failed_run_names_the_case(
     reference = parity.Reference(make_tool("perl", "echo broken >&2; exit 2"))
 
     with pytest.raises(parity.ParityError, match=r"test_geneList.*status 2.*broken"):
-        parity.run_reference(reference, golden, data)
+        parity.run_reference(reference, golden, data, panther="19")
 
 
 def test_a_case_with_a_path_outside_the_golden_folder_is_refused(golden: Path) -> None:
@@ -174,7 +174,8 @@ awk -F '\t' '
 """
 
 
-CODES = list(ORGANISM_NAMES)
+# Release 19's organisms, in order: the made-up folders below are 19's.
+CODES = list(organism_names("19"))
 
 
 def successor(code: str) -> str:
@@ -214,7 +215,18 @@ def fake_perl(
 
 def full(root: Path, script: Path, *args: str) -> int:
     return main(
-        ["refmap", "parity", "full", "--data-dir", str(root), "--script", str(script), *args]
+        [
+            "refmap",
+            "parity",
+            "full",
+            "--panther",
+            "19",
+            "--data-dir",
+            str(root),
+            "--script",
+            str(script),
+            *args,
+        ]
     )
 
 
@@ -320,7 +332,7 @@ def test_a_failed_run_leaves_the_goldens_as_they_were(
     perl = make_tool("perl", 'case "$5" in *crlf.list) echo broken >&2; exit 2 ;; esac; echo new')
 
     with pytest.raises(parity.ParityError, match="crlf"):
-        parity.run_reference(parity.Reference(perl), golden, data)
+        parity.run_reference(parity.Reference(perl), golden, data, panther="19")
 
     assert {path.name: path.read_bytes() for path in (golden / "out").iterdir()} == before
     assert sorted(path.name for path in golden.iterdir()) == sorted(
@@ -334,7 +346,9 @@ def test_a_successful_run_replaces_every_output(
     golden = tmp_path / "committed"
     shutil.copytree(GOLDEN, golden)
 
-    parity.run_reference(parity.Reference(make_tool("perl", "echo new")), golden, data)
+    parity.run_reference(
+        parity.Reference(make_tool("perl", "echo new")), golden, data, panther="19"
+    )
 
     assert {path.read_bytes() for path in (golden / "out").iterdir()} == {b"new\n"}
     assert sorted(path.name for path in golden.iterdir()) == sorted(

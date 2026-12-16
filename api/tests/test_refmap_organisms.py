@@ -4,7 +4,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from panther_engine.refmap import ORGANISM_CODES, ORGANISM_GENES, ORGANISM_NAMES, GeneCounts
+from panther_engine.refmap import (
+    ORGANISM_GENES,
+    ORGANISM_NAMES,
+    GeneCounts,
+    organism_codes,
+)
 from pydantic import TypeAdapter
 
 from panther_api.jobs.refmap import RefmapInput
@@ -34,11 +39,11 @@ def test_the_list_is_the_engines_organisms_in_its_order(client: TestClient) -> N
 
 
 def test_every_organism_is_listed_once(client: TestClient) -> None:
-    codes = [item["code"] for item in listed(client)]
+    codes = [item["code"] for item in listed(client, panther="19")]
 
     assert len(codes) == 1533
     assert len(set(codes)) == len(codes)
-    assert set(codes) == ORGANISM_CODES
+    assert set(codes) == organism_codes("19")
 
 
 def test_an_organism_has_its_name_and_gene_counts(client: TestClient) -> None:
@@ -47,7 +52,7 @@ def test_an_organism_has_its_name_and_gene_counts(client: TestClient) -> None:
         "name": "Endocarpon pusillum",
         "genes": 9228,
         "genes_with_panther_id": 7665,
-    } in listed(client)
+    } in listed(client, panther="19")
 
 
 def test_the_list_is_json_and_may_be_cached_for_an_hour(client: TestClient) -> None:
@@ -61,7 +66,7 @@ def test_the_list_needs_no_data(monkeypatch: Any) -> None:
     monkeypatch.setenv("PANTHER_DATA_DIR", "/nowhere")
 
     with TestClient(create_app()) as client:
-        assert len(listed(client)) == 1533
+        assert len(listed(client, panther="19")) == 1533
 
 
 def test_the_refmap_request_accepts_every_listed_code(client: TestClient) -> None:
@@ -87,14 +92,14 @@ def test_the_list_is_the_json_the_model_gives(client: TestClient) -> None:
     # Serialised once at import, not by FastAPI on each request: the bytes must be the model's.
     adapter = TypeAdapter(list[RefmapOrganism])
 
-    assert client.get(PATH).content == adapter.dump_json(list(organisms("19")))
+    assert client.get(PATH).content == adapter.dump_json(list(organisms("20")))
 
 
 # The release (openspec add-panther-20: api-service, refmap routes take a PANTHER release).
 
 
-def test_release_19_is_the_default_list(client: TestClient) -> None:
-    assert listed(client, panther="19") == listed(client)
+def test_release_20_is_the_default_list(client: TestClient) -> None:
+    assert listed(client, panther="20") == listed(client)
 
 
 def test_release_20_lists_its_own_organisms(client: TestClient) -> None:
@@ -105,7 +110,7 @@ def test_release_20_lists_its_own_organisms(client: TestClient) -> None:
 
     assert response.content == adapter.dump_json(list(organisms("20")))
     assert len(codes) == 1457
-    assert len(ORGANISM_CODES - codes) == 143
+    assert len(organism_codes("19") - codes) == 143
     assert {
         "code": "ENDPU",
         "name": "Endocarpon pusillum",

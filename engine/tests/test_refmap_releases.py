@@ -11,7 +11,6 @@ from refmap_fixtures import Release, make_release, write_manifest
 
 from panther_engine.cli import main
 from panther_engine.refmap import (
-    DATA_VERSION,
     DEFAULT_RELEASE,
     ORGANISM_CODES,
     PINNED,
@@ -44,7 +43,6 @@ def empty(tmp_path: Path) -> Path:
 def test_the_releases_are_ascending_and_hold_the_default() -> None:
     assert list(RELEASES) == sorted(RELEASES, key=int)
     assert DEFAULT_RELEASE in RELEASES
-    assert DATA_VERSION == DEFAULT_RELEASE
 
 
 def test_every_served_release_is_pinned() -> None:
@@ -249,7 +247,7 @@ def test_a_fetch_refuses_a_manifest_for_another_release(
 ) -> None:
     release = make_release(tmp_path / "release")
     pins = tmp_path / "pins"
-    assert write_manifest(release, pins) == 0
+    assert write_manifest(release, pins, DEFAULT_RELEASE) == 0
     manifest = json.loads((pins / "data.json").read_text())
     manifest["files"] = {
         name.replace(f"refmap/{DEFAULT_RELEASE}/", "refmap/other/"): sha256

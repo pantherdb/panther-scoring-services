@@ -192,14 +192,14 @@ def properties(schema: dict[str, Any], model: str) -> dict[str, Any]:
 
 
 def releases_19_and_20() -> dict[str, Any]:
-    """refmap's, hmmscore's and treegrafter's `panther` in step 3, when each serves 19 and 20 and
-    19 is still the default: an `enum`, not a `const` (openspec add-panther-20: scoring-input,
-    "The releases in the schema")."""
+    """refmap's, hmmscore's and treegrafter's `panther` from step 4, when each serves 19 and 20 and
+    20 is the default: an `enum`, not a `const` (openspec add-panther-20: scoring-input, "The
+    releases in the schema")."""
     return {
         "type": "string",
         "enum": ["19", "20"],
-        "default": "19",
-        "description": "The PANTHER release whose data the job reads: 19 or 20. Left out, it's 19.",
+        "default": "20",
+        "description": "The PANTHER release whose data the job reads: 19 or 20. Left out, it's 20.",
     }
 
 

@@ -3,9 +3,9 @@ import type { components } from '@/app/api/schema'
 type Versions = components['schemas']['Versions']
 
 // The mocked GET /api/v1/versions body: the tool versions pinned in the API image, cSNP's frozen
-// PANTHER 9 data, and refmap's, hmmscore's and treegrafter's PANTHER 19 and 20, with 19 the
-// default, as the API serves them from step 3 of add-panther-20 until PANTHER 20's release. Also
-// read by the @mock e2e spec, so keep this file free of runtime imports.
+// PANTHER 9 data, and refmap's, hmmscore's and treegrafter's PANTHER 19 and 20, with 20 the
+// default, as the API serves them from PANTHER 20's release (add-panther-20, step 4). Also read by
+// the @mock e2e spec, so keep this file free of runtime imports.
 export const versions: Versions = {
   api: '0.1.0',
   engine: '0.1.0',
@@ -17,12 +17,12 @@ export const versions: Versions = {
   ],
   data: [
     { service: 'csnp', panther: '9', default: true },
-    { service: 'refmap', panther: '19', default: true },
-    { service: 'refmap', panther: '20', default: false },
-    { service: 'hmmscore', panther: '19', default: true },
-    { service: 'hmmscore', panther: '20', default: false },
-    { service: 'treegrafter', panther: '19', default: true },
-    { service: 'treegrafter', panther: '20', default: false },
+    { service: 'refmap', panther: '19', default: false },
+    { service: 'refmap', panther: '20', default: true },
+    { service: 'hmmscore', panther: '19', default: false },
+    { service: 'hmmscore', panther: '20', default: true },
+    { service: 'treegrafter', panther: '19', default: false },
+    { service: 'treegrafter', panther: '20', default: true },
   ],
 }
 

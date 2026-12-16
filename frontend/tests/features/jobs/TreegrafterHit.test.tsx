@@ -110,7 +110,7 @@ describe('a treegrafter job with a placed hit', () => {
     expect(within(shown).getByText('API').nextSibling).toHaveTextContent(versions.api)
     expect(within(shown).getByText('Engine').nextSibling).toHaveTextContent(versions.engine)
     expect(within(shown).getByText('epa-ng').nextSibling).toHaveTextContent('0.3.8')
-    expect(within(shown).getByText('treegrafter data').nextSibling).toHaveTextContent('PANTHER 19')
+    expect(within(shown).getByText('treegrafter data').nextSibling).toHaveTextContent('PANTHER 20')
     expect(within(shown).queryByText(/hmmscore data|csnp data/i)).not.toBeInTheDocument()
   })
 })

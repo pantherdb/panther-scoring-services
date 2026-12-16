@@ -2,10 +2,11 @@
 and the refmap data (openspec scoring-jobs, refmap job maps with the engine; refmap job shape;
 api-service, refmap organism classification).
 
-Each test's marker names the releases whose data it reads. Release 20's jobs name 20, since 19 is
-the default until step 4 (openspec add-panther-20, design.md, decision 10). Skipped without the
-data, as in CI's `api` job; fetch it with `panther-engine refmap data fetch --panther <release>`
-(docs/testing/api.md, "The refmap Data"). CI's `api-image` job runs them with the data required.
+Each test's marker names the releases whose data it reads, and each job names its release, so a
+change of the default changes none of them (openspec add-panther-20, design.md, decision 10).
+Skipped without the data, as in CI's `api` job; fetch it with `panther-engine refmap data fetch
+--panther <release>` (docs/testing/api.md, "The refmap Data"). CI's `api-image` job runs them with
+the data required.
 """
 
 import time

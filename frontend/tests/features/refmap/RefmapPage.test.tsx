@@ -244,7 +244,7 @@ describe('the organism selector', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
     expect(bodies).toEqual([
-      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '20' } },
     ])
   })
 
@@ -327,7 +327,7 @@ describe('when the organism list can’t be loaded', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
     expect(bodies).toEqual([
-      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '20' } },
     ])
   })
 
@@ -414,7 +414,7 @@ describe('loading a text file', () => {
     await user.click(submitButton())
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
     expect(bodies).toEqual([
-      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '20' } },
     ])
   })
 
@@ -505,7 +505,7 @@ describe('submitting a refmap request', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
     expect(bodies).toEqual([
-      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '19' } },
+      { service: 'refmap', input: { organism: 'ENDPU', ids: SENT_IDS, panther: '20' } },
     ])
     // The status first: the form's own heading reads the same as the job page's.
     expect(await main().findByRole('status')).toHaveTextContent(/queued/i)
@@ -525,7 +525,7 @@ describe('submitting a refmap request', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(JOB_PATH))
     expect(bodies).toEqual([
-      { service: 'refmap', input: { organism: 'ENDPU', ids, panther: '19' } },
+      { service: 'refmap', input: { organism: 'ENDPU', ids, panther: '20' } },
     ])
   })
 
@@ -741,17 +741,17 @@ describe('the PANTHER release', () => {
     await releasesLoaded()
     await organismsLoaded()
 
-    await choose(user, '20')
+    await choose(user, '19')
     await organismsLoaded()
 
-    expect(asked).toEqual([null, '20'])
+    expect(asked).toEqual([null, '19'])
   })
 
   it('keeps an organism both releases list', async () => {
     const { user } = renderRoute('/refmap')
     await chooseOrganism(user)
 
-    await choose(user, '20')
+    await choose(user, '19')
     await organismsLoaded()
 
     expect(organismBox()).toHaveValue(ENDPU)
@@ -760,12 +760,12 @@ describe('the PANTHER release', () => {
 
   it("clears an organism the new release doesn't list, and says so", async () => {
     const { user } = renderRoute('/refmap')
-    await chooseOrganism(user, 'ajell', 'Ajellomyces capsulatus (AJECA)')
+    await chooseOrganism(user, 'acanth', 'Acanthosepion pharaonis (ACAPH)')
 
-    await choose(user, '20')
+    await choose(user, '19')
 
     await waitFor(() => expect(organismBox()).toHaveValue(''))
-    expect(organismBox()).toHaveAccessibleDescription(/AJECA isn’t in PANTHER 20/)
+    expect(organismBox()).toHaveAccessibleDescription(/ACAPH isn’t in PANTHER 19/)
   })
 })
 

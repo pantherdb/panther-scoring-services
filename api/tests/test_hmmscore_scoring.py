@@ -7,8 +7,9 @@ With the Tools and Data"). Each case's sequence and expected result come from th
 goldens through `panther_engine.hmmscore.parity`, which applies divergence 13's pick, the "No
 name" rule and the sample's arm64 copies (openspec wire-hmmscore, design.md, decision 7).
 
-Each test reads one release's sample, and its marker names that release. Release 20's jobs name
-20, since 19 is the default until step 4 (openspec add-panther-20, design.md, decision 10).
+Each test reads one release's sample, and its marker names that release. Each job names its
+release too, so a change of the default changes none of them (openspec add-panther-20, design.md,
+decision 10).
 """
 
 import dataclasses

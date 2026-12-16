@@ -198,9 +198,9 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 
 ## 7. Step 4: the default flips to 20 at PANTHER 20's release
 
-- [ ] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads refmap's or hmmscore's release 19 data, name 19 instead of the default-release aliases, which would then mean 20. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5. If 4.2's fallback was used, 7.1 waits for that service's sample, goldens and CI (design.md, decision 7)
-- [ ] 7.2 Regenerate `api/openapi.json`, then `npm run api:types`. The mocks' default moves to 20. Verify that `tests/test_openapi.py` passes, that refmap's and hmmscore's `enum` defaults to `"20"`, that CI's `frontend` job finds no difference, and that the API's and frontend's checks pass
-- [ ] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
+- [x] 7.1 The engine's `DEFAULT_RELEASE` becomes `"20"` for refmap and hmmscore, and `DATA_VERSION` goes from both. `tests/conftest.py`'s `refmap_data`, `hmmscore_data` and `DATA_MANIFESTS`, and every engine test that reads refmap's or hmmscore's release 19 data, name 19 instead of the default-release aliases, which would then mean 20. This is the engine developer's. Verify that the engine's tests pass, and that `grep -rn DATA_VERSION api/src engine/src` finds only csnp's, and treegrafter's until 7.5. If 4.2's fallback was used, 7.1 waits for that service's sample, goldens and CI (design.md, decision 7)
+- [x] 7.2 Regenerate `api/openapi.json`, then `npm run api:types`. The mocks' default moves to 20. Verify that `tests/test_openapi.py` passes, that refmap's and hmmscore's `enum` defaults to `"20"`, that CI's `frontend` job finds no difference, and that the API's and frontend's checks pass
+- [x] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
 - [ ] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. This is the engine developer's. Verify on the server that refmap's and hmmscore's examples with no `panther` read 20, and with `"panther": "19"` read 19
 - [ ] 7.5 treegrafter's default flips with refmap's and hmmscore's, in 7.1's pull request and 7.4's deploy (decided 2026-12-14: its 20 is served from 5.13, superseding a separate deploy after the release; design.md, decision 9). Its `DEFAULT_RELEASE` becomes `"20"` and its `DATA_VERSION` goes. Every engine test that reads treegrafter's release 19 data names 19 instead of the default-release aliases, which would then mean 20. 7.2's contract makes treegrafter's `enum` default to `"20"`. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, and that 7.4's deployment record states the date
 - [ ] 7.6 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
@@ -311,11 +311,28 @@ Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, 
 
 **#110 was approved on 2026-12-14** by the frontend developer, with two points out of date once #109 merged, applied on #110. The runbook's Checking It Works now chooses each release on the forms of a site built from `4d5f87e` or later, with 20's results. The Next below updates the site's build before 7.1. The record's "the site needs no rebuild" stays: it was true of #108's deploy.
 
+**Step 4's code, 7.1 to 7.3 and 7.5's (2026-12-15),** is on `feat/add-panther-20-step-4`. That branch was fast-forwarded to the frontend developer's `feat/add-panther-20-step-4-frontend`, whose two commits on `65626d8` (`40ec0a5`, `12bdae5`) are 7.2's frontend part, as they asked on #110. The rest is on top, not yet committed. 7.5 stays open for its server checks, which are 7.4's deploy.
+
+- **7.1 and 7.5, the engine:** `DEFAULT_RELEASE` is `"20"` for refmap, hmmscore and treegrafter, and `DATA_VERSION` is gone from all three. `grep -rn DATA_VERSION api/src engine/src` finds only csnp's. Every engine test that reads 19's data, its stand-ins and fixtures included, names 19 (`RELEASE`, `PANTHER`, `--panther 19`, `organism_codes("19")`) rather than a default-release alias. `tests/conftest.py` already named 19, through `DATA_RELEASES`. `hmmscore/library.py`'s `PREFIX` and treegrafter's stay 19's: only pinning and the survey use them.
+- **The API's tests:** the defaults' tests (`test_versions.py`, `test_release_input.py`, `test_openapi.py`, the log summaries) expect 20. Those that read 19's organisms or fixture name 19: `test_refmap_organisms.py`, `test_refmap_classification.py`'s data folder, now both releases', and `test_treegrafter_scoring.py`'s fixture, which `parity.data_folder` installed as the default's. `test_release_input.py`'s organism case also checks an input with no `panther` now, as its scenario says.
+- **7.2:** `openapi.json` and `schema.d.ts` differ only in the three `enum`s' default, `"20"`, and the descriptions that name it. The frontend developer's commits move the mocks' default to 20 (`versions.ts`, and `organisms.ts`'s default list). The unit tests that sent or showed the default expect 20. refmap's release tests choose 19, and the cleared organism is ACAPH, only in 20. Manual QA's TC 3.4, 3.5, 4.3, 4.4, 5.3 and 5.4 read 20 by default and choose 19. `routeErrors.test.tsx` waits up to 5 s. The same changes made here first matched theirs but for wording, and theirs was kept. On top of theirs: `e2e/refmap.spec.ts` waits for the form before it chooses 19 (Lessons learned), and the commands below name `--panther 19`. CI's hmmscore smoke steps swap: the job with no release expects 20, the default, at 482.9 bits; the other names 19, at 439.0.
+- **7.3:** `tech-stack.md`'s revision note; its data table names each release, 20 the default, and the pin files; the hmmscore sample's bullets name both samples' pins.
+- **Docs:** `api.md`, `api/README.md`, `frontend.md`, `docs/testing/README.md` and the runbook's footer example. Commands that mean 19's data name `--panther 19`: manual QA's fetches and fixture install, `api.md`'s fixture install (its two lines both installed 20), `frontend.md`'s `@api` specs, and golden-setup's staging runs, full-library run and treegrafter goldens.
+- **The checks:**
+  - the engine natively: ruff, format, basedpyright, 2,253 passed and 93 skipped (the tools');
+  - the engine image, arm64, with the data required: ruff, format, basedpyright, 2,346 passed;
+  - the API natively: ruff, format, basedpyright, 814 passed and 22 skipped;
+  - the API's real jobs in `panther-api:09eecda` with this branch's `api/` and `engine/` mounted, arm64: csnp's, hmmscore's, treegrafter's and refmap's data tests passed, with one skipped since `.data/` lacks 19's classification JSON;
+  - the frontend: type check, lint, format check, 669 unit tests on Node 25, and Playwright in mock mode, 54 passed;
+  - `npx markdownlint-cli2`, `npx openspec validate add-panther-20 --strict` and `--all`.
+- **Not run:** Playwright in api mode, the engine image on amd64, and CI's `api-image` smoke steps, which run only in CI.
+
 **Next:**
 
-1. Update the site's build on the server from `main` at `4d5f87e` (#109) or later, with its dated deployment record, so the refmap, HMM scoring and TreeGrafter forms offer 19 and 20 before 7.1. The server serves the site as built files, way B in the runbook.
-2. Run TC 3.5, 4.4 and 5.4's steps there with 20 chosen, as asked on #109. Those cases are written for the mocks' organisms and results, so check them against the runbook's Checking It Works: each job page says "Results from PANTHER 20.", and the footer lists each of the three as "PANTHER 19 (default), PANTHER 20" (the frontend developer, #109).
-3. Step 4 on PANTHER 20's release, 2026-12-15: 7.1 to 7.5, with 7.4's deploy.
+1. Update the site's build on the server from `main` at `4d5f87e` (#109) or later, with its dated deployment record, so the refmap, HMM scoring and TreeGrafter forms offer 19 and 20 before 7.4. The server serves the site as built files, way B in the runbook.
+2. Run TC 3.5, 4.4 and 5.4's steps there with 20 chosen, as asked on #109. Check them against the runbook's Checking It Works, not the checklists, which now describe the mocks' default of 20: each job page says "Results from PANTHER 20.", and until 7.4 the footer lists each of the three as "PANTHER 19 (default), PANTHER 20" (the frontend developer, #109).
+3. Review and commit step 4's branch on top of the frontend developer's two commits, and open its pull request, so 7.2's frontend part lands in it. Its CI is the amd64 engine image and the `api-image` smoke steps.
+4. 7.4 with 7.5's server checks: deploy it, check that each service's example with no `panther` reads 20 and with `"panther": "19"` reads 19, and write the dated record with the date the default moved. Then 7.6.
 
 **Step 3, 5.4 to 5.12, the frontend (2026-12-14),** is on `feat/add-panther-20-step-3-frontend`, with #108 merged in on 2026-12-14. Its first commit is the API developer's docs note after #106 (b7db95e, stranded on step 1's branch after it merged), cherry-picked.
 
@@ -353,7 +370,7 @@ The example still shows a subfamily, a family and no hit on 20, so it can stay. 
 
 ### Blockers
 
-- **Step 4 (7.1 to 7.5)** waits on PANTHER 20's release on 2026-12-15. Step 3 is deployed for all three services. It can slip past that day without affecting the website (design.md, Risks).
+- **Step 4's deploy (7.4, and 7.5's server checks)** waits on its pull request. Step 3 is deployed for all three services. It can slip past PANTHER 20's release without affecting the website (design.md, Risks).
 
 ### Decisions (group 1)
 
@@ -409,3 +426,5 @@ From the reviews on #102, which merged on 2026-12-11:
 - **When a file moves, look for config that names its path.** Group 1 moved `refmap/data.json` to `pins/19.json`, but `.gitleaks.toml`'s allowlist still named the old path. Nothing failed until a new file at the new path, 20's pin, was scanned.
 - **CI checks the API's JSON outside the tests.** `ci.yml`'s `api-image` smoke steps compare a job's `versions.data` with `jq`, so `DataVersion.default` failed them on #106's first run, though every local check passed. `api/CLAUDE.md` now says to check them.
 - **A golden case built on particular models must be checked on each release.** Ties and cutoff cases depend on a family's shape and on scores near 1e-3, which a new release moves.
+- **A test that chooses the default proves nothing about choosing.** The `@mock` refmap spec chose 19 right after clicking the home page's link, before the form had drawn, and `chooseRelease` returns when it finds no choice to make. While 19 was the default the request still named 19, so the spec passed from 5.10 on. With 20 the default it failed, and it now waits for the form first.
+- **A command without `--panther` follows the default.** When the default moved, every doc command that meant 19's data but didn't say so began to act on 20: `api.md`'s two fixture installs both installed 20. Name the release wherever the text depends on it.

@@ -25,6 +25,9 @@ from hmmscore_fixtures import (
 from panther_engine.cli import main
 
 URL = "https://data.example.org/hmm_scoring/19.0/PANTHER19.0_hmmscoring.tgz"
+# The stand-in library is release 19's, under its prefix, so each command names 19 whatever the
+# default.
+RELEASE = "19"
 TAG = "hmmscore-sample-1"
 MODELS = (FAMILY_MODEL, SF1_MODEL, SF2_MODEL, SF3_MODEL)
 # The fake hmmpress: HMMER's version line for -h. Otherwise it copies its input to the .h3m, as
@@ -61,7 +64,7 @@ def library_of(tmp_path: Path, files: dict[str, bytes]) -> Library:
     tarball = library_tarball(tmp_path / "library.tgz", files)
     pin = tmp_path / "data.json"
     args = ["hmmscore", "data", "manifest", str(tarball), "--url", URL, "--manifest", str(pin)]
-    assert main(args) == 0
+    assert main([*args, "--panther", RELEASE]) == 0
     return Library(tarball, pin)
 
 
@@ -103,6 +106,8 @@ def build(library: Library, out: Path, families: str = "PTHR99999\n", *extra: st
             str(out.with_suffix(".json")),
             "--pin",
             str(library.pin),
+            "--panther",
+            RELEASE,
             *extra,
         ]
     )
@@ -395,11 +400,11 @@ def folder(tmp_path: Path) -> Path:
 
 
 def fetch(*args: str) -> int:
-    return main(["hmmscore", "sample", "fetch", *args])
+    return main(["hmmscore", "sample", "fetch", "--panther", RELEASE, *args])
 
 
 def verify(*args: str) -> int:
-    return main(["hmmscore", "sample", "verify", *args])
+    return main(["hmmscore", "sample", "verify", "--panther", RELEASE, *args])
 
 
 def test_a_fresh_fetch_unpacks_every_file_and_checks_it(

@@ -150,7 +150,9 @@ def test_score_prints_the_examples_hit(
 ) -> None:
     root = hmmscore_data.parents[1]
 
-    status = main(["hmmscore", "score", str(APOE_FASTA), "--data-dir", str(root)])
+    status = main(
+        ["hmmscore", "score", "--panther", "19", str(APOE_FASTA), "--data-dir", str(root)]
+    )
 
     out = capsys.readouterr().out
     names = (hmmscore_data / "globals" / "names.tab").read_text(encoding="latin-1")
@@ -169,7 +171,9 @@ def test_score_prints_json(
 ) -> None:
     folder, root = fake_scoring("apoe.domtblout")
 
-    status = main(["hmmscore", "score", str(APOE_FASTA), "--json", "--data-dir", str(root)])
+    status = main(
+        ["hmmscore", "score", "--panther", "19", str(APOE_FASTA), "--json", "--data-dir", str(root)]
+    )
 
     result = json.loads(capsys.readouterr().out)
     assert status == 0
@@ -190,7 +194,7 @@ def test_score_reads_standard_input(
     folder, root = fake_scoring("apoe.domtblout")
     monkeypatch.setattr("sys.stdin", io.StringIO("  mkvlwaall\n  tfla \n"))
 
-    status = main(["hmmscore", "score", "--data-dir", str(root)])
+    status = main(["hmmscore", "score", "--panther", "19", "--data-dir", str(root)])
 
     assert status == 0
     assert (folder / "query.fasta").read_text() == ">sequence\nMKVLWAALLTFLA"
@@ -202,7 +206,9 @@ def test_score_says_no_hit(
 ) -> None:
     _, root = fake_scoring("empty.domtblout")
 
-    status = main(["hmmscore", "score", str(APOE_FASTA), "--data-dir", str(root)])
+    status = main(
+        ["hmmscore", "score", "--panther", "19", str(APOE_FASTA), "--data-dir", str(root)]
+    )
 
     assert status == 0
     assert capsys.readouterr().out == "No hit\n"
@@ -213,7 +219,19 @@ def test_score_passes_the_thread_count(
 ) -> None:
     folder, root = fake_scoring("apoe.domtblout")
 
-    status = main(["hmmscore", "score", str(APOE_FASTA), "--cpu", "3", "--data-dir", str(root)])
+    status = main(
+        [
+            "hmmscore",
+            "score",
+            "--panther",
+            "19",
+            str(APOE_FASTA),
+            "--cpu",
+            "3",
+            "--data-dir",
+            str(root),
+        ]
+    )
 
     assert status == 0
     assert recorded(folder, "hmmscan")[2:4] == ["--cpu", "3"]
@@ -229,7 +247,17 @@ def test_score_applies_the_time_limit(
     make_tool("hmmscan", "exec sleep 5")
 
     status = main(
-        ["hmmscore", "score", str(APOE_FASTA), "--timeout", "0.2", "--data-dir", str(root)]
+        [
+            "hmmscore",
+            "score",
+            "--panther",
+            "19",
+            str(APOE_FASTA),
+            "--timeout",
+            "0.2",
+            "--data-dir",
+            str(root),
+        ]
     )
 
     captured = capsys.readouterr()
@@ -245,7 +273,18 @@ def test_score_reports_its_usage(
 ) -> None:
     _, root = fake_scoring("apoe.domtblout")
 
-    status = main(["hmmscore", "score", str(APOE_FASTA), "--usage", "--data-dir", str(root)])
+    status = main(
+        [
+            "hmmscore",
+            "score",
+            "--panther",
+            "19",
+            str(APOE_FASTA),
+            "--usage",
+            "--data-dir",
+            str(root),
+        ]
+    )
 
     captured = capsys.readouterr()
     assert status == 0

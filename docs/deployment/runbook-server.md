@@ -317,9 +317,12 @@ docker run -d --name panther-api --init --restart unless-stopped -p 127.0.0.1:80
 
 Jobs are kept in the API's memory, so a job still running when it stops is lost. Check its log afterwards: `docker logs panther-api 2>&1 | grep -E 'ERROR|WARNING|will fail'` prints nothing when every release's data is in place.
 
-**Rolling the API back:** run the previous image, as for the `web` container. But once the PANTHER website names the release in its calls (`panther`, `add-panther-20`), never roll back to an API image from before that change: it refuses the field, so every call from the website gets a `422`. The dated deployment record of the change names the oldest image that's safe to roll back to, `panther-api:6944a6e` ([2026-12-11-server.md](2026-12-11-server.md#rolling-back)). The frontend works with any API image from that one on.
+**Rolling the API back:** run the previous image, as for the `web` container, but **never an API image older than `panther-api:09eecda`**, the oldest that serves every release the PANTHER website calls ([2026-12-15-server.md](2026-12-15-server.md#rolling-back)). The website names the release on every call (`panther`, `add-panther-20`):
 
-**Rolling back to `panther-api:6944a6e` once 20 is served** takes 20 away: that image serves 19 alone and ignores the `*/20/` folders, so the PANTHER 20 site's calls, which name 20, get a `422` until an image serving 20 is back. Leave the `*/20/` folders in place.
+- **An image older than `09eecda`,** such as `6944a6e`, serves 19 alone and ignores the `*/20/` folders, so the PANTHER 20 site's calls, which name 20, get a `422`.
+- **An image older than `6944a6e`** also refuses the `panther` field, so every call from either site gets a `422` ([2026-12-11-server.md](2026-12-11-server.md#rolling-back)).
+
+The oldest safe image moves up whenever the website starts calling something an older image doesn't serve. The dated deployment record of that change names the new one: put it in the rule above. The frontend works with any API image from `6944a6e` on.
 
 ### Serving a New PANTHER Release
 

@@ -203,7 +203,7 @@ refmap's, hmmscore's and treegrafter's parts go ahead before the release. treegr
 - [x] 7.3 `docs/design/tech-stack.md`: a dated revision note (`add-panther-20`), and the Shared Concerns data table's "19 today" becomes the releases served and the default. Verify with `npx markdownlint-cli2`
 - [x] 7.4 Deploy on the day of PANTHER 20's release, 2026-12-15, and write the dated deployment record with the date the default moved. This is the engine developer's. Verify on the server that refmap's and hmmscore's examples with no `panther` read 20, and with `"panther": "19"` read 19
 - [x] 7.5 treegrafter's default flips with refmap's and hmmscore's, in 7.1's pull request and 7.4's deploy (decided 2026-12-14: its 20 is served from 5.13, superseding a separate deploy after the release; design.md, decision 9). Its `DEFAULT_RELEASE` becomes `"20"` and its `DATA_VERSION` goes. Every engine test that reads treegrafter's release 19 data names 19 instead of the default-release aliases, which would then mean 20. 7.2's contract makes treegrafter's `enum` default to `"20"`. Verify on the server that treegrafter's example with no `panther` reads 20, and with `"panther": "19"` reads 19, and that 7.4's deployment record states the date
-- [ ] 7.6 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
+- [x] 7.6 Final checks from the root: `npx markdownlint-cli2`, `npx openspec validate --all` and `npx openspec validate add-panther-20 --strict`
 
 ## Workflow follow-up
 
@@ -347,9 +347,19 @@ Pull request #108 was approved on 2026-12-14, with `main` merged in after #107, 
 
 **Next:**
 
-1. 7.6.
-2. Before `/opsx:archive`, move the lessons that apply beyond this change into `CLAUDE.md` or `docs/`, such as how to add a PANTHER release. Then archive.
-3. Once step 4 has run long enough not to need it, remove the stopped `panther-api-09eecda`.
+1. ~~7.6.~~ Done (2026-12-17), below.
+2. ~~Move the lessons, then archive.~~ Done (2026-12-17), below.
+3. Once step 4 has run long enough not to need it, remove the stopped `panther-api-09eecda`. This is the engine developer's, on the server, and needs no change here.
+
+**7.6 and the archive (2026-12-17),** on `chore/archive-add-panther-20`, after #112 merged as `36bdbcb`.
+
+- **The lessons that apply beyond this change moved out:**
+  - root `CLAUDE.md`'s "Adding a PANTHER Release": the four steps, pinned isn't served, surveying a new release's data first, checking each golden case on it, what moves with the default, the frontend reading the releases from `/api/v1/versions`, config that names a pin file's path, and the rollback limit;
+  - `frontend/CLAUDE.md`'s End-to-end: a spec that chooses something chooses what isn't the default, and a helper waits for the page it searches;
+  - the runbook's "Serving a New PANTHER Release": a trial container proves the image, not the data;
+  - `docs/testing/engine.md`: mount data at `/library`, never `/lib`.
+  The rest stay here: they're about this change's own steps.
+- **`chooseRelease` waits for the form** (`frontend/e2e/release.ts`), the follow-up from #111, so the refmap spec's own wait is gone. On #111's code without that wait, the old helper failed 1 run of 8 and the new one passed 20 of 20.
 
 **Step 3, 5.4 to 5.12, the frontend (2026-12-14),** is on `feat/add-panther-20-step-3-frontend`, with #108 merged in on 2026-12-14. Its first commit is the API developer's docs note after #106 (b7db95e, stranded on step 1's branch after it merged), cherry-picked.
 

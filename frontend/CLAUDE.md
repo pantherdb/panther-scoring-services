@@ -136,6 +136,7 @@ The app builds with the React Compiler, and `react-hooks` 7 fails the lint on wh
 - **Two projects: desktop and mobile**, because layouts differ by width.
 - **Assert on behaviour, not on copy.** Wording changes; rules don't.
 - **Don't wait for `networkidle`.** Wait for the element you need.
+- **A spec that chooses something must choose what isn't the default,** or check that the choice took. A helper that returns when it finds nothing to choose waits first for the page it searches, as `chooseRelease` (`e2e/release.ts`) waits for the form: before it, the refmap spec chose nothing, and passed only while the release it meant was the default (`add-panther-20`).
 - **Files a spec imports from `src/`, such as mock data, import each other with relative paths.** Playwright doesn't resolve the `@/` alias.
 
 ## Lint and Format

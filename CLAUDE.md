@@ -44,6 +44,18 @@ The frontend stack is **Accepted** (`docs/design/frontend-stack.md`). The API an
 - **Each service keeps its own toolchain.** `csnp` uses BLAST+, `hmmscore` HMMER3, `treegrafter` HMMER3 and EPA-ng, and `refmap` nothing. Don't add a tool to a service, or change its scientific method, without the science owner's sign-off. For `csnp`, HMMER or tree grafting is milestone M2. The table is in `docs/design/tech-stack.md`.
 - **Keep the frontend to its stack.** No other UI kit or CSS-in-JS, and none of the graph-editor dependencies (`jointjs`, `reactflow`, `dagre`, Apollo/GraphQL, `socket.io`).
 
+### Adding a PANTHER Release
+
+PANTHER 20 was added beside 19 by `add-panther-20` (`openspec/changes/archive/2026-12-17-add-panther-20/`), in four steps, each merged and deployed on its own: the jobs take `panther`; the engine pins and proves the new release; the API serves it beside the old one, deployed with its data; on the release day, the default moves. The runbook's "Serving a New PANTHER Release" (`docs/deployment/runbook-server.md`) has the server's order.
+
+- **Pinned isn't served.** The engine pins a release (`PINNED`) before it serves it (`RELEASES`), so every branch can merge before the deploy: only the pull request deployed with the data adds the release to `RELEASES`. `DEFAULT_RELEASE` moves in a pull request of its own.
+- **Survey the new release's data with the pin command before anything else.** Its layout can change without notice: refmap 20's tarball renamed its folder, and hmmscore 20's has another member prefix.
+- **Check each golden case on the new release.** Ties and cutoff cases depend on a family's shape and on scores near 1e-3, which a new release moves.
+- **When the default moves, everything that meant the old release without naming it moves too:** tests on the default-release aliases, doc commands without `--panther`, CI's `api-image` smoke steps, and e2e specs. Name the release wherever the text depends on it.
+- **The frontend reads the releases and the default from `/api/v1/versions`,** so a new release needs no frontend code; the mocks follow the API.
+- **When a pin file moves, look for config that names its path,** such as `.gitleaks.toml`'s allowlist.
+- **The oldest API image that's safe to roll back to moves up** when the website starts calling the new release. The runbook's rule names it.
+
 ## Development Workflow
 
 We don't follow the five-phase PANTHER SDLC strictly: it was written for all of PANTHER, and this project covers four scoring services. OpenSpec is the process: plan every non-trivial change in `openspec/`. The CLI is pinned in `package.json`; run it with `npx openspec`. Project constraints for OpenSpec artifacts live in `openspec/config.yaml`. The full guide for people, with conventions and the spec layout, is [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -329,7 +329,7 @@ The oldest safe image moves up whenever the website starts calling something an 
 PANTHER 20 was added beside 19 this way on 2026-12-14 ([2026-12-14-server.md](2026-12-14-server.md)):
 
 1. **Check the disk** for the new release's folders and its downloads ([The API's Data](#the-apis-data)).
-2. **Load the image that serves it** beside the running one. An image can fetch a release it pins before it serves it, so the data can come first, but verify with the image you'll deploy.
+2. **Load the image that serves it** beside the running one. An image can fetch a release it pins before it serves it, so the data can come first, but verify with the image you'll deploy. A trial container's health and versions prove the image, not the data: neither reads the data folder, and Docker creates a mistyped host folder empty. Check its startup log, or a route that reads the data, such as an organism's classification.
 3. **Fetch and verify the new release's data for each service while the running container serves:** it ignores the folders of a release it doesn't serve. Build refmap's classification JSON for it too.
 4. **Switch the container** to the new image, with the same settings ([The API's Container](#the-apis-container)), and check its log.
 5. **Check each service's example on each release** ([Each Release, Through the API](#each-release-through-the-api)), then the site ([Checking It Works](#checking-it-works)).

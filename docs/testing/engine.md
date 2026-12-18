@@ -634,6 +634,7 @@ As for the cSNP sample, a new sample is a new release tag and a new manifest, an
      --families /out/families.txt --tag hmmscore-sample-2 --out /out/hmmscore-sample-2.tar.gz
    ```
 
+   - **Mount data at a folder such as `/library`, never `/lib`:** a mount at `/lib` hides the image's own libraries, and every program fails with "no such file or directory".
    - **What it writes:** the tarball in that folder, and the release's sample manifest, `engine/src/panther_engine/hmmscore/pins/<release>-sample.json`, through the mount. `--panther` names the release, whose library must be pinned; its sample needn't be. `hmmscore-sample-1` took 6 minutes under emulation, and a second build gave the same bytes.
    - **What it checks:** the library tarball against the release's pin, and that `hmmpress` is HMMER 3.4. It also checks that the sample's `binHmm.h3m` is the library's records, byte for byte. Otherwise it writes nothing.
 3. **Fetch it** into `.data/` with `sample fetch --from` the tarball, and regenerate both `sample-hmmscan` tables ([`engine/tests/golden/hmmscore/README.md`](../../engine/tests/golden/hmmscore/README.md#regenerating)).

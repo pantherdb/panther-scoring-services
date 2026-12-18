@@ -86,8 +86,6 @@ test(
       .getByRole('main')
       .getByRole('link', { name: /map protein ids/i })
       .click()
-    // The form first: chooseRelease makes no choice where it finds none to make.
-    await expect(fields(page).ids).toBeVisible()
     await chooseRelease(page, '19')
     await chooseOrganism(page, 'eco57', 'Escherichia coli O157:H7 (ECO57)')
     await fields(page).example.click()
